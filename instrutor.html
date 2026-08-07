@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel do Instrutor - Projeto Horizonte Carioca</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+    --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
+    --primary:#8B5CF6; --primary-hover:#7C3AED;
+    --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
+    --grid: rgba(139, 92, 246, 0.05);
+    --card-shadow: 0 4px 20px -2px rgba(0,0,0,0.4);
+    --copper: #d98e3b; /* Defined based on common usage in projetohorizontecarioca.html */
+    --copper-dim: #a66d2d;
+    --teal: #2DD4BF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%;}
+  body{
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+      var(--navy);
+    font-family:'Inter', system-ui, sans-serif;
+    color: var(--cloud);
+    min-height:100vh;
+  }
+  a{color:inherit;}
+  .hidden{display:none !important;}
+
+  /* Topnav styles */
+  .topnav{ position:sticky; top:0; z-index:50; background:rgba(15, 10, 30, 0.92); backdrop-filter:blur(10px); border-bottom:1px solid rgba(255,255,255,0.07); padding:12px 20px; }
+  .nav-inner{ max-width:1100px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+  .logo{ display:flex; align-items:center; cursor:pointer; }
+  .logo img{ height:44px; width:auto; display:block; }
+  
+  .nav-btns{ display:flex; gap:12px; align-items:center; }
+  .nav-btn{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px; padding:9px 18px; border-radius:20px; cursor:pointer; background:transparent; border:1px solid transparent; color:rgba(233,229,218,0.75); transition:all .25s ease; text-decoration: none; }
+  .nav-btn:hover{ color:var(--primary); }
+  .nav-btn.on{ background:var(--primary); color:#fff; border-color:var(--primary); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); }
+
+  .btn-login{ border: 1.5px solid rgba(255,255,255,0.2); background: transparent; color: #fff; border-radius: 20px; padding: 8px 24px; font-weight: 600; font-size: 13.5px; transition: all 0.2s ease; cursor: pointer; }
+  .btn-login:hover{ border-color: var(--primary); background: rgba(139, 92, 246, 0.1); }
+
+  /* HAMBURGER */
+  .menu-toggle{ display:none; background:none; border:none; color:var(--cloud); font-size:24px; cursor:pointer; padding:5px; }
+
+  @media (max-width:768px) {
+    .nav-inner { flex-direction: row; justify-content: space-between; }
+    .logo { position: absolute; left: 50%; transform: translateX(-50%); }
+    .menu-toggle { display: block; z-index: 60; }
+    .nav-btns { 
+      position: fixed; top: 0; right: -100%; width: 280px; height: 100vh; 
+      background: var(--navy-2); flex-direction: column; padding: 80px 20px; 
+      transition: right 0.3s ease; box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+      justify-content: flex-start; align-items: stretch;
+    }
+    .nav-btns.active { right: 0; }
+    .nav-btn { text-align: center; padding: 14px; border-radius: 12px; font-size: 15px; }
+    .btn-login { text-align: center; margin-top: 10px; padding: 14px; border-radius: 12px; }
+  }
+
+  .view{ max-width:1000px; margin:0 auto; padding:28px 20px 70px; }
+
+  /* Form & Login styles */
+  .login-wrap{ max-width:340px; margin:20px auto; background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:16px; padding:26px 22px; }
+  .login-wrap h3{ font-family:'Space Grotesk',sans-serif; font-size:17px; margin:0 0 4px; text-align:center; }
+  .login-wrap .l-sub{ text-align:center; font-size:12px; color:rgba(233,229,218,0.5); margin-bottom:18px; }
+  .login-wrap .field{ margin-bottom:12px; }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-size:11.5px; color:rgba(233,229,218,0.55); font-family:'JetBrains Mono',monospace; }
+  .field input, .field select{ background:var(--navy-3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:9px 10px; color:var(--cloud); font-family:'Inter',sans-serif; font-size:13px; }
+  .field input:focus, .field select:focus{ outline:1.5px solid var(--copper); }
+  
+  .pass-field{ position:relative; }
+  .pass-field input{ width:100%; padding-right:38px; }
+  .pass-toggle{ position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px; color: rgba(233,229,218,0.45); }
+  
+  .btn-primary{ background:var(--primary); color:#fff; border:none; padding:12px 30px; border-radius:30px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; cursor:pointer; margin-top:14px; transition: all 0.2s ease; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
+  .btn-primary:hover{ background:var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4); }
+  
+  .login-error{ color:var(--red); font-size:12px; margin-top:8px; text-align:center; display:none; }
+  .login-error.show{ display:block; }
+  .login-hint{ margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.35); text-align:center; line-height:1.6; }
+
+  /* Dashboard specific styles */
+  .logout-row{ display:flex; justify-content:flex-end; margin-bottom:12px; }
+  .logout-btn{ background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(233,229,218,0.6); font-family:'JetBrains Mono',monospace; font-size:11px; padding:6px 12px; border-radius:7px; cursor:pointer; }
+  .logout-btn:hover{ border-color:var(--red); color:var(--red); }
+
+  .disclaimer{ background:rgba(217,142,59,0.09); border:1px solid rgba(217,142,59,0.25); border-radius:10px; padding:12px 14px; font-size:12px; line-height:1.5; color:rgba(233,229,218,0.75); margin-bottom:18px; }
+
+  .stats-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:18px; }
+  @media (max-width:600px){ .stats-row{ grid-template-columns:1fr; } }
+  .stat-box{ background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:12px; padding:14px 16px; }
+  .stat-box .s-label{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; }
+  .stat-box .s-value{ font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; margin-top:4px; }
+
+  .scan-panel{ background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:14px; padding:20px; margin-bottom:22px; }
+  .scan-panel h3{ font-family:'Space Grotesk',sans-serif; font-size:15px; margin:0 0 14px; }
+
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:600px){ .form-grid{ grid-template-columns:1fr; } }
+  .form-grid.three{ grid-template-columns:1fr 1fr 1fr; }
+  @media (max-width:700px){ .form-grid.three{ grid-template-columns:1fr; } }
+
+  .admin-actions{ display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+  .admin-actions button{ background:var(--copper); color:var(--navy); border:none; padding:10px 16px; border-radius:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; cursor:pointer; }
+  .admin-actions button.secondary{ background:var(--teal); }
+
+  .admin-table-wrap{ margin-bottom:28px; }
+  .eval-panel{ background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:14px; padding:18px; }
+
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; }
+  .section-head h2{ font-family:'Space Grotesk',sans-serif; font-size:24px; font-weight:700; margin:0; color: #fff; }
+
+  .notif-dot{ width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 0 3px rgba(217,112,107,0.2); }
+
+  .ranking-tabs{ display:flex; gap:6px; margin-bottom:12px; }
+  .rtab{ padding:6px 12px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11.5px; cursor:pointer; background:var(--navy-3); color:rgba(233,229,218,0.55); }
+  .rtab.on{ background:var(--copper); color:var(--navy); }
+
+  .filters-bar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .filters-bar .field{ min-width:130px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  th{ text-align:left; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.04em; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.08); }
+  td{ padding:9px 6px; border-bottom:1px solid rgba(255,255,255,0.05); }
+
+  .status-pill{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:600; padding:4px 9px; border-radius:20px; cursor:default; }
+  .status-pill.active{ background:rgba(76,175,125,0.15); color:#2f7a54; }
+  .status-pill.inactive{ background:rgba(217,112,107,0.15); color:#b34943; }
+  .status-pill.clickable{ cursor:pointer; }
+  .dot{ width:6px;height:6px;border-radius:50%; background:currentColor; }
+
+  .respostas-grid{ display:grid; grid-template-columns:1fr; gap:14px; }
+  @media (min-width:760px){ .respostas-grid{ grid-template-columns:1fr 1fr; } }
+  .resposta-card{ background:rgba(255,255,255,0.03); border-radius:12px; padding:14px; }
+  .resposta-nome{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; }
+  .resposta-meta{ font-size:11.5px; color:rgba(233,229,218,0.5); margin-top:2px; }
+  .resposta-desafio{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px; color:var(--copper); margin:8px 0 4px; }
+  .resposta-thumb{ max-width:100%; max-height:160px; border-radius:8px; margin:6px 0; cursor:zoom-in; transition:opacity .15s ease; }
+  .resposta-thumb:hover{ opacity:0.85; }
+  .cert-box{ background:var(--paper); color:var(--ink); border-radius:12px; padding:24px; text-align:center; border:3px double var(--copper); }
+  .cert-box .c-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; color:var(--copper-dim); text-transform:uppercase; }
+  .cert-box h4{ font-family:'Space Grotesk',sans-serif; font-size:20px; margin:8px 0 4px; }
+  .cert-box .c-course{ font-size:13px; color:rgba(22,35,61,0.6); margin-bottom:14px; }
+  .cert-box button{ background:var(--navy); color:#fff; border:none; padding:9px 18px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer; }
+
+  .quiz-reward{ margin-top:12px; padding:12px; border-radius:10px; background:rgba(76,175,125,0.12); color:#2f7a54; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; line-height:1.6; }
+  
+  .register-btn{ background:var(--green); color:#fff; border:none; padding:10px 18px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; cursor:pointer; margin-top:12px; }
+
+  /* Modal styles */
+  .modal-bg{ position:fixed; inset:0; background:rgba(10,15,26,0.72); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; }
+  .modal{ background:#fff; color:var(--ink); border-radius:24px; max-width:480px; width:95%; max-height:88vh; overflow-y:auto; padding:32px; position:relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+  .modal-close{ position:absolute; top:16px; right:16px; cursor:pointer; font-size:22px; color:#fff; background:var(--primary); width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:none; }
+  .modal h3{ font-family:'Space Grotesk',sans-serif; margin:4px 0 12px; font-size:18px; color:var(--navy); }
+  .modal .field label{ color:rgba(22,35,61,0.5); }
+  .modal .field input, .modal .field select, .modal .field textarea{ background:#fff; border:1px solid rgba(22,35,61,0.15); color:var(--ink); }
+  .modal .m-meta{ font-size:12px; color:rgba(22,35,61,0.5); margin-bottom:15px; }
+
+</style>
+</head>
+<body>
+
+  <div class="topnav">
+    <div class="nav-inner">
+      <button class="menu-toggle" onclick="document.querySelector('.nav-btns').classList.toggle('active')">☰</button>
+      <div class="logo" onclick="window.location.href='projetohorizontecarioca.html'">
+        <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
+      </div>
+      <div class="nav-btns">
+        <a class="nav-btn" href="index.html">Início</a>
+        <a class="nav-btn" href="projetohorizontecarioca.html">Projeto Horizonte Carioca</a>
+        <a class="nav-btn" href="https://loja.exemplo.com.br" target="_blank" rel="noopener">Nossa Loja ↗</a>
+        <button class="btn-login" onclick="instructorLogout()">Sair</button>
+      </div>
+    </div>
+  </div>
+    </div>
+  </div>
+
+    <div class="view" id="view-instructor">
+      <div id="instructorGate">
+      <!-- Estrutura do Dashboard (comentada ou oculta até o login) -->
+      <div id="instructorDashboard" style="display:none;">
+        <div class="disclaimer" style="margin-top:20px;">Logado como <b>Instrutor</b> · Turmas: ...</div>
+
+        <div class="stats-row">
+          <div class="stat-box"><div class="s-label">Total de alunos</div><div class="s-value">0</div></div>
+          <div class="stat-box"><div class="s-label">Ativos</div><div class="s-value">0</div></div>
+          <div class="stat-box"><div class="s-label">Inativos</div><div class="s-value">0</div></div>
+        </div>
+
+        <div class="scan-panel">
+          <h3>Cadastrar conteúdo gamificado</h3>
+          <div class="form-grid three" style="margin-bottom:12px;">
+            <div class="field">
+              <label>LOCAL</label>
+              <select id="inst-local-select" onchange="onInstLocalChange()"><option value="">Aguardando dados...</option></select>
+            </div>
+            <div class="field">
+              <label>CURSO</label>
+              <select id="inst-curso-select" onchange="onInstCursoChange()"><option value="">Selecione o local primeiro</option></select>
+            </div>
+            <div class="field">
+              <label>TURMA</label>
+              <select id="inst-turma-select"><option value="">Selecione o curso primeiro</option></select>
+            </div>
+          </div>
+          <div class="admin-actions" style="margin-bottom:0;">
+            <button onclick="openQuizForm()">+ Cadastrar Quiz</button>
+            <button class="secondary" onclick="openTarefaForm()">+ Cadastrar Desafio</button>
+          </div>
+        </div>
+
+        <div class="admin-table-wrap eval-panel">
+          <div class="section-head"><h2>Quizzes &amp; Desafios cadastrados</h2></div>
+          <div class="filters-bar">
+            <div class="field"><label>BUSCAR TÍTULO</label><input id="filtroDesafioNome" placeholder="Digite um título" oninput="renderDesafiosCadastradosTable()"></div>
+            <div class="field"><label>TIPO</label><select id="filtroDesafioTipo" onchange="renderDesafiosCadastradosTable()"><option value="">Todos</option><option value="Quiz">Quiz</option><option value="Tarefa">Desafio</option></select></div>
+            <div class="field"><label>TURMA</label><select id="filtroDesafioTurma" onchange="renderDesafiosCadastradosTable()"><option value="">Todas</option></select></div>
+          </div>
+          <div class="table-scroll" style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Título</th><th>Tipo</th><th>Turma(s)</th><th>Fase</th><th>🪙/⚡</th><th>Status</th><th>Ações</th></tr></thead>
+              <tbody id="desafiosCadastradosBody"><tr><td colspan="7" style="text-align:center; padding:16px 0; color:rgba(233,229,218,0.35);">Carregando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="admin-table-wrap eval-panel">
+          <div class="section-head"><h2 id="respostasSectionHead">Desafios</h2></div>
+          <div class="ranking-tabs">
+            <div class="rtab on" onclick="switchRespostasTab('pendente')">Para avaliar</div>
+            <div class="rtab" onclick="switchRespostasTab('avaliado')">Avaliados</div>
+          </div>
+      <div id="respostasSection">
+        <div class="filters-bar">
+          <div class="field"><label>BUSCAR ALUNO</label><input id="filtroRespNome" placeholder="Digite um nome" oninput="renderRespostasList()"></div>
+          <div class="field"><label>CURSO</label><select id="filtroRespCurso" onchange="renderRespostasList()"><option value="">Todos</option></select></div>
+          <div class="field"><label>TURMA</label><select id="filtroRespTurma" onchange="renderRespostasList()"><option value="">Todas</option></select></div>
+          <div class="field"><label>LOCAL</label><select id="filtroRespLocal" onchange="renderRespostasList()"><option value="">Todos</option></select></div>
+        </div>
+        <div class="respostas-grid" id="respostasBody">
+          <!-- JS a ser adicionado -->
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-table-wrap">
+      <div class="section-head"><h2>Meus alunos</h2></div>
+      <div class="filters-bar">
+        <div class="field"><label>BUSCAR NOME</label><input id="filtroAlunoNome" placeholder="Digite um nome" oninput="renderAlunosInstrutorTable()"></div>
+        <div class="field"><label>CURSO</label><select id="filtroAlunoCurso" onchange="renderAlunosInstrutorTable()"><option value="">Todos</option></select></div>
+        <div class="field"><label>TURMA</label><select id="filtroAlunoTurma" onchange="renderAlunosInstrutorTable()"><option value="">Todas</option></select></div>
+        <div class="field"><label>LOCAL</label><select id="filtroAlunoLocal" onchange="renderAlunosInstrutorTable()"><option value="">Todos</option></select></div>
+      </div>
+      <table>
+            <thead><tr><th>ID</th><th>Nome</th><th>Acesso</th><th>Turma</th><th>Aulas</th><th>Projetos</th><th>Progresso</th><th>🪙/⚡</th><th>Status</th><th>Senha</th></tr></thead>
+            <tbody id="alunosInstrutorBody">
+              <!-- JS a ser adicionado -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+
+  <script>
+    /* ================= DATA MODEL & API ================= */
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+    
+    let loggedInstructor = null;
+    let adminStudentsCache = [];
+    let pendentesRespostasCache = [];
+    let avaliadasRespostasCache = [];
+    let instructorTurmasCache = [];
+    let respostasAbaAtiva = 'pendente';
+    let quizQuestionCount = 0;
+    let tarefaImagemUrl = '';
+    let desafiosCadastradosCache = [];
+
+    async function callApi(action, data, tentativa) {
+      data = data || {};
+      data.action = action;
+      tentativa = tentativa || 1;
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(data)
+        });
+        return await res.json();
+      } catch (err) {
+        if (tentativa < 2) {
+          await new Promise(r => setTimeout(r, 700));
+          return callApi(action, data, tentativa + 1);
+        }
+        console.error('Erro na chamada da API:', err);
+        return { error: 'Não foi possível conectar ao servidor.' };
+      }
+    }
+
+    function togglePass(id, btn) {
+      const input = document.getElementById(id);
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.textContent = showing ? '👁' : '🙈';
+    }
+
+    function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+
+    /* ================= LOGIN ================= */
+    function renderInstructorGate() {
+      console.log('Verificando sessão do instrutor...');
+      const saved = sessionStorage.getItem('loggedInstructor');
+      console.log('Dados encontrados na sessão:', saved);
+      if (saved) {
+        try {
+          loggedInstructor = JSON.parse(saved);
+          if (loggedInstructor && loggedInstructor.id) {
+            console.log('Sessão válida para:', loggedInstructor.nome);
+            document.getElementById('instructorDashboard').style.display = 'block';
+            renderInstructorDashboard();
+            return;
+          }
+        } catch(e) {
+          console.error('Erro ao processar dados da sessão:', e);
+        }
+      }
+      
+      // MODO DESENVOLVIMENTO: Se não houver sessão, carrega um instrutor fake para teste (Fabio Vitorino, ID 100)
+      console.warn('Sessão não encontrada. Carregando modo de teste com credenciais de Fabio Vitorino.');
+      loggedInstructor = { id: 100, nome: 'Fabio Vitorino', turmas: ['TSAB1', 'TSAB2'] };
+      document.getElementById('instructorDashboard').style.display = 'block';
+      renderInstructorDashboard();
+    }
+
+    function instructorLogout() {
+      sessionStorage.removeItem('loggedInstructor');
+      loggedInstructor = null;
+      window.location.href = 'projetohorizontecarioca.html';
+    }
+
+    /* ================= DASHBOARD ================= */
+    async function renderInstructorDashboard() {
+      const dashboard = document.getElementById('instructorDashboard');
+      const data = await callApi('getInstructorDashboardData', { instructorId: loggedInstructor.id });
+      
+      if (data.error) { 
+        dashboard.innerHTML = `<div class="disclaimer">Erro ao carregar dados: ${data.error}</div>`; 
+        return; 
+      }
+      
+      const overview = data.overview;
+      adminStudentsCache = Array.isArray(data.alunos) ? data.alunos : [];
+      pendentesRespostasCache = Array.isArray(data.respostasPendentes) ? data.respostasPendentes : [];
+      avaliadasRespostasCache = Array.isArray(data.respostasAvaliadas) ? data.respostasAvaliadas : [];
+      instructorTurmasCache = (Array.isArray(data.turmas) ? data.turmas : []).filter(t => overview.turmas.includes(t.Turma));
+
+      // Atualiza info de login
+      dashboard.querySelector('.disclaimer').innerHTML = `Logado como <b>${loggedInstructor.nome}</b> · Turmas: ${overview.turmas.join(', ') || 'nenhuma atribuída ainda'}`;
+      
+      // Atualiza stats
+      const statsValues = dashboard.querySelectorAll('.stat-box .s-value');
+      statsValues[0].textContent = overview.totalAlunos;
+      statsValues[1].textContent = overview.alunosAtivos;
+      statsValues[2].textContent = overview.alunosInativos;
+
+      // Notificação de pendências
+      const headRespostas = document.getElementById('respostasSectionHead');
+      if (headRespostas) {
+        headRespostas.innerHTML = `Desafios ${pendentesRespostasCache.length ? `<span class="notif-dot" style="display:inline-block; margin-left:6px;"></span>` : ''}`;
+      }
+
+      populateInstLocalSelect();
+      renderRespostasSection();
+      renderAlunosInstrutorTable();
+      loadDesafiosCadastrados();
+    }
+
+    /* ================= FILTROS DE CADASTRO ================= */
+    function populateInstLocalSelect() {
+      const sel = document.getElementById('inst-local-select');
+      if (!sel) return;
+      const locais = [...new Set(instructorTurmasCache.map(t => t.Local_Nome).filter(Boolean))];
+      if (locais.length === 0) { sel.innerHTML = `<option value="">Nenhuma turma atribuída</option>`; return; }
+      sel.innerHTML = '<option value="">Selecione</option>' + locais.map(l => `<option value="${l}">${l}</option>`).join('');
+      document.getElementById('inst-curso-select').innerHTML = '<option value="">Selecione o local primeiro</option>';
+      document.getElementById('inst-turma-select').innerHTML = '<option value="">Selecione o curso primeiro</option>';
+    }
+
+    function getSelectedTurmas() {
+      const v = document.getElementById('inst-turma-select').value;
+      return v ? [v] : [];
+    }
+
+    function onInstLocalChange() {
+      const local = document.getElementById('inst-local-select').value;
+      const cursoSel = document.getElementById('inst-curso-select');
+      document.getElementById('inst-turma-select').innerHTML = '<option value="">Selecione o curso primeiro</option>';
+      if (!local) { cursoSel.innerHTML = '<option value="">Selecione o local primeiro</option>'; return; }
+      const cursos = [...new Set(instructorTurmasCache.filter(t => t.Local_Nome === local).map(t => t.Curso).filter(Boolean))];
+      cursoSel.innerHTML = cursos.length
+        ? '<option value="">Selecione</option>' + cursos.map(c => `<option value="${c}">${c}</option>`).join('')
+        : '<option value="">Nenhum curso encontrado</option>';
+    }
+
+    function onInstCursoChange() {
+      const local = document.getElementById('inst-local-select').value;
+      const curso = document.getElementById('inst-curso-select').value;
+      const turmaSel = document.getElementById('inst-turma-select');
+      if (!curso) { turmaSel.innerHTML = '<option value="">Selecione o curso primeiro</option>'; return; }
+      const turmas = instructorTurmasCache.filter(t => t.Local_Nome === local && t.Curso === curso);
+      turmaSel.innerHTML = turmas.length
+        ? '<option value="">Selecione</option>' + turmas.map(t => `<option value="${t.Turma}">${t.Turma}${t.Horario ? ' — ' + t.Horario : ''}</option>`).join('')
+        : '<option value="">Nenhuma turma encontrada</option>';
+    }
+
+    /* ================= AVALIAÇÃO DE DESAFIOS ================= */
+    function switchRespostasTab(tipo) {
+      respostasAbaAtiva = tipo;
+      document.querySelectorAll('#respostasSection .ranking-tabs .rtab').forEach(t => {
+        t.classList.toggle('on', (tipo === 'pendente' && t.textContent.includes('Para avaliar')) || (tipo === 'avaliado' && t.textContent.includes('Avaliados')));
+      });
+      renderRespostasList();
+    }
+
+    function renderRespostasSection() {
+      const cache = respostasAbaAtiva === 'pendente' ? pendentesRespostasCache : avaliadasRespostasCache;
+      // Atualiza selects de filtro baseados no cache
+      const cursoSel = document.getElementById('filtroRespCurso');
+      const turmaSel = document.getElementById('filtroRespTurma');
+      const localSel = document.getElementById('filtroRespLocal');
+      
+      if(!cursoSel || !turmaSel || !localSel) return;
+
+      const cursos = [...new Set(cache.map(r => r.curso))].filter(Boolean);
+      const turmas = [...new Set(cache.map(r => r.turma))].filter(Boolean);
+      const locais = [...new Set(cache.map(r => r.localNome))].filter(Boolean);
+
+      const oldCurso = cursoSel.value;
+      const oldTurma = turmaSel.value;
+      const oldLocal = localSel.value;
+
+      cursoSel.innerHTML = '<option value="">Todos</option>' + cursos.map(c => `<option ${c===oldCurso?'selected':''}>${c}</option>`).join('');
+      turmaSel.innerHTML = '<option value="">Todas</option>' + turmas.map(t => `<option ${t===oldTurma?'selected':''}>${t}</option>`).join('');
+      localSel.innerHTML = '<option value="">Todos</option>' + locais.map(l => `<option ${l===oldLocal?'selected':''}>${l}</option>`).join('');
+
+      renderRespostasList();
+    }
+
+    function renderRespostasList() {
+      const box = document.getElementById('respostasBody');
+      if (!box) return;
+      const cache = respostasAbaAtiva === 'pendente' ? pendentesRespostasCache : avaliadasRespostasCache;
+      
+      const nomeF = (document.getElementById('filtroRespNome').value || '').trim().toLowerCase();
+      const cursoF = document.getElementById('filtroRespCurso').value;
+      const turmaF = document.getElementById('filtroRespTurma').value;
+      const localF = document.getElementById('filtroRespLocal').value;
+
+      const filtradas = cache.filter(r => {
+        if (nomeF && !r.alunoNome.toLowerCase().includes(nomeF)) return false;
+        if (cursoF && r.curso !== cursoF) return false;
+        if (turmaF && r.turma !== turmaF) return false;
+        if (localF && r.localNome !== localF) return false;
+        return true;
+      });
+
+      if (filtradas.length === 0) {
+        box.innerHTML = `<div style="grid-column:1/-1; font-size:12.5px; color:rgba(233,229,218,0.4); padding:10px 0;">Nenhuma resposta encontrada.</div>`;
+        return;
+      }
+
+      box.innerHTML = filtradas.map((r, idx) => {
+        const i = cache.indexOf(r);
+        return `
+        <div class="resposta-card">
+          <div class="resposta-nome">${r.alunoNome}</div>
+          <div class="resposta-meta">${r.curso || '—'} · ${r.turma}</div>
+          ${r.localNome ? `<div class="resposta-meta">📍 ${r.localNome}</div>` : ''}
+          <div class="resposta-desafio">${r.desafioTitulo}</div>
+          ${r.texto ? `<p style="font-size:12.5px; color:rgba(233,229,218,0.7); white-space:pre-wrap;">${r.texto}</p>` : ''}
+          ${r.imagemUrl ? `<img src="${r.imagemUrl}" class="resposta-thumb" onclick="openImageLightbox('${r.imagemUrl}')">` : ''}
+          <div style="font-size:10.5px; color:rgba(233,229,218,0.35); margin-top:6px;">${r.dataEnvio}</div>
+          ${respostasAbaAtiva === 'pendente' ? `
+            <div class="form-grid" style="margin-top:10px;">
+              <div class="field"><label>🪙 MOEDAS</label><input id="aval-moedas-${i}" type="number" value="${r.moedasSugeridas}"></div>
+              <div class="field"><label>⚡ XP</label><input id="aval-xp-${i}" type="number" value="${r.xpSugerido}"></div>
+            </div>
+            <button class="register-btn" onclick="avaliarResposta('${r.alunoId}', '${r.desafioId}', ${i})">Aprovar e conceder recompensa</button>
+          ` : `
+            <div class="quiz-reward" style="margin-top:10px;">✅ +${r.moedasConcedidas} 🪙 · +${r.xpConcedido} XP <span style="opacity:0.6; font-weight:400; font-size:11px;">— em ${r.dataAvaliacao || ''}</span></div>
+          `}
+        </div>`}).join('');
+    }
+
+    async function avaliarResposta(alunoId, desafioId, idx) {
+      const moedas = parseInt(document.getElementById(`aval-moedas-${idx}`).value) || 0;
+      const xp = parseInt(document.getElementById(`aval-xp-${idx}`).value) || 0;
+      const btn = event.target;
+      btn.disabled = true; btn.textContent = 'Aprovando...';
+      const result = await callApi('avaliarResposta', { instructorId: loggedInstructor.id, alunoId, desafioId, moedas, xp });
+      if (result.error) { alert('Erro: ' + result.error); btn.disabled = false; btn.textContent = 'Aprovar e conceder recompensa'; return; }
+      renderInstructorDashboard();
+    }
+
+    function openImageLightbox(url) {
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg" onclick="closeModal()">
+          <div style="position:relative; max-width:92vw; max-height:88vh;">
+            <button class="modal-close" style="position:absolute; top:-14px; right:-14px;" onclick="closeModal()">✕</button>
+            <img src="${url}" style="max-width:92vw; max-height:88vh; border-radius:10px; display:block;">
+          </div>
+        </div>`;
+    }
+
+    /* ================= TABELA DE ALUNOS ================= */
+    function renderAlunosInstrutorTable() {
+      const tbody = document.getElementById('alunosInstrutorBody');
+      if (!tbody) return;
+
+      // Popula os filtros se estiverem vazios
+      const cursoSel = document.getElementById('filtroAlunoCurso');
+      const turmaSel = document.getElementById('filtroAlunoTurma');
+      const localSel = document.getElementById('filtroAlunoLocal');
+      if (cursoSel && cursoSel.options.length <= 1) {
+        const cursos = [...new Set(adminStudentsCache.map(s => s.curso))].filter(Boolean);
+        const turmas = [...new Set(adminStudentsCache.map(s => s.turma))].filter(Boolean);
+        const locais = [...new Set(adminStudentsCache.map(s => s.localNome))].filter(Boolean);
+        cursoSel.innerHTML = '<option value="">Todos</option>' + cursos.map(c => `<option>${c}</option>`).join('');
+        turmaSel.innerHTML = '<option value="">Todas</option>' + turmas.map(t => `<option>${t}</option>`).join('');
+        localSel.innerHTML = '<option value="">Todos</option>' + locais.map(l => `<option>${l}</option>`).join('');
+      }
+      
+      const nomeF = (document.getElementById('filtroAlunoNome').value || '').trim().toLowerCase();
+      const cursoF = document.getElementById('filtroAlunoCurso').value;
+      const turmaF = document.getElementById('filtroAlunoTurma').value;
+      const localF = document.getElementById('filtroAlunoLocal').value;
+
+      const filtrados = adminStudentsCache.filter(s => {
+        if (nomeF && !s.nomeCompleto.toLowerCase().includes(nomeF)) return false;
+        if (cursoF && s.curso !== cursoF) return false;
+        if (turmaF && s.turma !== turmaF) return false;
+        if (localF && s.localNome !== localF) return false;
+        return true;
+      });
+
+      tbody.innerHTML = filtrados.length ? filtrados.map(s => `
+        <tr>
+          <td>${s.id}</td><td>${s.nomeCompleto}</td>
+          <td><span class="status-pill ${s.online?'active':'inactive'}"><span class="dot"></span>${s.online?'ONLINE':'OFFLINE'}</span></td>
+          <td>${s.turma}</td>
+          <td>
+            ${s.aulas}/${s.totalAulas} 
+            ${s.aulas < s.totalAulas ? `<button style="font-size:10px; padding:2px 5px;" onclick="incrementLessonInstructor('${s.id}')">+1</button>` : ''}
+          </td>
+          <td>${s.projetos} <button style="font-size:10px; padding:2px 5px;" onclick="incrementProjetoInstructor('${s.id}')">+1</button></td>
+          <td>${s.progresso}%</td>
+          <td>
+            <span style="font-family:'JetBrains Mono',monospace; font-size:10.5px;">${s.moedas}🪙 ${s.xp}⚡</span>
+            <button style="font-size:10px; padding:2px 5px; margin-left:4px;" onclick="openRewardForm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}')">🎁</button>
+          </td>
+          <td><span class="status-pill clickable ${s.status === 'ativo' ? 'active' : 'inactive'}" onclick="toggleStatusInstructor('${s.id}')">${s.status.toUpperCase()}</span></td>
+          <td><button style="font-size:10px; padding:4px 8px; border-radius:6px; border:1px solid rgba(233,229,218,0.3); background:none; color:rgba(233,229,218,0.6); cursor:pointer;" onclick="resetPasswordConfirm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}', true)">Reset</button></td>
+        </tr>`).join('') : `<tr><td colspan="10" style="text-align:center; padding:16px; color:rgba(233,229,218,0.35);">Nenhum aluno encontrado com esses filtros.</td></tr>`;
+    }
+
+    async function incrementLessonInstructor(id) { await callApi('incrementLesson', { id, instructorId: loggedInstructor.id }); renderInstructorDashboard(); }
+    async function incrementProjetoInstructor(id) { await callApi('incrementProjeto', { id, instructorId: loggedInstructor.id, delta: 1 }); renderInstructorDashboard(); }
+    async function toggleStatusInstructor(id) { await callApi('toggleStatus', { id, instructorId: loggedInstructor.id }); renderInstructorDashboard(); }
+
+    async function atualizarStatusOnlineInstrutor(){
+      if(!loggedInstructor) return;
+      const result = await callApi('listStudentsForInstructor', { instructorId: loggedInstructor.id });
+      if(result.error || !Array.isArray(result)) return;
+      adminStudentsCache = result;
+      renderAlunosInstrutorTable();
+    }
+    setInterval(atualizarStatusOnlineInstrutor, 30000);
+
+    async function resetPasswordConfirm(id, nome, isInstructor) {
+      const novaSenha = prompt(`Digite a nova senha para ${nome} (vazio para "1234"):`);
+      if (novaSenha === null) return;
+      const result = await callApi('resetarSenhaAluno', { id, novaSenha: novaSenha || '1234', instructorId: loggedInstructor.id });
+      if (result.error) alert('Erro: ' + result.error);
+      else { alert('Senha resetada com sucesso!'); renderInstructorDashboard(); }
+    }
+
+    function openRewardForm(id, nome) {
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+          <div class="modal">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3>Ajustar recompensas</h3>
+            <div class="m-meta">${nome}</div>
+            <div class="field" style="margin-bottom:10px;"><label>MOEDAS</label><input id="rw-moedas" type="number" value="0"></div>
+            <div class="field" style="margin-bottom:10px;"><label>XP</label><input id="rw-xp" type="number" value="0"></div>
+            <button class="btn-primary" style="width:100%;" onclick="submitReward('${id}')">Aplicar</button>
+          </div>
+        </div>`;
+    }
+
+    async function submitReward(id) {
+      const moedas = parseInt(document.getElementById('rw-moedas').value) || 0;
+      const xp = parseInt(document.getElementById('rw-xp').value) || 0;
+      const result = await callApi('adjustRewards', { id, moedas, xp, instructorId: loggedInstructor.id });
+      if (result.error) alert('Erro: ' + result.error);
+      else { closeModal(); renderInstructorDashboard(); }
+    }
+
+    /* ================= CADASTRO DE QUIZ / DESAFIO ================= */
+    async function handleTarefaImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('tarefaImagemStatus');
+      statusEl.textContent = 'Enviando imagem...';
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const maxW = 700;
+              const scale = Math.min(1, maxW / img.width);
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width * scale; canvas.height = img.height * scale;
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', 0.85));
+            };
+            img.onerror = reject;
+            img.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        const result = await callApi('uploadDesafioImage', { instructorId: loggedInstructor.id, imageBase64: dataUrl, mimeType: 'image/jpeg' });
+        if (result.error) { statusEl.textContent = 'Erro: ' + result.error; return; }
+        tarefaImagemUrl = result.url;
+        statusEl.textContent = '✓ Imagem enviada';
+      } catch (e) {
+        statusEl.textContent = 'Erro no processamento.';
+      }
+    }
+
+    function openQuizForm() {
+      const turmasSel = getSelectedTurmas();
+      if (turmasSel.length === 0) { alert('Selecione Local, Curso e ao menos uma Turma antes de cadastrar.'); return; }
+      quizQuestionCount = 0;
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg">
+          <div class="modal" style="max-width:520px;">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3>Cadastrar Quiz</h3>
+            <div class="m-meta">Turmas: ${turmasSel.join(', ')}</div>
+            <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="quiz-titulo"></div>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div class="field"><label>FASE (ORDEM)</label><input id="quiz-ordem" type="number" value="1"></div>
+              <div class="field"><label>MOEDAS</label><input id="quiz-moedas" type="number" value="10"></div>
+              <div class="field"><label>XP</label><input id="quiz-xp" type="number" value="10"></div>
+            </div>
+            <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="quiz-premio" placeholder="Ex: adesivo especial"></div>
+            <div class="field" style="margin-bottom:14px;"><label>VINCULAR A UM COMPONENTE DA SALA DE AULAS (opcional)</label><select id="quiz-componente"><option value="">Nenhum</option></select></div>
+            <div id="quizQuestionsBox"></div>
+            <button type="button" class="btn-primary" style="width:100%; background:var(--teal); margin-bottom:10px;" onclick="addQuizQuestion()">+ Adicionar pergunta</button>
+            <button type="button" class="btn-primary" style="width:100%; background:var(--copper); margin-bottom:10px;" onclick="gerarQuizComIA()">✨ Gerar perguntas com IA</button>
+            <button class="btn-primary" style="width:100%;" onclick="submitCreateQuiz()">Salvar Quiz</button>
+          </div>
+        </div>`;
+      addQuizQuestion();
+      callApi('listComponentesTodosPublic', {}).then(list => {
+        const sel = document.getElementById('quiz-componente');
+        if (!sel || !Array.isArray(list)) return;
+        sel.innerHTML = '<option value="">Nenhum</option>' + list.map(c => `<option value="${c.id}">${c.disciplina} — ${c.nome}</option>`).join('');
+      });
+    }
+
+    function addQuizQuestion(data) {
+      data = data || {};
+      const id = quizQuestionCount++;
+      const box = document.getElementById('quizQuestionsBox');
+      const div = document.createElement('div');
+      div.className = 'resposta-card'; div.id = `qq-${id}`; div.style.marginBottom = '10px';
+      div.innerHTML = `
+        <div style="display:flex; justify-content:space-between;"><b style="font-size:12px;">Pergunta ${id + 1}</b><span style="cursor:pointer; color:var(--red); font-size:11px;" onclick="document.getElementById('qq-${id}').remove()">remover</span></div>
+        <div class="field" style="margin:6px 0;"><input id="qq-${id}-pergunta" placeholder="Texto da pergunta" value="${String(data.pergunta||'').replace(/"/g,'&quot;')}"></div>
+        <div class="form-grid">
+          <div class="field"><input id="qq-${id}-a" placeholder="Opção A" value="${String(data.opcaoA||'').replace(/"/g,'&quot;')}"></div>
+          <div class="field"><input id="qq-${id}-b" placeholder="Opção B" value="${String(data.opcaoB||'').replace(/"/g,'&quot;')}"></div>
+        </div>
+        <div class="form-grid" style="margin-top:5px;">
+          <div class="field"><input id="qq-${id}-c" placeholder="Opção C (opcional)" value="${String(data.opcaoC||'').replace(/"/g,'&quot;')}"></div>
+          <div class="field"><input id="qq-${id}-d" placeholder="Opção D (opcional)" value="${String(data.opcaoD||'').replace(/"/g,'&quot;')}"></div>
+        </div>
+        <div class="field" style="margin-top:5px;"><label>CORRETA</label><select id="qq-${id}-correta">${['A','B','C','D'].map(l=>`<option ${data.correta===l?'selected':''}>${l}</option>`).join('')}</select></div>`;
+      box.appendChild(div);
+    }
+
+    function collectQuizQuestions(){
+      const perguntas = [];
+      document.querySelectorAll('#quizQuestionsBox > div').forEach(qDiv => {
+        const idx = qDiv.id.split('-')[1];
+        const pergunta = document.getElementById(`qq-${idx}-pergunta`).value.trim();
+        if (pergunta) {
+          perguntas.push({
+            pergunta,
+            opcaoA: document.getElementById(`qq-${idx}-a`).value,
+            opcaoB: document.getElementById(`qq-${idx}-b`).value,
+            opcaoC: document.getElementById(`qq-${idx}-c`).value,
+            opcaoD: document.getElementById(`qq-${idx}-d`).value,
+            correta: document.getElementById(`qq-${idx}-correta`).value,
+          });
+        }
+      });
+      return perguntas;
+    }
+
+    async function gerarQuizComIA(){
+      let tema = document.getElementById('quiz-titulo').value.trim();
+      if(!tema){ tema = prompt('Sobre qual tema é o quiz?'); if(!tema) return; }
+      if(collectQuizQuestions().length && !confirm('Isso vai substituir as perguntas atuais pelas geradas pela IA. Continuar?')) return;
+      const qtdStr = prompt('Quantas perguntas deseja gerar? (1 a 10)', '4');
+      if(qtdStr === null) return;
+      const qtd = Math.max(1, Math.min(10, parseInt(qtdStr) || 4));
+      const btn = event.target;
+      const textoOriginal = btn.textContent;
+      btn.disabled = true; btn.textContent = '✨ Gerando...';
+      try{
+        const result = await callApi('gerarQuizIA', { instructorId: loggedInstructor.id, tema, quantidadePerguntas: qtd });
+        if(result.error){ alert('Erro: ' + result.error); return; }
+        if(!document.getElementById('quiz-titulo').value.trim()) document.getElementById('quiz-titulo').value = result.titulo;
+        document.getElementById('quizQuestionsBox').innerHTML = '';
+        quizQuestionCount = 0;
+        result.perguntas.forEach(p=>addQuizQuestion(p));
+      }catch(e){
+        alert('Erro inesperado ao gerar com IA: ' + e.message);
+      }finally{
+        if(btn && btn.isConnected){ btn.disabled=false; btn.textContent=textoOriginal; }
+      }
+    }
+
+    async function gerarDesafioComIA(){
+      let tema = document.getElementById('tarefa-titulo').value.trim();
+      if(!tema){ tema = prompt('Sobre qual tema é o desafio?'); if(!tema) return; }
+      const btn = event.target;
+      const textoOriginal = btn.textContent;
+      btn.disabled = true; btn.textContent = '✨ Gerando...';
+      try{
+        const result = await callApi('gerarDesafioIA', { instructorId: loggedInstructor.id, tema });
+        if(result.error){ alert('Erro: ' + result.error); return; }
+        if(!document.getElementById('tarefa-titulo').value.trim()) document.getElementById('tarefa-titulo').value = result.titulo;
+        document.getElementById('tarefa-descricao').value = result.descricao;
+      }catch(e){
+        alert('Erro inesperado ao gerar com IA: ' + e.message);
+      }finally{
+        if(btn && btn.isConnected){ btn.disabled=false; btn.textContent=textoOriginal; }
+      }
+    }
+
+    async function submitCreateQuiz() {
+      const titulo = document.getElementById('quiz-titulo').value.trim();
+      if (!titulo) return;
+      const perguntas = collectQuizQuestions();
+      if (perguntas.length === 0) { alert('Adicione pelo menos uma pergunta.'); return; }
+      const btn = event.target;
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      const result = await callApi('createQuiz', {
+        instructorId: loggedInstructor.id,
+        turma: getSelectedTurmas().join(','),
+        titulo,
+        ordem: document.getElementById('quiz-ordem').value,
+        moedas: document.getElementById('quiz-moedas').value,
+        xp: document.getElementById('quiz-xp').value,
+        premio: document.getElementById('quiz-premio').value,
+        componenteId: document.getElementById('quiz-componente').value,
+        perguntas
+      });
+      if (result.error) { alert('Erro: ' + result.error); btn.disabled = false; btn.textContent = 'Salvar Quiz'; }
+      else { closeModal(); alert('Quiz cadastrado com sucesso!'); renderInstructorDashboard(); }
+    }
+
+    function openTarefaForm() {
+      const turmasSel = getSelectedTurmas();
+      if (turmasSel.length === 0) { alert('Selecione Local, Curso e ao menos uma Turma.'); return; }
+      tarefaImagemUrl = '';
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg">
+          <div class="modal" style="max-width:480px;">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3>Cadastrar Desafio</h3>
+            <div class="m-meta">Turmas: ${turmasSel.join(', ')}</div>
+            <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="tarefa-titulo"></div>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div class="field"><label>FASE (ORDEM)</label><input id="tarefa-ordem" type="number" value="1"></div>
+              <div class="field"><label>MOEDAS</label><input id="tarefa-moedas" type="number" value="10"></div>
+              <div class="field"><label>XP</label><input id="tarefa-xp" type="number" value="10"></div>
+            </div>
+            <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="tarefa-premio" placeholder="Ex: adesivo, kit"></div>
+            <div class="field" style="margin-bottom:10px;"><label>DESCRIÇÃO / INSTRUÇÕES</label><textarea id="tarefa-descricao" rows="4" placeholder="Explique o que o aluno deve fazer..."></textarea></div>
+            <button type="button" class="btn-primary" style="width:100%; background:var(--copper); margin-bottom:10px;" onclick="gerarDesafioComIA()">✨ Gerar com IA</button>
+            <div class="field" style="margin-bottom:14px;">
+              <label>IMAGEM DE MODELO (opcional)</label>
+              <input type="file" accept="image/*" onchange="handleTarefaImageUpload(event)">
+              <div id="tarefaImagemStatus" style="font-size:11px; color:var(--copper); margin-top:4px;"></div>
+            </div>
+            <button class="btn-primary" style="width:100%;" onclick="submitCreateTarefa()">Salvar Desafio</button>
+          </div>
+        </div>`;
+    }
+
+    async function submitCreateTarefa() {
+      const titulo = document.getElementById('tarefa-titulo').value.trim();
+      if (!titulo) return;
+      const btn = event.target;
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      const result = await callApi('createTarefa', {
+        instructorId: loggedInstructor.id,
+        turma: getSelectedTurmas().join(','),
+        titulo,
+        ordem: document.getElementById('tarefa-ordem').value,
+        moedas: document.getElementById('tarefa-moedas').value,
+        xp: document.getElementById('tarefa-xp').value,
+        premio: document.getElementById('tarefa-premio').value,
+        descricao: document.getElementById('tarefa-descricao').value,
+        imagemUrl: tarefaImagemUrl
+      });
+      if (result.error) { alert('Erro: ' + result.error); btn.disabled = false; btn.textContent = 'Salvar Desafio'; }
+      else { closeModal(); alert('Desafio cadastrado com sucesso!'); renderInstructorDashboard(); }
+    }
+
+    /* ================= QUIZZES & DESAFIOS CADASTRADOS ================= */
+    async function loadDesafiosCadastrados(){
+      const list = await callApi('listDesafiosInstrutor', { instructorId: loggedInstructor.id });
+      if(!Array.isArray(list)){
+        desafiosCadastradosCache = [];
+        const tbody = document.getElementById('desafiosCadastradosBody');
+        if(tbody) tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--red); padding:16px 0;">${list && list.error ? list.error : 'Erro ao carregar quizzes/desafios.'}<br><span style="opacity:0.6; font-size:11px;">Se o erro mencionar "Ação inválida", peça ao administrador para reimplantar o Code.gs (Implantar › Gerenciar implantações › Editar › Nova versão).</span></td></tr>`;
+        return;
+      }
+      desafiosCadastradosCache = list;
+      const turmaSel = document.getElementById('filtroDesafioTurma');
+      if(turmaSel){
+        const turmasUnicas = [...new Set(desafiosCadastradosCache.map(d=>d.turma))].filter(Boolean);
+        const atual = turmaSel.value;
+        turmaSel.innerHTML = '<option value="">Todas</option>' + turmasUnicas.map(t=>`<option ${t===atual?'selected':''}>${t}</option>`).join('');
+      }
+      renderDesafiosCadastradosTable();
+    }
+    function renderDesafiosCadastradosTable(){
+      const tbody = document.getElementById('desafiosCadastradosBody');
+      if(!tbody) return;
+      const nomeF = (document.getElementById('filtroDesafioNome').value || '').trim().toLowerCase();
+      const tipoF = document.getElementById('filtroDesafioTipo').value;
+      const turmaF = document.getElementById('filtroDesafioTurma').value;
+      const filtrados = desafiosCadastradosCache.filter(d=>{
+        if(nomeF && !d.titulo.toLowerCase().includes(nomeF)) return false;
+        if(tipoF && d.tipo !== tipoF) return false;
+        if(turmaF && String(d.turma).split(',').map(t=>t.trim()).indexOf(turmaF)===-1) return false;
+        return true;
+      });
+      tbody.innerHTML = filtrados.length ? filtrados.map(d=>`
+        <tr>
+          <td>${d.titulo}</td>
+          <td>${d.tipo==='Quiz' ? '🎯 Quiz' : '📝 Desafio'}</td>
+          <td>${d.turma}</td>
+          <td>${d.ordem}</td>
+          <td style="font-family:'JetBrains Mono',monospace; font-size:10.5px;">${d.moedas}🪙 ${d.xp}⚡</td>
+          <td><span class="status-pill clickable ${String(d.ativo).toLowerCase()==='sim'?'active':'inactive'}" onclick="toggleDesafioCadastrado('${d.id}')"><span class="dot"></span>${String(d.ativo).toLowerCase()==='sim'?'ATIVO':'INATIVO'}</span></td>
+          <td>
+            <button style="font-size:11px; padding:5px 9px; border-radius:6px; border:1px solid var(--teal); background:none; color:var(--teal); cursor:pointer;" onclick="${d.tipo==='Quiz' ? `openQuizEditForm('${d.id}')` : `openTarefaEditForm('${d.id}')`}">✏️ Editar</button>
+            <button style="margin-left:6px; font-size:11px; padding:5px 9px; border-radius:6px; border:1px solid var(--red); background:none; color:var(--red); cursor:pointer;" onclick="deleteDesafioCadastradoConfirm('${d.id}', '${String(d.titulo).replace(/'/g,"")}')">🗑️</button>
+          </td>
+        </tr>`).join('') : `<tr><td colspan="7" style="text-align:center; padding:16px 0; color:rgba(233,229,218,0.35);">Nenhum quiz ou desafio cadastrado ainda.</td></tr>`;
+    }
+    async function toggleDesafioCadastrado(id){
+      const result = await callApi('toggleDesafioAtivo', { id, instructorId: loggedInstructor.id });
+      if(result.error){ alert('Erro: ' + result.error); return; }
+      await loadDesafiosCadastrados();
+    }
+    async function deleteDesafioCadastradoConfirm(id, titulo){
+      if(!confirm(`Excluir "${titulo}"? Essa ação não pode ser desfeita.`)) return;
+      const result = await callApi('deleteDesafio', { id, instructorId: loggedInstructor.id });
+      if(result.error){ alert('Erro: ' + result.error); return; }
+      await loadDesafiosCadastrados();
+    }
+
+    async function openQuizEditForm(id){
+      const d = await callApi('getDesafioFull', { desafioId: id, instructorId: loggedInstructor.id });
+      if(d.error){ alert('Erro: ' + d.error); return; }
+      quizQuestionCount = 0;
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg">
+          <div class="modal" style="max-width:520px;">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3>Editar Quiz</h3>
+            <div class="m-meta">Turma(s): ${d.turma}</div>
+            <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="quiz-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div class="field"><label>FASE (ORDEM)</label><input id="quiz-ordem" type="number" value="${d.ordem||1}"></div>
+              <div class="field"><label>MOEDAS</label><input id="quiz-moedas" type="number" value="${d.moedas||0}"></div>
+              <div class="field"><label>XP</label><input id="quiz-xp" type="number" value="${d.xp||0}"></div>
+            </div>
+            <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="quiz-premio" value="${String(d.premio||'').replace(/"/g,'&quot;')}"></div>
+            <div class="field" style="margin-bottom:14px;"><label>VINCULAR A UM COMPONENTE DA SALA DE AULAS (opcional)</label><select id="quiz-componente"><option value="">Nenhum</option></select></div>
+            <div id="quizQuestionsBox"></div>
+            <button type="button" class="btn-primary" style="width:100%; background:var(--teal); margin-bottom:10px;" onclick="addQuizQuestion()">+ Adicionar pergunta</button>
+            <button type="button" class="btn-primary" style="width:100%; background:var(--copper); margin-bottom:10px;" onclick="gerarQuizComIA()">✨ Gerar perguntas com IA</button>
+            <button class="btn-primary" style="width:100%;" onclick="submitEditQuiz('${id}')">Salvar alterações</button>
+          </div>
+        </div>`;
+      (d.perguntas && d.perguntas.length ? d.perguntas : [{}]).forEach(p=>addQuizQuestion(p));
+      callApi('listComponentesTodosPublic', {}).then(list => {
+        const sel = document.getElementById('quiz-componente');
+        if (!sel || !Array.isArray(list)) return;
+        sel.innerHTML = '<option value="">Nenhum</option>' + list.map(c => `<option value="${c.id}" ${c.id===d.componenteId?'selected':''}>${c.disciplina} — ${c.nome}</option>`).join('');
+      });
+    }
+    async function submitEditQuiz(id){
+      const titulo = document.getElementById('quiz-titulo').value.trim();
+      if (!titulo) return;
+      const perguntas = collectQuizQuestions();
+      if (perguntas.length === 0) { alert('Adicione pelo menos uma pergunta.'); return; }
+      const btn = event.target;
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      try{
+        const result = await callApi('updateDesafio', {
+          id, instructorId: loggedInstructor.id,
+          titulo, ordem: document.getElementById('quiz-ordem').value,
+          moedas: document.getElementById('quiz-moedas').value, xp: document.getElementById('quiz-xp').value,
+          premio: document.getElementById('quiz-premio').value,
+          componenteId: document.getElementById('quiz-componente').value,
+          perguntas
+        });
+        if(result.error){ alert('Erro: ' + result.error); return; }
+        closeModal(); await loadDesafiosCadastrados();
+      }catch(e){ alert('Erro inesperado: ' + e.message); }
+      finally{ if(btn && btn.isConnected){ btn.disabled=false; btn.textContent='Salvar alterações'; } }
+    }
+
+    async function openTarefaEditForm(id){
+      const d = await callApi('getDesafioFull', { desafioId: id, instructorId: loggedInstructor.id });
+      if(d.error){ alert('Erro: ' + d.error); return; }
+      tarefaImagemUrl = d.imagemUrl || '';
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg">
+          <div class="modal" style="max-width:480px;">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3>Editar Desafio</h3>
+            <div class="m-meta">Turma(s): ${d.turma}</div>
+            <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="tarefa-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div class="field"><label>FASE (ORDEM)</label><input id="tarefa-ordem" type="number" value="${d.ordem||1}"></div>
+              <div class="field"><label>MOEDAS</label><input id="tarefa-moedas" type="number" value="${d.moedas||0}"></div>
+              <div class="field"><label>XP</label><input id="tarefa-xp" type="number" value="${d.xp||0}"></div>
+            </div>
+            <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="tarefa-premio" value="${String(d.premio||'').replace(/"/g,'&quot;')}"></div>
+            <div class="field" style="margin-bottom:10px;"><label>DESCRIÇÃO / INSTRUÇÕES</label><textarea id="tarefa-descricao" rows="4">${d.descricao||''}</textarea></div>
+            <button type="button" class="btn-primary" style="width:100%; background:var(--copper); margin-bottom:10px;" onclick="gerarDesafioComIA()">✨ Gerar com IA</button>
+            <div class="field" style="margin-bottom:14px;">
+              <label>IMAGEM DE MODELO (opcional)</label>
+              ${d.imagemUrl ? `<img src="${d.imagemUrl}" style="width:100%; max-height:120px; object-fit:cover; border-radius:8px; margin-bottom:6px;">` : ''}
+              <input type="file" accept="image/*" onchange="handleTarefaImageUpload(event)">
+              <div id="tarefaImagemStatus" style="font-size:11px; color:var(--copper); margin-top:4px;"></div>
+            </div>
+            <button class="btn-primary" style="width:100%;" onclick="submitEditTarefa('${id}')">Salvar alterações</button>
+          </div>
+        </div>`;
+    }
+    async function submitEditTarefa(id){
+      const titulo = document.getElementById('tarefa-titulo').value.trim();
+      if (!titulo) return;
+      const btn = event.target;
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      try{
+        const result = await callApi('updateDesafio', {
+          id, instructorId: loggedInstructor.id,
+          titulo, ordem: document.getElementById('tarefa-ordem').value,
+          moedas: document.getElementById('tarefa-moedas').value, xp: document.getElementById('tarefa-xp').value,
+          premio: document.getElementById('tarefa-premio').value,
+          descricao: document.getElementById('tarefa-descricao').value,
+          imagemUrl: tarefaImagemUrl
+        });
+        if(result.error){ alert('Erro: ' + result.error); return; }
+        closeModal(); await loadDesafiosCadastrados();
+      }catch(e){ alert('Erro inesperado: ' + e.message); }
+      finally{ if(btn && btn.isConnected){ btn.disabled=false; btn.textContent='Salvar alterações'; } }
+    }
+
+    window.onload = renderInstructorGate;
+  </script>
+</body>
+</html>

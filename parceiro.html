@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Parceiro</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+      :root{
+        --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+        --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
+        --primary:#8B5CF6; --primary-hover:#7C3AED;
+        --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
+        --grid: rgba(139, 92, 246, 0.05);
+        --card-shadow: 0 4px 20px -2px rgba(0,0,0,0.4);
+        --copper:#D98E3B; --copper-dim:#8A6431; --teal:#3FBFAA;
+      }
+      *{box-sizing:border-box;}
+      html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%;}
+      body{
+        background:
+          linear-gradient(var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+          linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+          var(--navy);
+        font-family:'Inter', system-ui, sans-serif;
+        color: var(--cloud);
+        min-height:100vh;
+        padding: 20px;
+      }
+      a{color:inherit;}
+      .hidden{display:none !important;}
+
+      .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; margin-top:20px; }
+      .section-head h2{ font-family:'Space Grotesk',sans-serif; font-size:24px; font-weight:700; margin:0; color: #fff; }
+
+      .stats-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:18px; }
+      @media (max-width:600px){ .stats-row{ grid-template-columns:1fr; } }
+      .stat-box{ background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:12px; padding:14px 16px; }
+      .stat-box .s-label{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; }
+      .stat-box .s-value{ font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; margin-top:4px; }
+
+      table{ width:100%; border-collapse:collapse; font-size:12.5px; margin-bottom:20px; }
+      th{ text-align:left; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.04em; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.08); }
+      td{ padding:9px 6px; border-bottom:1px solid rgba(255,255,255,0.05); }
+
+      .status-pill{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:600; padding:4px 9px; border-radius:20px; cursor:default; }
+      .status-pill.active{ background:rgba(76,175,125,0.15); color:#10B981; }
+      .status-pill.inactive{ background:rgba(217,112,107,0.15); color:#EF4444; }
+      .dot{ width:6px;height:6px;border-radius:50%; background:currentColor; }
+
+      .login-wrap{ max-width:340px; margin:100px auto; background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:16px; padding:26px 22px; }
+      .login-wrap h3{ font-family:'Space Grotesk',sans-serif; font-size:17px; margin:0 0 4px; text-align:center; }
+      .login-wrap .l-sub{ text-align:center; font-size:12px; color:rgba(233,229,218,0.5); margin-bottom:18px; }
+
+      .field{ display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
+      .field label{ font-size:11.5px; color:rgba(233,229,218,0.55); font-family:'JetBrains Mono',monospace; text-transform:uppercase; }
+      .field input, .field select, .field textarea{ background:var(--navy-3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:9px 10px; color:var(--cloud); font-family:'Inter',sans-serif; font-size:13px; width: 100%; }
+      .field input:focus, .field select:focus, .field textarea:focus{ outline:1.5px solid var(--copper); border-color:var(--copper); }
+
+      .btn-primary{ background:var(--primary); color:#fff; border:none; padding:12px 20px; border-radius:30px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; cursor:pointer; transition: all 0.2s ease; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); display: flex; align-items: center; justify-content: center; gap: 8px; }
+      .btn-primary:hover{ background:var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4); }
+      .btn-primary:disabled{ opacity: 0.6; cursor: not-allowed; transform: none; }
+      
+      .login-error{ color:var(--red); font-size:12px; margin-top:8px; text-align:center; display:none; }
+      .login-error.show{ display:block; }
+      .login-hint{ margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.35); text-align:center; line-height:1.6; }
+
+      .pass-field{ position:relative; }
+      .pass-field input{ width:100%; padding-right:38px; }
+      .pass-toggle{ position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px; color: rgba(233,229,218,0.45); }
+
+      .logout-row{ display:flex; justify-content:flex-end; margin-bottom:12px; }
+      .logout-btn{ background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(233,229,218,0.6); font-family:'JetBrains Mono',monospace; font-size:11px; padding:6px 12px; border-radius:7px; cursor:pointer; }
+      .logout-btn:hover{ border-color:var(--red); color:var(--red); }
+
+      .modal-bg{ position:fixed; inset:0; background:rgba(10,15,26,0.72); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; }
+      .modal{ background:#fff; color:var(--ink); border-radius:24px; max-width:480px; width:95%; padding:32px; position:relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+      .modal-close{ position:absolute; top:16px; right:16px; cursor:pointer; font-size:22px; color:#fff; background:var(--primary); width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:none; }
+      .modal h3{ font-family:'Space Grotesk',sans-serif; margin:4px 0 12px; font-size:18px; color:var(--navy); }
+      .modal .field label{ color:rgba(22,35,61,0.5); }
+      .modal .field input{ background:#fff; border:1px solid rgba(22,35,61,0.15); color:var(--ink); }
+
+      .filters-bar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; background: rgba(255,255,255,0.03); padding: 15px; border-radius: 12px; align-items: flex-end; }
+      .filters-bar .field{ min-width:130px; margin-bottom:0; flex: 1; }
+
+      .disclaimer{ background: rgba(255,255,255,0.05); padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 20px; border-left: 4px solid var(--copper); }
+
+      .scan-panel{ background: linear-gradient(135deg, rgba(217,142,59,0.12), var(--navy-2)); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px; margin-bottom: 24px; }
+      .scan-panel h3{ font-family: 'Space Grotesk', sans-serif; margin: 0 0 15px; font-size: 18px; }
+      .scan-row{ display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+      .scan-row .field{ flex: 1; min-width: 200px; margin-bottom: 0; }
+
+      .verify-result{ margin-top: 20px; background: var(--paper); color: var(--ink); border-radius: 14px; padding: 18px; display: none; }
+      .verify-result.show{ display: block; animation: slideUp 0.3s ease; }
+      @keyframes slideUp { from{ opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      .vr-top{ display: flex; align-items: center; margin-bottom: 4px; }
+
+      .discount-flow{ margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(22,35,61,0.1); }
+      .df-row{ display: flex; gap: 10px; margin-bottom: 12px; }
+      .df-row .field{ flex: 1; margin-bottom: 0; }
+      .calc-line{ display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; color: rgba(22,35,61,0.6); }
+      .calc-line.total{ margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(22,35,61,0.2); font-weight: 700; color: var(--navy); font-size: 16px; }
+
+      .register-btn{ width: 100%; margin-top: 15px; background: var(--green); color: #fff; border: none; padding: 12px; border-radius: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; cursor: pointer; transition: 0.2s; }
+      .register-btn:hover{ opacity: 0.9; transform: scale(0.99); }
+
+      .chart-card{ background: var(--navy-2); border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+      .ranking-tabs{ display:flex; gap:6px; }
+      .rtab{ padding:6px 12px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11.5px; cursor:pointer; background:var(--navy-3); color:rgba(233,229,218,0.55); border: none; }
+      .rtab.on{ background:var(--copper); color:var(--navy); }
+
+      /* Topnav styles */
+      .topnav{ position:sticky; top:0; z-index:50; background:rgba(15, 10, 30, 0.92); backdrop-filter:blur(10px); border-bottom:1px solid rgba(255,255,255,0.07); padding:12px 20px; }
+      .nav-inner{ max-width:1100px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+      .logo{ display:flex; align-items:center; cursor:pointer; }
+      .logo img{ height:44px; width:auto; display:block; }
+      
+      .nav-btns{ display:flex; gap:12px; align-items:center; }
+      .nav-btn{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px; padding:9px 18px; border-radius:20px; cursor:pointer; background:transparent; border:1px solid transparent; color:rgba(233,229,218,0.75); transition:all .25s ease; text-decoration: none; }
+      .nav-btn:hover{ color:var(--primary); }
+      .nav-btn.on{ background:var(--primary); color:#fff; border-color:var(--primary); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); }
+
+      .btn-login{ border: 1.5px solid rgba(255,255,255,0.2); background: transparent; color: #fff; border-radius: 20px; padding: 8px 24px; font-weight: 600; font-size: 13.5px; transition: all 0.2s ease; cursor: pointer; }
+      .btn-login:hover{ border-color: var(--primary); background: rgba(139, 92, 246, 0.1); }
+
+      /* HAMBURGER */
+      .menu-toggle{ display:none; background:none; border:none; color:var(--cloud); font-size:24px; cursor:pointer; padding:5px; }
+
+      @media (max-width:768px) {
+        .nav-inner { flex-direction: row; justify-content: space-between; }
+        .logo { position: absolute; left: 50%; transform: translateX(-50%); }
+        .menu-toggle { display: block; z-index: 60; }
+        .nav-btns { 
+          position: fixed; top: 0; right: -100%; width: 280px; height: 100vh; 
+          background: var(--navy-2); flex-direction: column; padding: 80px 20px; 
+          transition: right 0.3s ease; box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+          justify-content: flex-start; align-items: stretch;
+        }
+        .nav-btns.active { right: 0; }
+        .nav-btn { text-align: center; padding: 14px; border-radius: 12px; font-size: 15px; }
+        .btn-login { text-align: center; margin-top: 10px; padding: 14px; border-radius: 12px; }
+      }
+    </style>
+</head>
+<body>
+    <div class="topnav">
+      <div class="nav-inner">
+        <button class="menu-toggle" onclick="document.querySelector('.nav-btns').classList.toggle('active')">☰</button>
+        <div class="logo" onclick="window.location.href='projetohorizontecarioca.html'">
+          <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
+        </div>
+        <div class="nav-btns">
+          <a class="nav-btn" href="index.html">Início</a>
+          <a class="nav-btn" href="projetohorizontecarioca.html">Projeto Horizonte Carioca</a>
+          <a class="nav-btn" href="https://loja.exemplo.com.br" target="_blank" rel="noopener">Nossa Loja ↗</a>
+          <button class="btn-login" onclick="partnerLogout()">Sair</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-partner">
+      <div id="partnerGate">
+      </div>
+    </div>
+    <div id="modalRoot"></div>
+
+    <script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+
+let loggedPartner = null;
+
+async function callApi(action, data, tentativa){
+  data = data || {};
+  data.action = action;
+  tentativa = tentativa || 1;
+  try{
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data)
+    });
+    return await res.json();
+  }catch(err){
+    if(tentativa < 2){
+      await new Promise(r=>setTimeout(r, 700));
+      return callApi(action, data, tentativa + 1);
+    }
+    console.error('Erro na chamada da API:', err);
+    return { error: 'Não foi possível conectar ao servidor (' + err.message + ').' };
+  }
+}
+
+function togglePass(id, btn){
+  const input = document.getElementById(id);
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  btn.textContent = showing ? '👁' : '🙈';
+}
+
+function renderPartnerGate(){
+  const saved = sessionStorage.getItem('loggedPartner');
+  if(saved){
+    try {
+      loggedPartner = JSON.parse(saved);
+      if (loggedPartner && loggedPartner.id) {
+        renderPartnerDashboard();
+        return;
+      }
+    } catch(e) {}
+  }
+  
+  // MODO DESENVOLVIMENTO: Carrega parceiro fake se não houver sessão
+  console.warn('Sessão não encontrada. Carregando modo de teste.');
+  loggedPartner = { id: 'P001', nome: 'Parceiro de Teste', desconto: 10 };
+  renderPartnerDashboard();
+}
+
+function partnerLogout(){
+  sessionStorage.removeItem('loggedPartner');
+  loggedPartner=null;
+  window.location.href = 'projetohorizontecarioca.html';
+}
+
+function renderPartnerDashboard(){
+  document.getElementById('partnerGate').innerHTML = `
+    <div class="disclaimer" style="margin-top:20px;">Logado como <b>${loggedPartner.nome}</b></div>
+
+    <div class="scan-panel">
+      <h3>Ler QR code do aluno</h3>
+      <div class="scan-row">
+        <div class="field"><label>ID DO ALUNO (escaneie o QR ou digite)</label><input id="scanInput" placeholder="Ex: A0247"></div>
+        <button class="btn-primary" style="margin:0; background:var(--teal);" onclick="openScanner()">📷 Câmera</button>
+        <button class="btn-primary" style="margin:0;" onclick="verifyStudent()">Verificar</button>
+      </div>
+      <div class="verify-result" id="verifyResult"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>Histórico de vendas</h2></div>
+      <div class="chart-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h4 style="margin:0; font-family:'Space Grotesk',sans-serif; font-size:13px;">Faturamento por dia</h4>
+          <div class="ranking-tabs" style="margin:0;">
+            <div class="rtab on" data-chart="14" onclick="switchChartRange(14)">14 dias</div>
+            <div class="rtab" data-chart="30" onclick="switchChartRange(30)">30 dias</div>
+          </div>
+        </div>
+        <canvas id="salesChart" width="700" height="220" style="width:100%; height:auto;"></canvas>
+      </div>
+      <div class="stats-row" id="statsRow"></div>
+      <div class="filters-bar">
+        <div class="field"><label>ID DO ALUNO</label><input id="filterAluno" placeholder="Todos" oninput="renderPartnerHistory()"></div>
+        <div class="field"><label>DE</label><input type="date" id="filterFrom" onchange="renderPartnerHistory()"></div>
+        <div class="field"><label>ATÉ</label><input type="date" id="filterTo" onchange="renderPartnerHistory()"></div>
+        <div class="field"><label>VALOR MÍNIMO (R$)</label><input type="number" id="filterMin" placeholder="0" onchange="renderPartnerHistory()"></div>
+      </div>
+      <table>
+        <thead><tr><th>ID Aluno</th><th>Nome</th><th>Data</th><th>Hora</th><th>Original</th><th>Desconto</th><th>Final</th></tr></thead>
+        <tbody id="historyBody"><tr><td colspan="7" style="text-align:center; padding:20px 0; color:rgba(233,229,218,0.35);">Carregando...</td></tr></tbody>
+      </table>
+    </div>
+  `;
+  partnerHistoryCache = [];
+  loadPartnerHistory();
+}
+
+let partnerHistoryCache = [];
+async function loadPartnerHistory(){
+  partnerHistoryCache = await callApi('getPartnerHistory', { partnerId: loggedPartner.id });
+  renderPartnerHistory();
+  renderSalesChart();
+}
+
+let scannerStream = null, scannerInterval = null;
+
+async function openScanner(){
+  if(!('BarcodeDetector' in window)){
+    alert('Este navegador não tem leitura de QR embutida. Digite o ID do aluno manualmente no campo, ou use outro navegador (Chrome no Android costuma funcionar).');
+    return;
+  }
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg">
+      <div class="modal" style="max-width:360px; text-align:center;">
+        <button class="modal-close" onclick="closeScanner()">✕</button>
+        <h3>Aponte para o QR code</h3>
+        <video id="scannerVideo" autoplay playsinline muted style="width:100%; border-radius:10px; margin-top:10px; background:#000;"></video>
+        <div style="font-size:11px; color:rgba(22,35,61,0.5); margin-top:8px;">Procurando código...</div>
+      </div>
+    </div>`;
+  try{
+    scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+  }catch(e){
+    alert('Não foi possível acessar a câmera: ' + e.message);
+    closeScanner();
+    return;
+  }
+  const video = document.getElementById('scannerVideo');
+  video.srcObject = scannerStream;
+  const detector = new BarcodeDetector({ formats: ['qr_code'] });
+  scannerInterval = setInterval(async ()=>{
+    try{
+      const codes = await detector.detect(video);
+      if(codes.length > 0){
+        const raw = codes[0].rawValue;
+        let id = raw;
+        try{ const u = new URL(raw); id = u.searchParams.get('aluno') || raw; }catch(e){ /* não é uma URL, usa o valor bruto */ }
+        closeScanner();
+        document.getElementById('scanInput').value = id;
+        verifyStudent();
+      }
+    }catch(e){ /* ignora falhas pontuais de leitura de frame */ }
+  }, 400);
+}
+function closeScanner(){
+  if(scannerInterval){ clearInterval(scannerInterval); scannerInterval=null; }
+  if(scannerStream){ scannerStream.getTracks().forEach(t=>t.stop()); scannerStream=null; }
+  document.getElementById('modalRoot').innerHTML = '';
+}
+
+let currentVerified = null;
+async function verifyStudent(){
+  const id = document.getElementById('scanInput').value.trim();
+  if(!id) return;
+  const box = document.getElementById('verifyResult');
+  box.classList.add('show');
+  box.innerHTML = `<div style="text-align:center; padding:10px 0;">Verificando...</div>`;
+  const s = await callApi('verifyStudent', { id });
+  if(s.error){ box.innerHTML = `<div style="color:#b34943; font-size:12.5px;">✕ ${s.error}</div>`; currentVerified=null; return; }
+  currentVerified = s;
+  box.innerHTML = `
+    <div class="vr-top">
+      <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;">${s.nome}</div>
+      <span class="status-pill ${s.status==='ativo'?'active':'inactive'}" style="margin-left:auto;"><span class="dot"></span>${s.status.toUpperCase()}</span>
+    </div>
+    <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(22,35,61,0.5);">ID ${s.id} · ${s.curso}</div>
+    ${s.status==='ativo' ? `
+      <div class="discount-flow show" id="discountFlow">
+        <div class="df-row">
+          <div class="field"><label>VALOR DA COMPRA (R$)</label><input type="number" id="dfValue" placeholder="0,00" oninput="updateCalc()"></div>
+          <div class="field"><label>DESCONTO (%)</label><input type="number" id="dfPct" value="${loggedPartner.desconto}" oninput="updateCalc()"></div>
+        </div>
+        <div id="calcArea" style="margin-top:8px;"></div>
+        <button class="register-btn" onclick="registerSale()">Registrar venda</button>
+      </div>` : `<div style="margin-top:10px; color:#b34943; font-size:12.5px;">✕ Aluno inativo — desconto não pode ser aplicado.</div>`}
+  `;
+  if(s.status==='ativo') updateCalc();
+}
+function updateCalc(){
+  const val = parseFloat(document.getElementById('dfValue').value)||0;
+  const pct = parseFloat(document.getElementById('dfPct').value)||0;
+  const final = val - (val*pct/100);
+  document.getElementById('calcArea').innerHTML = `
+    <div class="calc-line"><span>Valor original</span><span>R$ ${val.toFixed(2)}</span></div>
+    <div class="calc-line"><span>Desconto (${pct}%)</span><span>- R$ ${(val*pct/100).toFixed(2)}</span></div>
+    <div class="calc-line total"><span>Valor final</span><span>R$ ${final.toFixed(2)}</span></div>`;
+}
+async function registerSale(){
+  const val = parseFloat(document.getElementById('dfValue').value)||0;
+  const pct = parseFloat(document.getElementById('dfPct').value)||0;
+  if(val<=0 || !currentVerified) return;
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Registrando...';
+  const result = await callApi('registerSale', { studentId: currentVerified.id, partnerId: loggedPartner.id, valorOriginal: val, descontoPct: pct });
+  btn.disabled = false; btn.textContent = 'Registrar venda';
+  if(result.error){ alert('Erro: ' + result.error); return; }
+  document.getElementById('verifyResult').classList.remove('show');
+  document.getElementById('scanInput').value = '';
+  loadPartnerHistory();
+}
+let chartRangeDias = 14;
+function switchChartRange(dias){
+  chartRangeDias = dias;
+  document.querySelectorAll('[data-chart]').forEach(t=>t.classList.toggle('on', Number(t.dataset.chart)===dias));
+  renderSalesChart();
+}
+function parseDataBR(str){
+  const [d,m,y] = str.split('/');
+  return new Date(`${y}-${m}-${d}T00:00:00`);
+}
+function renderSalesChart(){
+  const canvas = document.getElementById('salesChart');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // agrupa faturamento (valor final) por dia
+  const porData = {};
+  partnerHistoryCache.forEach(t=>{
+    porData[t.Data] = (porData[t.Data]||0) + Number(t.Valor_Final);
+  });
+  let entradas = Object.entries(porData).sort((a,b)=> parseDataBR(a[0]) - parseDataBR(b[0]));
+  entradas = entradas.slice(-chartRangeDias);
+
+  const padding = 34;
+  if(entradas.length===0){
+    ctx.fillStyle = 'rgba(233,229,218,0.35)';
+    ctx.font = '12px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Sem vendas registradas ainda neste período.', W/2, H/2);
+    return;
+  }
+
+  const max = Math.max(...entradas.map(e=>e[1]), 1);
+  const gap = (W - padding*2) / entradas.length;
+  const barW = Math.min(gap*0.55, 34);
+
+  // linhas guia horizontais
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for(let i=0;i<=3;i++){
+    const y = padding + (H-padding*2)*i/3;
+    ctx.beginPath(); ctx.moveTo(padding, y); ctx.lineTo(W-8, y); ctx.stroke();
+  }
+
+  entradas.forEach(([data,valor], i)=>{
+    const barH = (valor/max) * (H - padding*2);
+    const x = padding + i*gap + (gap-barW)/2;
+    const y = H - padding - barH;
+    const grad = ctx.createLinearGradient(0, y, 0, H-padding);
+    grad.addColorStop(0, '#D98E3B');
+    grad.addColorStop(1, '#8A6431');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, barW, barH, 3) : ctx.rect(x, y, barW, barH);
+    ctx.fill();
+
+    if(entradas.length <= 16){
+      ctx.fillStyle = '#E9E5DA';
+      ctx.font = '9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('R$'+valor.toFixed(0), x+barW/2, y-4);
+    }
+    ctx.fillStyle = 'rgba(233,229,218,0.45)';
+    ctx.font = '8.5px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(data.slice(0,5), x+barW/2, H-padding+13);
+  });
+}
+
+function renderPartnerHistory(){
+  const alunoF = document.getElementById('filterAluno').value.trim().toLowerCase();
+  const fromF = document.getElementById('filterFrom').value;
+  const toF = document.getElementById('filterTo').value;
+  const minF = parseFloat(document.getElementById('filterMin').value)||0;
+
+  function parseData(t){
+    // Data no formato dd/MM/yyyy vinda da planilha
+    const [d,m,y] = t.Data.split('/');
+    return new Date(`${y}-${m}-${d}T${t.Hora}:00`);
+  }
+
+  let list = partnerHistoryCache.filter(t=>{
+    if(alunoF && !String(t.ID_Aluno).toLowerCase().includes(alunoF)) return false;
+    if(minF && Number(t.Valor_Final) < minF) return false;
+    if(fromF && parseData(t) < new Date(fromF)) return false;
+    if(toF && parseData(t) > new Date(toF+'T23:59:59')) return false;
+    return true;
+  }).sort((a,b)=>parseData(b)-parseData(a));
+
+  document.getElementById('historyBody').innerHTML = list.map(t=>`
+    <tr><td>${t.ID_Aluno}</td><td>${t.Nome_Aluno}</td><td>${t.Data}</td><td>${t.Hora}</td><td>R$ ${Number(t.Valor_Original).toFixed(2)}</td><td>${t.Desconto_Pct}%</td><td>R$ ${Number(t.Valor_Final).toFixed(2)}</td></tr>
+  `).join('') || `<tr><td colspan="7" style="text-align:center; color:rgba(233,229,218,0.35); padding:20px 0;">Nenhuma venda registrada com esses filtros.</td></tr>`;
+
+  const totalVendas = list.length;
+  const totalFaturado = list.reduce((a,t)=>a+Number(t.Valor_Final),0);
+  const totalDesconto = list.reduce((a,t)=>a+(Number(t.Valor_Original)-Number(t.Valor_Final)),0);
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-box"><div class="s-label">Vendas no período</div><div class="s-value">${totalVendas}</div></div>
+    <div class="stat-box"><div class="s-label">Faturado (com desconto)</div><div class="s-value">R$ ${totalFaturado.toFixed(2)}</div></div>
+    <div class="stat-box"><div class="s-label">Total em descontos</div><div class="s-value">R$ ${totalDesconto.toFixed(2)}</div></div>`;
+}
+
+window.onload = renderPartnerGate;
+    </script>
+</body>
+</html>

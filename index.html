@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Início - Projeto Horizonte Carioca</title>
+  
+
+ 
+  <!-- AOS Library for Animations -->
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  
+  <!-- Fonts -->
+  <style>      
+       @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --navy: #0F0A1E;
+      --navy-2: #1A1333;
+      --navy-3: #241B45;
+      --paper: #FAF6ED;
+      --ink: #16233D;
+      --cloud: #E9E5DA;
+      --primary: #8B5CF6;
+      --primary-hover: #7C3AED;
+      --accent: #2DD4BF;
+      --green: #10B981;
+      --red: #EF4444;
+      --grid: rgba(139, 92, 246, 0.05);
+      --card-shadow: 0 4px 20px -2px rgba(0,0,0,0.4);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; scroll-behavior: smooth; overflow-x: hidden; max-width: 100%; }
+    
+    body {
+      background:
+        linear-gradient(var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+        var(--navy);
+      font-family: 'Inter', system-ui, sans-serif;
+      color: var(--cloud);
+      overflow-x: hidden;
+    }
+
+    /* TOPNAV (Same as original) */
+    .topnav { position: sticky; top: 0; z-index: 100; background: rgba(15, 10, 30, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,0.07); padding: 12px 20px; }
+    .nav-inner { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    .logo { display: flex; align-items: center; cursor: pointer; }
+    .logo img { height: 44px; width: auto; display: block; }
+    .nav-btns { display: flex; gap: 12px; align-items: center; }
+    .nav-btn { font-family: 'Space Grotesk',sans-serif; font-weight: 600; font-size: 13px; padding: 9px 18px; border-radius: 20px; cursor: pointer; background: transparent; border: 1px solid transparent; color: rgba(233,229,218,0.75); transition: all .25s ease; text-decoration: none; }
+    .nav-btn:hover { color: var(--primary); }
+    .nav-btn.on { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); }
+    .btn-login { border: 1.5px solid rgba(255,255,255,0.2); background: transparent; color: #fff; border-radius: 20px; padding: 8px 24px; font-weight: 600; font-size: 13.5px; transition: all 0.2s ease; cursor: pointer; text-decoration: none; }
+    .btn-login:hover { border-color: var(--primary); background: rgba(139, 92, 246, 0.1); }
+
+    /* Modal styles */
+    .modal-bg{ position:fixed; inset:0; background:rgba(10,15,26,0.72); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:1000; padding:20px; overflow-y:auto; }
+    .modal{ background:#fff; color:var(--ink); border-radius:24px; max-width:480px; width:95%; max-height:88vh; overflow-y:auto; padding:32px; position:relative; margin:auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+    .modal-close{ position:absolute; top:16px; right:16px; cursor:pointer; font-size:22px; color:#fff; background:var(--primary); width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:none; }
+    .login-selection{ display:flex; justify-content:center; gap:16px; margin-top:24px; }
+    .login-opt{ flex: 1; aspect-ratio: 1/1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:rgba(139, 92, 246, 0.05); border: 2px solid transparent; border-radius: 20px; cursor:pointer; transition:all 0.2s ease; }
+    .login-opt:hover{ border-color: var(--primary); background: rgba(139, 92, 246, 0.1); transform: translateY(-2px); }
+    .login-opt .ic{ font-size: 42px; }
+    .login-opt span{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; color: var(--navy); }
+    .modal h3{ font-family:'Space Grotesk',sans-serif; margin:4px 0 6px; font-size:18px; color: var(--navy); }
+    .modal p{ font-size:13.5px; line-height:1.6; color:rgba(22,35,61,0.8); }
+    .modal .field{ display:flex; flex-direction:column; gap:5px; margin-bottom: 12px; text-align: left; }
+    .modal .field label{ font-size:11.5px; color:rgba(22,35,61,0.5); font-family:'JetBrains Mono',monospace; }
+    .modal .field input{ background:#fff; border:1px solid rgba(22,35,61,0.15); border-radius:8px; padding:9px 10px; color:var(--ink); font-family:'Inter',sans-serif; font-size:13px; width: 100%; }
+    .pass-field{ position:relative; }
+    .pass-toggle{ position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px; color: rgba(22,35,61,0.45); }
+    .login-error{ color:var(--red); font-size:12px; margin-top:8px; text-align:center; display:none; }
+    .login-error.show{ display:block; }
+    .btn-primary-modal{ background:var(--primary); color:#fff; border:none; padding:12px 30px; border-radius:30px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; cursor:pointer; margin-top:14px; transition: all 0.2s ease; width: 100%; }
+    .btn-primary-modal:hover{ background:var(--primary-hover); }
+    .menu-toggle { display: none; background: none; border: none; color: var(--cloud); font-size: 24px; cursor: pointer; padding: 5px; }
+
+    @media (max-width: 768px) {
+      .menu-toggle { display: block; position: relative; z-index: 60; }
+      .nav-inner { position: relative; justify-content: flex-start; }
+      .logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+      .nav-btns { position: fixed; top: 0; right: -100%; width: 280px; height: 100vh; background: var(--navy-2); flex-direction: column; padding: 80px 20px; transition: right 0.3s ease; box-shadow: -10px 0 30px rgba(0,0,0,0.5); justify-content: flex-start; align-items: stretch; }
+      .nav-btns.active { right: 0; }
+      .f-card { text-align: left; }
+      .f-card .icon { display: block; text-align: center; }
+      .f-card h3 { text-align: center; }
+    }
+
+    /* HERO SECTION (Creative) */
+    .hero { min-height: 90vh; display: flex; align-items: center; justify-content: center; padding: 80px 20px; position: relative; overflow: hidden; }
+    .hero::before { content: ''; position: absolute; top: 20%; left: 50%; transform: translate(-50%, -50%); width: 400px; height: 400px; background: radial-gradient(circle, var(--primary) 0%, transparent 70%); opacity: 0.15; filter: blur(60px); pointer-events: none; }
+    
+    .hero-content { max-width: 900px; text-align: center; z-index: 1; }
+    .hero-eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--accent); margin-bottom: 20px; }
+    .hero h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(40px, 8vw, 72px); font-weight: 800; line-height: 1; margin: 0 0 24px; color: #fff; letter-spacing: -2px; }
+    .hero p { font-size: 18px; line-height: 1.6; color: rgba(233, 229, 218, 0.7); max-width: 600px; margin: 0 auto 40px; }
+    
+    .hero-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .cta-primary { background: var(--primary); color: #fff; padding: 16px 32px; border-radius: 50px; font-weight: 700; text-decoration: none; transition: all 0.3s; box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4); }
+    .cta-primary:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(139, 92, 246, 0.5); }
+    .cta-secondary { border: 1.5px solid rgba(255,255,255,0.1); padding: 16px 32px; border-radius: 50px; font-weight: 600; text-decoration: none; transition: 0.3s; }
+    .cta-secondary:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.2); }
+
+    /* SECTIONS */
+    section { padding: 100px 20px; max-width: 1200px; margin: 0 auto; }
+    .section-header { text-align: center; margin-bottom: 60px; }
+    .section-header h2 { font-family: 'Space Grotesk', sans-serif; font-size: 36px; font-weight: 700; color: #fff; margin: 0 0 12px; }
+    .section-header p { color: rgba(233, 229, 218, 0.5); max-width: 600px; margin: 0 auto; }
+
+    /* FEATURES GRID (Inspired by Gamefik) */
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+    .f-card { background: var(--navy-2); border: 1px solid rgba(255,255,255,0.05); border-radius: 24px; padding: 40px; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; overflow: hidden; }
+    .f-card:hover { transform: translateY(-10px); border-color: var(--primary); background: rgba(139, 92, 246, 0.03); }
+    .f-card .icon { font-size: 40px; margin-bottom: 24px; display: inline-block; }
+    .f-card h3 { font-family: 'Space Grotesk', sans-serif; font-size: 24px; margin: 0 0 12px; color: #fff; }
+    .f-card p { font-size: 15px; color: rgba(233, 229, 218, 0.6); line-height: 1.7; margin: 0; }
+    
+    /* INTERACTIVE SECTION */
+    .interactive-sec { background: var(--navy-2); border-radius: 40px; margin: 60px 20px; padding: 80px 40px; display: flex; align-items: center; gap: 60px; border: 1px solid rgba(255,255,255,0.05); }
+    @media (max-width: 900px) { .interactive-sec { flex-direction: column; text-align: center; padding: 40px 20px; } }
+    .int-text { flex: 1; }
+    .int-visual { flex: 1; display: flex; justify-content: center; }
+    .game-mockup { width: 100%; max-width: 450px; background: var(--navy-3); border-radius: 20px; aspect-ratio: 16/10; box-shadow: 0 40px 100px rgba(0,0,0,0.5); border: 4px solid #332b57; display: flex; align-items: center; justify-content: center; position: relative; }
+    .game-mockup::after { content: '🕹️ Interface Gamificada'; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); }
+
+    /* STATS */
+    .stats-row { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 40px; margin-top: 60px; }
+    .stat-item { text-align: center; }
+    .stat-val { font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 800; color: var(--primary); display: block; }
+    .stat-lbl { font-family: 'JetBrains Mono', monospace; font-size: 11px; text-transform: uppercase; color: rgba(233, 229, 218, 0.4); }
+
+    /* FOOTER */
+    footer { border-top: 1px solid rgba(255,255,255,0.05); padding: 60px 20px; text-align: center; margin-top: 100px; }
+    .footer-logo { height: 40px; margin-bottom: 24px; opacity: 0.6; }
+    .copy { font-size: 13px; color: rgba(233, 229, 218, 0.3); }
+
+    /* BUTTON LINKING FIX */
+    a.nav-btn, a.btn-login { display: inline-flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body>
+
+  <!-- TOPNAV -->
+  <div class="topnav">
+    <div class="nav-inner">
+      <button class="menu-toggle" onclick="document.querySelector('.nav-btns').classList.toggle('active')">☰</button>
+      <div class="logo" onclick="window.location.href='projetohorizontecarioca.html'">
+        <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
+      </div>
+      <div class="nav-btns">
+        <a href="index.html" class="nav-btn on">Início</a>
+        <a href="projetohorizontecarioca.html" class="nav-btn">Projeto Horizonte Carioca</a>
+        <a class="nav-btn" href="https://loja.exemplo.com.br" target="_blank" rel="noopener">Nossa Loja ↗</a>
+        <button class="btn-login" onclick="openLoginModal()">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-content" data-aos="fade-up">
+      <div class="hero-eyebrow">A Revolução da Educação Maker</div>
+      <h1>Aprender nunca foi tão divertido.</h1>
+      <p>Transformamos o aprendizado em uma jornada épica. Robótica, programação e criatividade em um ambiente totalmente gamificado.</p>
+      <div class="hero-actions">
+        <a href="projetohorizontecarioca.html" class="cta-primary">Começar Agora</a>
+        <a href="#conhecer" class="cta-secondary">Saber Mais</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="conhecer">
+    <div class="section-header" data-aos="fade-up">
+      <h2>Por que escolher a Lince?</h2>
+      <p>Unimos tecnologia de ponta com metodologias ativas para criar o futuro da educação.</p>
+    </div>
+    
+    <div class="features-grid">
+      <div class="f-card" data-aos="fade-up" data-aos-delay="100">
+        <span class="icon">🚀</span>
+        <h3>Aprendizado Acelerado</h3>
+        <p>Nossa metodologia permite que alunos absorvam conceitos complexos de forma intuitiva e rápida.</p>
+      </div>
+      <div class="f-card" data-aos="fade-up" data-aos-delay="200">
+        <span class="icon">🎮</span>
+        <h3>Gamificação Real</h3>
+        <p>Sistema de níveis, conquistas e moedas que mantêm o engajamento e a motivação sempre no topo.</p>
+      </div>
+      <div class="f-card" data-aos="fade-up" data-aos-delay="300">
+        <span class="icon">🤖</span>
+        <h3>Mundo Maker</h3>
+        <p>Projetos reais de robótica e automação onde a teoria se torna prática em segundos.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE -->
+  <section>
+    <div class="interactive-sec" data-aos="zoom-in">
+      <div class="int-text">
+        <h2>Plataforma Inteligente</h2>
+        <p>Acompanhe seu progresso, resgate prêmios na loja e suba no ranking global. Cada aula concluída é um passo rumo ao próximo nível.</p>
+        <div class="stats-row">
+          <div class="stat-item">
+            <span class="stat-val">+10k</span>
+            <span class="stat-lbl">Alunos Ativos</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val">95%</span>
+            <span class="stat-lbl">Aprovação</span>
+          </div>
+        </div>
+      </div>
+      <div class="int-visual">
+        <div class="game-mockup">
+          <!-- Mockup visual simulation -->
+          <div style="position:absolute; top:20px; left:20px; width:40px; height:40px; border-radius:50%; background:var(--primary);"></div>
+          <div style="position:absolute; top:20px; right:20px; width:100px; height:20px; border-radius:10px; background:rgba(255,255,255,0.1);"></div>
+          <div style="width:80%; height:10px; background:rgba(255,255,255,0.05); border-radius:5px;">
+            <div style="width:65%; height:100%; background:var(--accent); border-radius:5px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy" class="footer-logo">
+    <div class="copy">&copy; 2026 Projeto Horizonte Carioca - Lince Academy. Todos os direitos reservados.</div>
+  </footer>
+
+  <div id="modalRoot"></div>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script>
+    // Initialize AOS
+    AOS.init({
+      duration: 1000,
+      once: true,
+      offset: 100
+    });
+
+    // Close mobile menu when clicking a link
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelector('.nav-btns').classList.remove('active');
+      });
+    });
+
+    /* LOGIN MODAL LOGIC */
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+
+    function openLoginModal(){
+      const saved = sessionStorage.getItem('loggedStudent');
+      if(saved){
+        window.location.href = 'aluno.html';
+        return;
+      }
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+          <div class="modal" style="text-align:center;">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3 style="font-size:22px;">Entrar na <span style="color:var(--primary);">Lince Academy</span></h3>
+            <p style="color:rgba(15,10,30,0.6); font-size:14px; margin-top:4px;">Escolha como deseja acessar sua conta</p>
+            <div class="login-selection">
+              <div class="login-opt" onclick="openStudentLoginForm()">
+                <div class="ic">🎒</div>
+                <span>Aluno</span>
+              </div>
+              <div class="login-opt" onclick="openInstructorLoginForm()">
+                <div class="ic">👨‍🏫</div>
+                <span>Instrutor</span>
+              </div>
+              <div class="login-opt" onclick="openPartnerLoginForm()">
+                <div class="ic">🤝</div>
+                <span>Parceiro</span>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+
+    function togglePass(id, btn){
+      const input = document.getElementById(id);
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.textContent = showing ? '👁' : '🙈';
+    }
+
+    async function callApi(action, data, tentativa){
+      data = data || {};
+      data.action = action;
+      tentativa = tentativa || 1;
+      try{
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(data)
+        });
+        return await res.json();
+      }catch(err){
+        if(tentativa < 2){
+          await new Promise(r=>setTimeout(r, 700));
+          return callApi(action, data, tentativa + 1);
+        }
+        return { error: 'Erro de conexão.' };
+      }
+    }
+
+    function openStudentLoginForm(){
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+          <div class="modal">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3 style="text-align:center;">Acesso do Aluno</h3>
+            <div class="field"><label>ID DO ALUNO</label><input id="stu-id" placeholder="Ex: A0247"></div>
+            <div class="field"><label>SENHA</label><div class="pass-field"><input id="stu-pass" type="password"><button type="button" class="pass-toggle" onclick="togglePass('stu-pass', this)">👁</button></div></div>
+            <button class="btn-primary-modal" onclick="doStudentLogin()">Entrar</button>
+            <div class="login-error" id="stuLoginError">ID ou senha incorretos.</div>
+          </div>
+        </div>`;
+    }
+
+    async function doStudentLogin(){
+      const id = document.getElementById('stu-id').value.trim();
+      const pass = document.getElementById('stu-pass').value.trim();
+      if(!id || !pass) return;
+      const btn = event.target;
+      btn.disabled = true; btn.textContent = 'Entrando...';
+      const result = await callApi('studentLogin', { id, password: pass });
+      btn.disabled = false; btn.textContent = 'Entrar';
+      if(result.error){
+        const err = document.getElementById('stuLoginError');
+        err.textContent = result.error;
+        err.style.display = 'block';
+        return;
+      }
+      sessionStorage.setItem('loggedStudent', JSON.stringify(result));
+      window.location.href = 'aluno.html';
+    }
+
+    function openInstructorLoginForm(){
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+          <div class="modal">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3 style="text-align:center;">Acesso do Instrutor</h3>
+            <div class="field"><label>USUÁRIO</label><input id="inst-user" placeholder="Ex: professor1"></div>
+            <div class="field"><label>SENHA</label><div class="pass-field"><input id="inst-pass" type="password"><button type="button" class="pass-toggle" onclick="togglePass('inst-pass', this)">👁</button></div></div>
+            <button class="btn-primary-modal" onclick="doInstructorLogin()">Entrar</button>
+            <div class="login-error" id="instLoginError">Usuário ou senha incorretos.</div>
+          </div>
+        </div>`;
+    }
+
+    async function doInstructorLogin(){
+      const userEl = document.getElementById('inst-user');
+      const passEl = document.getElementById('inst-pass');
+      const errEl = document.getElementById('instLoginError');
+      const username = userEl.value.trim();
+      const pass = passEl.value.trim();
+      if(!username || !pass) return;
+      const btn = event.target;
+      btn.disabled = true; btn.textContent = 'Entrando...';
+      const result = await callApi('instructorLogin', { username, password: pass });
+      btn.disabled = false; btn.textContent = 'Entrar';
+      if(result.error){
+        errEl.textContent = result.error;
+        errEl.style.display = 'block';
+        return;
+      }
+      sessionStorage.setItem('loggedInstructor', JSON.stringify(result));
+      window.location.href = 'instrutor.html';
+    }
+
+    function openPartnerLoginForm(){
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+          <div class="modal">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3 style="text-align:center;">Acesso do Parceiro</h3>
+            <div class="field"><label>USUÁRIO</label><input id="pt-user" placeholder="Ex: padaria"></div>
+            <div class="field"><label>SENHA</label><div class="pass-field"><input id="pt-pass" type="password"><button type="button" class="pass-toggle" onclick="togglePass('pt-pass', this)">👁</button></div></div>
+            <button class="btn-primary-modal" onclick="doPartnerLogin()">Entrar</button>
+            <div class="login-error" id="ptLoginError">Usuário ou senha incorretos.</div>
+          </div>
+        </div>`;
+    }
+
+    async function doPartnerLogin(){
+      const userEl = document.getElementById('pt-user');
+      const passEl = document.getElementById('pt-pass');
+      const errEl = document.getElementById('ptLoginError');
+      const username = userEl.value.trim();
+      const pass = passEl.value.trim();
+      if(!username || !pass) return;
+      const btn = event.target;
+      btn.disabled = true; btn.textContent = 'Entrando...';
+      const result = await callApi('partnerLogin', { username, password: pass });
+      btn.disabled = false; btn.textContent = 'Entrar';
+      if(result.error){
+        errEl.textContent = result.error;
+        errEl.style.display = 'block';
+        return;
+      }
+      sessionStorage.setItem('loggedPartner', JSON.stringify(result));
+      window.location.href = 'parceiro.html';
+    }
+  </script>
+</body>
+</html>
