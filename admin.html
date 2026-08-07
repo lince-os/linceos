@@ -1592,11 +1592,11 @@ async function renderSectionLeads(){
       <div class="subgrid2">
         <div>
           <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:8px;">LEADS POR ESTÁGIO</div>
-          <div style="height:220px;"><canvas id="leadsChartEstagio"></canvas></div>
+          <div class="chart-wrap"><canvas id="leadsChartEstagio"></canvas></div>
         </div>
         <div>
           <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:8px;">LEADS POR CANAL DE ORIGEM</div>
-          <div style="height:220px;"><canvas id="leadsChartCanal"></canvas></div>
+          <div class="chart-wrap"><canvas id="leadsChartCanal"></canvas></div>
         </div>
       </div>
     </div>
@@ -1624,30 +1624,28 @@ function filtrarLeadsPorPeriodo(){
 
 function renderLeadsCharts(){
   if(!document.getElementById('leadsChartEstagio')) return;
+  const leads = filtrarLeadsPorPeriodo();
+  destroyChart('leadsChartEstagio');
+  destroyChart('leadsChartCanal');
+  const ctxE = document.getElementById('leadsChartEstagio');
+  const ctxC = document.getElementById('leadsChartCanal');
   whenChartReady(()=>{
-    const leads = filtrarLeadsPorPeriodo();
-
-    const porEstagio = leadEstagiosCache.map(e=>({ nome:e.nome, cor:e.cor||'#94a3b8', total: leads.filter(l=>l.estagio_id===e.id).length }));
-    destroyChart('leadsChartEstagio');
-    const ctxE = document.getElementById('leadsChartEstagio');
-    if(ctxE){
+    if(ctxE && document.body.contains(ctxE)){
+      const porEstagio = leadEstagiosCache.map(e=>({ nome:e.nome, cor:e.cor||'#94a3b8', total: leads.filter(l=>l.estagio_id===e.id).length }));
       chartInstances['leadsChartEstagio'] = new Chart(ctxE, {
         type:'doughnut',
         data:{ labels: porEstagio.map(p=>`${p.nome} (${p.total})`), datasets:[{ data: porEstagio.map(p=>p.total), backgroundColor: porEstagio.map(p=>p.cor), borderWidth:0 }] },
-        options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, font:{ size:10.5, family:'Inter' } } } } }
+        options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ color:'#4B5768', boxWidth:10, font:{ size:10.5 } } } } }
       });
     }
-
-    const cores = ['#2F6FED','#FF7A1A','#12B76A','#8b5cf6','#F04438','#0EA5E9','#94a3b8'];
-    const canaisSet = [...new Set(leads.map(l=>l.canal_origem || 'Não informado'))];
-    const porCanal = canaisSet.map((c,i)=>({ nome:c, total: leads.filter(l=>(l.canal_origem||'Não informado')===c).length, cor: cores[i % cores.length] }));
-    destroyChart('leadsChartCanal');
-    const ctxC = document.getElementById('leadsChartCanal');
-    if(ctxC){
+    if(ctxC && document.body.contains(ctxC)){
+      const cores = ['#2F6FED','#FF7A1A','#12B76A','#8b5cf6','#F04438','#0EA5E9','#94a3b8'];
+      const canaisSet = [...new Set(leads.map(l=>l.canal_origem || 'Não informado'))];
+      const porCanal = canaisSet.map((c,i)=>({ nome:c, total: leads.filter(l=>(l.canal_origem||'Não informado')===c).length, cor: cores[i % cores.length] }));
       chartInstances['leadsChartCanal'] = new Chart(ctxC, {
         type:'doughnut',
         data:{ labels: porCanal.map(p=>`${p.nome} (${p.total})`), datasets:[{ data: porCanal.map(p=>p.total), backgroundColor: porCanal.map(p=>p.cor), borderWidth:0 }] },
-        options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, font:{ size:10.5, family:'Inter' } } } } }
+        options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ color:'#4B5768', boxWidth:10, font:{ size:10.5 } } } } }
       });
     }
   });
