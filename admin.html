@@ -2280,8 +2280,11 @@ function compSlideBlockHtml(idx, data){
         <span class="btn-sm btn-outline-red" style="cursor:pointer;" onclick="document.getElementById('comp-slide-${idx}').remove()">remover</span>
       </div>
     </div>
+    <div class="field"><label>TÍTULO DO SLIDE (opcional — se vazio, usa o nome da aula)</label><input id="comp-slide-${idx}-titulo" value="${String(data.titulo||'').replace(/"/g,'&quot;')}" placeholder="Ex: Parte 2 — O que é eletricidade?"></div>
     <div class="field"><label>DESCRIÇÃO</label><textarea id="comp-slide-${idx}-desc" rows="3">${data.descricao||''}</textarea></div>
+    <div class="field"><label>NOME DA SEÇÃO ACIMA (opcional — padrão "Sobre")</label><input id="comp-slide-${idx}-labelsobre" value="${String(data.labelSobre||'').replace(/"/g,'&quot;')}" placeholder="Sobre"></div>
     <div class="field"><label>DETALHES</label><textarea id="comp-slide-${idx}-det" rows="2">${data.detalhes||''}</textarea></div>
+    <div class="field"><label>NOME DA SEÇÃO ACIMA (opcional — padrão "Detalhes")</label><input id="comp-slide-${idx}-labeldetalhes" value="${String(data.labelDetalhes||'').replace(/"/g,'&quot;')}" placeholder="Detalhes"></div>
     ${midiaFieldsHtml('comp-slide-'+idx, data)}
   </div>`;
 }
@@ -2311,11 +2314,14 @@ function collectCompSlides(){
   const slides = [];
   document.querySelectorAll('#compSlidesBox .comp-slide-block').forEach(block=>{
     const idx = block.id.split('-')[2];
+    const titulo = document.getElementById(`comp-slide-${idx}-titulo`).value.trim();
     const descricao = document.getElementById(`comp-slide-${idx}-desc`).value.trim();
+    const labelSobre = document.getElementById(`comp-slide-${idx}-labelsobre`).value.trim();
     const detalhes = document.getElementById(`comp-slide-${idx}-det`).value.trim();
+    const labelDetalhes = document.getElementById(`comp-slide-${idx}-labeldetalhes`).value.trim();
     const imagemUrl = document.getElementById(`comp-slide-${idx}-img`).value.trim();
     const videoUrl = document.getElementById(`comp-slide-${idx}-vid`).value.trim();
-    if(descricao || detalhes || imagemUrl || videoUrl) slides.push({ descricao, detalhes, imagemUrl, videoUrl });
+    if(titulo || descricao || detalhes || imagemUrl || videoUrl) slides.push({ titulo, descricao, labelSobre, detalhes, labelDetalhes, imagemUrl, videoUrl });
   });
   return slides;
 }
