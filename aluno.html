@@ -76,7 +76,9 @@
       .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; }
       .checkin-btn{ font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; padding:4px 11px; border-radius:20px; background:var(--copper); color:#1a1200; border:none; cursor:pointer; }
       .checkin-btn:disabled{ opacity:.85; cursor:default; }
-      .checkin-btn.done{ background:#2f6fed; color:#fff; }
+      .checkin-btn.done{ background:#c8ccd4; color:#5a6270; }
+      .sh-status-row{ margin-top:6px; display:flex; align-items:center; justify-content:flex-start; gap:8px; flex-wrap:wrap; width:100%; }
+      @media (max-width:600px){ .sh-status-row{ justify-content:center; } }
       .sh-stats-row{ display:flex; gap:10px; flex-wrap:wrap; }
       .sh-stat-sq, .qr-mini-sq{ width:88px; height:88px; border-radius:14px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; box-sizing:border-box; }
       .sh-stat-sq{ background:rgba(255,255,255,0.05); }
@@ -441,7 +443,7 @@ async function renderStudentArea(){
         <h2>${s.nome}</h2>
         <div class="sh-line">ID ${s.id} · ${s.curso}${s.turma ? ' · Turma ' + s.turma : ''}</div>
         <div class="sh-level">${nivelInfo.icone} Nível ${nivelInfo.nivel} — ${nivelInfo.nome}</div>
-        <div style="margin-top:6px; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; width:100%;">
+        <div class="sh-status-row">
           <span class="status-pill active"><span class="dot"></span>VOCÊ ESTÁ ONLINE</span>
           <button class="checkin-btn ${s.checkinHoje?'done':''}" id="btnCheckin" ${s.checkinHoje?'disabled':''} onclick="fazerCheckin('${s.id}')">${s.checkinHoje?'✅ Check-in feito':'✅ Check-in'}</button>
         </div>
