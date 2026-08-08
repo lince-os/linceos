@@ -224,7 +224,12 @@
       .sala-aulas-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
       .sala-aulas-head .ic{ width:34px; height:34px; border-radius:10px; background:rgba(45,212,191,0.12); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
       .sala-aulas-head h3{ font-family:'Space Grotesk',sans-serif; font-size:16px; margin:0; color:#fff; }
-      .aula-cards-row{ display:flex; gap:14px; overflow-x:auto; padding:4px 4px 12px; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; }
+      .aula-cards-row{ display:flex; gap:14px; overflow-x:auto; padding:4px 4px 4px; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scrollbar-width:none; -ms-overflow-style:none; }
+      .aula-cards-row::-webkit-scrollbar{ display:none; }
+      .aula-card-desc{ font-size:11px; opacity:0.6; line-height:1.4; margin-top:4px; }
+      .aula-dots{ display:flex; justify-content:center; align-items:center; gap:6px; margin:6px 0 14px; }
+      .aula-dot{ width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.22); cursor:pointer; transition:all .2s ease; border:none; padding:0; }
+      .aula-dot.active{ width:16px; border-radius:4px; background:var(--copper, #e08b3f); }
       .aula-cards-row::-webkit-scrollbar{ height:6px; }
       .aula-cards-row::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.15); border-radius:4px; }
       .aula-card{ flex:0 0 220px; scroll-snap-align:start; background:var(--navy-3); border:1px solid var(--card-border); border-radius:var(--radius-md); overflow:hidden; display:flex; flex-direction:column; box-shadow:var(--card-shadow); }
@@ -717,13 +722,14 @@ async function loadDisciplinas(){
         <div class="aula-card overview">
           ${d.Imagem_URL ? `<img src="${d.Imagem_URL}">` : `<div class="aula-card-ph">📘</div>`}
           <div class="aula-card-body">
-            <div class="aula-card-title">Visão geral sobre o conteúdo do curso</div>
-            <div class="aula-card-desc">${(d.Descricao||'Confira do que se trata esta aula.').slice(0,90)}</div>
+            <div class="aula-card-title">${d.Nome}</div>
+            ${d.Descricao ? `<div class="aula-card-desc">${d.Descricao.slice(0,90)}</div>` : ''}
           </div>
           <button class="aula-card-btn" onclick="openAulaModal(${i},null)">Saiba mais sobre o curso</button>
         </div>
         <div class="aula-loading-ph" style="font-size:11px; color:rgba(233,229,218,0.35); padding:20px; flex-shrink:0;">Carregando aulas...</div>
       </div>
+      <div class="aula-dots" id="aulaDots-${i}"></div>
     </div>`).join('');
   list.forEach((d,i)=>loadComponentesDaDisciplina(d,i));
 }
@@ -738,16 +744,52 @@ async function loadComponentesDaDisciplina(d, i){
   if(loading) loading.remove();
   if(!Array.isArray(comps) || comps.length===0){
     row.insertAdjacentHTML('beforeend', `<div style="font-size:11px; color:rgba(233,229,218,0.35); padding:20px; flex-shrink:0;">Nenhuma aula cadastrada ainda.</div>`);
+    initAulaDots(i);
     return;
   }
   comps.forEach((c,ci)=>{
     row.insertAdjacentHTML('beforeend', `
       <div class="aula-card">
         ${c.Imagem_URL ? `<img src="${c.Imagem_URL}">` : `<div class="aula-card-ph">🔧</div>`}
-        <div class="aula-card-body"><div class="aula-card-title">${c.Nome}</div></div>
+        <div class="aula-card-body">
+          <div class="aula-card-title">${c.Nome}</div>
+          ${c.Descricao ? `<div class="aula-card-desc">${String(c.Descricao).slice(0,90)}</div>` : ''}
+        </div>
         <button class="aula-card-btn" onclick="openAulaModal(${i}, '${c.ID}')">Acessa aula</button>
       </div>`);
   });
+  initAulaDots(i);
+}
+
+function initAulaDots(i){
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  const dotsBox = document.getElementById(`aulaDots-${i}`);
+  if(!row || !dotsBox) return;
+  const cards = Array.from(row.querySelectorAll('.aula-card'));
+  if(cards.length <= 1){ dotsBox.innerHTML = ''; return; }
+  dotsBox.innerHTML = cards.map((_,ci)=>`<button class="aula-dot" data-idx="${ci}" onclick="scrollAulaCard(${i},${ci})" aria-label="Ir para o card ${ci+1}"></button>`).join('');
+  updateAulaDotsActive(i);
+  row.onscroll = () => {
+    clearTimeout(row._dotTimer);
+    row._dotTimer = setTimeout(()=>updateAulaDotsActive(i), 100);
+  };
+}
+function scrollAulaCard(i, ci){
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  const card = row ? row.querySelectorAll('.aula-card')[ci] : null;
+  if(card) card.scrollIntoView({ behavior:'smooth', inline:'start', block:'nearest' });
+}
+function updateAulaDotsActive(i){
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  const dotsBox = document.getElementById(`aulaDots-${i}`);
+  if(!row || !dotsBox) return;
+  const cards = Array.from(row.querySelectorAll('.aula-card'));
+  let closest = 0, closestDist = Infinity;
+  cards.forEach((c,ci)=>{
+    const dist = Math.abs(c.offsetLeft - row.scrollLeft);
+    if(dist < closestDist){ closestDist = dist; closest = ci; }
+  });
+  dotsBox.querySelectorAll('.aula-dot').forEach((dot,ci)=> dot.classList.toggle('active', ci===closest));
 }
 
 async function openAulaModal(discIndex, componentId){
@@ -761,7 +803,7 @@ async function openAulaModal(discIndex, componentId){
     const c = (data.componentes || []).find(x=>x.ID===componentId);
     if(!c) return;
     const slides = (Array.isArray(c.slides) && c.slides.length) ? c.slides : [{ descricao:c.Descricao||'', detalhes:c.Detalhes||'', imagemUrl:c.Imagem_URL||'' }];
-    aulaModalSlides = slides.map((sl,idx)=>({ type:'componente', nome:c.Nome, imagem: sl.imagemUrl || c.Imagem_URL, video: sl.videoUrl || '', descricao: sl.descricao, detalhes: sl.detalhes, parte: idx+1, totalPartes: slides.length }));
+    aulaModalSlides = slides.map((sl,idx)=>({ type:'componente', nome: sl.titulo || c.Nome, imagem: sl.imagemUrl || c.Imagem_URL, video: sl.videoUrl || '', descricao: sl.descricao, labelSobre: sl.labelSobre, detalhes: sl.detalhes, labelDetalhes: sl.labelDetalhes, parte: idx+1, totalPartes: slides.length }));
   }
   aulaModalIndex = 0;
   renderAulaModal();
@@ -844,8 +886,8 @@ function renderAulaModalSlide(){
       <div class="aula-slide-content">
         <div class="aula-slide-eyebrow">Aula${s.totalPartes>1 ? ' · parte ' + s.parte + '/' + s.totalPartes : ''}</div>
         <h2>${s.nome}</h2>
-        ${s.descricao ? `<h4>Sobre</h4><p>${s.descricao}</p>` : ''}
-        ${s.detalhes ? `<h4>Detalhes</h4><p style="white-space:pre-wrap;">${s.detalhes}</p>` : ''}
+        ${s.descricao ? `<h4>${s.labelSobre || 'Sobre'}</h4><p>${s.descricao}</p>` : ''}
+        ${s.detalhes ? `<h4>${s.labelDetalhes || 'Detalhes'}</h4><p style="white-space:pre-wrap;">${s.detalhes}</p>` : ''}
         ${(!s.descricao && !s.detalhes) ? `<p style="opacity:0.5;">Este slide ainda não tem conteúdo cadastrado.</p>` : ''}
       </div>`;
   }
