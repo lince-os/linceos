@@ -1661,12 +1661,10 @@ function renderLeadsCharts(){
   });
 }
 
-let estagiosManagerCache = [];
-
 async function openEstagiosManager(){
-  const { data: todos, error } = await sb.from('lead_estagios').select('*').order('ordem');
-  if(error){ alert('Erro ao carregar estágios: ' + error.message); return; }
-  estagiosManagerCache = todos || [];
+  const r = await sb.rpc('admin_get_leads_data', { p_password: adminPassword });
+  if(r.error){ alert('Erro ao carregar estágios: ' + r.error.message); return; }
+  estagiosManagerCache = (r.data && r.data.todos_estagios) || [];
   renderEstagiosManagerModal();
 }
 
@@ -1704,12 +1702,8 @@ async function moverEstagioOrdem(index, delta){
   if(alvo < 0 || alvo >= estagiosManagerCache.length) return;
   const a = estagiosManagerCache[index];
   const b = estagiosManagerCache[alvo];
-  const ordemA = a.ordem, ordemB = b.ordem;
-  const [{ error: errA }, { error: errB }] = await Promise.all([
-    sb.from('lead_estagios').update({ ordem: ordemB }).eq('id', a.id),
-    sb.from('lead_estagios').update({ ordem: ordemA }).eq('id', b.id)
-  ]);
-  if(errA || errB){ alert('Erro ao reordenar: ' + (errA||errB).message); return; }
+  const r = await sb.rpc('admin_trocar_ordem_estagio', { p_password: adminPassword, p_id_a: a.id, p_id_b: b.id });
+  if(r.error){ alert('Erro ao reordenar: ' + r.error.message); return; }
   await openEstagiosManager();
   await refreshLeadsUI();
 }
@@ -1719,8 +1713,8 @@ async function salvarEstagio(id){
   const cor = document.getElementById(`est-cor-${id}`).value;
   const ativo = document.getElementById(`est-ativo-${id}`).checked;
   if(!nome) return;
-  const { error } = await sb.from('lead_estagios').update({ nome, cor, ativo }).eq('id', id);
-  if(error){ alert('Erro: ' + error.message); return; }
+  const r = await sb.rpc('admin_salvar_estagio', { p_password: adminPassword, p_id: id, p_nome: nome, p_cor: cor, p_ativo: ativo });
+  if(r.error){ alert('Erro: ' + r.error.message); return; }
   closeModal();
   await refreshLeadsUI();
 }
@@ -1729,28 +1723,23 @@ async function criarEstagio(){
   const nome = document.getElementById('novo-estagio-nome').value.trim();
   if(!nome) return;
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const base = estagiosManagerCache.length ? estagiosManagerCache : leadEstagiosCache;
-  const maiorOrdem = base.reduce((max,e)=>Math.max(max, e.ordem||0), 0);
-  const { error } = await sb.from('lead_estagios').insert({ nome, ordem: maiorOrdem + 1, cor:'#94a3b8', ativo:true });
-  if(error){ alert('Erro: ' + error.message); btn.disabled=false; btn.textContent='+ Adicionar estágio'; return; }
+  const r = await sb.rpc('admin_criar_estagio', { p_password: adminPassword, p_nome: nome });
+  if(r.error){ alert('Erro: ' + r.error.message); btn.disabled=false; btn.textContent='+ Adicionar estágio'; return; }
   await refreshLeadsUI();
   await openEstagiosManager();
 }
 
 async function loadLeadsData(){
   try{
-    const [{ data: estagios, error: e1 }, { data: leads, error: e2 }] = await Promise.all([
-      sb.from('lead_estagios').select('*').eq('ativo', true).order('ordem'),
-      sb.from('leads').select('*').order('created_at', { ascending: false })
-    ]);
-    if(e1 || e2){
+    const r = await sb.rpc('admin_get_leads_data', { p_password: adminPassword });
+    if(r.error){
       const root = document.getElementById('kanbanRoot');
-      if(root) root.innerHTML = `<div class="kanban-empty">Erro ao carregar leads: ${(e1||e2).message}</div>`;
+      if(root) root.innerHTML = `<div class="kanban-empty">Erro ao carregar leads: ${r.error.message}</div>`;
       leadEstagiosCache = []; leadsCache = [];
       return;
     }
-    leadEstagiosCache = estagios || [];
-    leadsCache = leads || [];
+    leadEstagiosCache = (r.data && r.data.estagios_ativos) || [];
+    leadsCache = (r.data && r.data.leads) || [];
   }catch(err){
     console.error('Falha ao conectar no Supabase:', err);
     const root = document.getElementById('kanbanRoot');
@@ -1804,15 +1793,8 @@ async function dropLead(ev, novoEstagioId){
 }
 
 async function moverLeadDeEstagio(leadId, novoEstagioId){
-  const lead = leadsCache.find(l=>l.id===leadId);
-  if(!lead) return;
-  const estagioAnteriorId = lead.estagio_id;
-  const novoEstagio = leadEstagiosCache.find(e=>e.id===novoEstagioId);
-  const patch = { estagio_id: novoEstagioId };
-  if(novoEstagio && novoEstagio.nome === 'Convertido') patch.convertido_em = new Date().toISOString();
-  const { error } = await sb.from('leads').update(patch).eq('id', leadId);
-  if(error){ alert('Erro ao mover lead: ' + error.message); return; }
-  await sb.from('lead_historico').insert({ lead_id: leadId, estagio_anterior_id: estagioAnteriorId, estagio_novo_id: novoEstagioId, criado_por: 'Admin' });
+  const r = await sb.rpc('admin_mover_lead', { p_password: adminPassword, p_lead_id: leadId, p_novo_estagio_id: novoEstagioId });
+  if(r.error){ alert('Erro ao mover lead: ' + r.error.message); return; }
   await refreshLeadsUI();
 }
 
@@ -1840,20 +1822,18 @@ function openLeadForm(){
 async function createLead(){
   const nome = document.getElementById('new-lead-nome').value.trim();
   if(!nome) return;
-  if(!leadEstagiosCache.length){ alert('Nenhum estágio de kanban configurado no Supabase.'); return; }
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const primeiroEstagio = leadEstagiosCache[0];
-  const { error } = await sb.from('leads').insert({
-    nome,
-    whatsapp: document.getElementById('new-lead-wa').value.trim(),
-    email: document.getElementById('new-lead-email').value.trim(),
-    canal_origem: document.getElementById('new-lead-canal').value,
-    indicado_por_id: document.getElementById('new-lead-indicado').value.trim(),
-    curso_interesse: document.getElementById('new-lead-curso').value.trim(),
-    observacoes: document.getElementById('new-lead-obs').value.trim(),
-    estagio_id: primeiroEstagio.id
+  const r = await sb.rpc('admin_criar_lead', {
+    p_password: adminPassword,
+    p_nome: nome,
+    p_whatsapp: document.getElementById('new-lead-wa').value.trim(),
+    p_email: document.getElementById('new-lead-email').value.trim(),
+    p_canal_origem: document.getElementById('new-lead-canal').value,
+    p_indicado_por_id: document.getElementById('new-lead-indicado').value.trim(),
+    p_curso_interesse: document.getElementById('new-lead-curso').value.trim(),
+    p_observacoes: document.getElementById('new-lead-obs').value.trim()
   });
-  if(error){ alert('Erro: ' + error.message); btn.disabled=false; btn.textContent='Salvar'; return; }
+  if(r.error){ alert('Erro: ' + r.error.message); btn.disabled=false; btn.textContent='Salvar'; return; }
   closeModal();
   await refreshLeadsUI();
 }
@@ -1861,7 +1841,8 @@ async function createLead(){
 async function openLeadDetail(leadId){
   const lead = leadsCache.find(l=>l.id===leadId);
   if(!lead) return;
-  const { data: historico } = await sb.from('lead_historico').select('*').eq('lead_id', leadId).order('created_at', { ascending:false });
+  const rh = await sb.rpc('admin_get_historico', { p_password: adminPassword, p_lead_id: leadId });
+  const historico = rh.error ? [] : (rh.data || []);
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
@@ -1894,17 +1875,15 @@ async function adicionarNotaLead(leadId){
   const input = document.getElementById('lead-detail-nota');
   const nota = input.value.trim();
   if(!nota) return;
-  const lead = leadsCache.find(l=>l.id===leadId);
-  if(!lead) return;
-  const { error } = await sb.from('lead_historico').insert({ lead_id: leadId, estagio_anterior_id: lead.estagio_id, estagio_novo_id: lead.estagio_id, nota, criado_por: 'Admin' });
-  if(error){ alert('Erro: ' + error.message); return; }
+  const r = await sb.rpc('admin_add_nota', { p_password: adminPassword, p_lead_id: leadId, p_nota: nota });
+  if(r.error){ alert('Erro: ' + r.error.message); return; }
   openLeadDetail(leadId);
 }
 
 async function deleteLeadConfirm(leadId, nome){
   if(!confirm(`Excluir o lead "${nome}"? Essa ação não pode ser desfeita.`)) return;
-  const { error } = await sb.from('leads').delete().eq('id', leadId);
-  if(error){ alert('Erro: ' + error.message); return; }
+  const r = await sb.rpc('admin_delete_lead', { p_password: adminPassword, p_lead_id: leadId });
+  if(r.error){ alert('Erro: ' + r.error.message); return; }
   closeModal();
   await refreshLeadsUI();
 }
@@ -1917,10 +1896,10 @@ async function convertLeadToMatricula(leadId){
 }
 
 async function marcarLeadConvertido(leadId){
-  const convertido = leadEstagiosCache.find(e=>e.nome==='Convertido') || leadEstagiosCache[leadEstagiosCache.length-1];
-  if(!convertido) return;
-  await sb.from('leads').update({ estagio_id: convertido.id, convertido_em: new Date().toISOString() }).eq('id', leadId);
+  const r = await sb.rpc('admin_marcar_convertido', { p_password: adminPassword, p_lead_id: leadId });
+  if(r.error) console.warn('Não foi possível marcar o lead como convertido:', r.error.message);
 }
+
 
 /* ================= CONQUISTAS & ELEMENTOS ================= */
 function renderSectionConquistas(){
