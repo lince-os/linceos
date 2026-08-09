@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fale com a Lince Academy</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+    --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
+    --primary:#8B5CF6; --primary-hover:#7C3AED;
+    --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
+    --copper:#D98E3B; --copper-dim:#8A6431;
+    --grid: rgba(139, 92, 246, 0.06);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; overflow:hidden; }
+  body{
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      var(--navy);
+    font-family:'Inter', system-ui, sans-serif;
+    color: var(--cloud);
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){ *{ animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }
+
+  .progress-track{ position:fixed; top:0; left:0; right:0; height:3px; background:rgba(255,255,255,0.06); z-index:50; }
+  .progress-fill{ height:100%; background:linear-gradient(90deg, var(--primary), var(--copper)); width:0%; transition:width .45s cubic-bezier(.4,0,.2,1); }
+
+  .topbar{ position:fixed; top:14px; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:0 20px; z-index:40; }
+  .brand{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; color:#fff; letter-spacing:.02em; display:flex; align-items:center; gap:8px; }
+  .brand .dot{ width:7px; height:7px; border-radius:50%; background:var(--copper); }
+  .exit-hint{ font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.35); }
+
+  .stage{ position:relative; width:100%; height:100vh; overflow:hidden; }
+  .step{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:90px 24px 40px; opacity:0; transform:translateY(24px); pointer-events:none; transition:opacity .45s cubic-bezier(.4,0,.2,1), transform .45s cubic-bezier(.4,0,.2,1);
+  }
+  .step.active{ opacity:1; transform:translateY(0); pointer-events:auto; }
+  .step.leaving{ opacity:0; transform:translateY(-24px); }
+
+  .step-inner{ width:100%; max-width:560px; }
+  .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--copper); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .eyebrow .num{ color:rgba(233,229,218,0.4); }
+  h1.qtitle{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(24px,4.4vw,36px); line-height:1.22; margin:0 0 28px; color:#fff; }
+  .qhint{ font-family:'Inter',sans-serif; font-size:13px; color:rgba(233,229,218,0.45); margin:-18px 0 22px; }
+
+  .typeform-input{
+    width:100%; background:transparent; border:none; border-bottom:2px solid rgba(255,255,255,0.18);
+    font-family:'Space Grotesk',sans-serif; font-size:clamp(20px,3.2vw,28px); font-weight:600; color:#fff;
+    padding:8px 2px 14px; outline:none; transition:border-color .25s ease;
+  }
+  .typeform-input::placeholder{ color:rgba(233,229,218,0.25); font-weight:500; }
+  .typeform-input:focus{ border-color:var(--primary); }
+
+  textarea.typeform-input{ resize:none; font-family:'Inter',sans-serif; font-size:16px; font-weight:400; line-height:1.5; min-height:90px; }
+
+  .chip-grid{ display:flex; flex-wrap:wrap; gap:10px; }
+  .chip{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14.5px; color:var(--cloud);
+    background:var(--navy-2); border:1.5px solid rgba(255,255,255,0.1); border-radius:12px; padding:13px 18px;
+    cursor:pointer; transition:all .18s ease; display:flex; align-items:center; gap:8px;
+  }
+  .chip:hover{ border-color:var(--primary); transform:translateY(-1px); }
+  .chip.selected{ background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:0 6px 18px -4px rgba(139,92,246,0.5); }
+
+  .actions-row{ display:flex; align-items:center; gap:14px; margin-top:30px; }
+  .btn-continue{
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; color:#0F0A1E;
+    background:var(--copper); border:none; border-radius:11px; padding:13px 26px; cursor:pointer;
+    display:flex; align-items:center; gap:8px; transition:all .18s ease;
+  }
+  .btn-continue:hover{ background:#e6a24f; transform:translateY(-1px); }
+  .btn-continue:disabled{ opacity:.35; cursor:not-allowed; transform:none; }
+  .btn-skip{ font-family:'Inter',sans-serif; font-size:12.5px; color:rgba(233,229,218,0.4); background:none; border:none; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  .btn-skip:hover{ color:rgba(233,229,218,0.7); }
+  .enter-hint{ font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.3); }
+  .enter-hint kbd{ border:1px solid rgba(255,255,255,0.2); border-radius:4px; padding:1px 6px; font-family:'JetBrains Mono',monospace; }
+
+  .back-btn{
+    position:fixed; bottom:26px; left:24px; z-index:40; width:38px; height:38px; border-radius:50%;
+    background:var(--navy-2); border:1px solid rgba(255,255,255,0.1); color:rgba(233,229,218,0.6);
+    cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; transition:all .18s ease;
+  }
+  .back-btn:hover{ color:#fff; border-color:var(--primary); }
+  .back-btn.hidden{ display:none; }
+
+  .field-error{ font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--red); margin-top:10px; min-height:14px; }
+
+  /* Capa */
+  .cover .eyebrow{ justify-content:center; }
+  .cover-title{ text-align:center; font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:clamp(30px,5.6vw,46px); line-height:1.15; color:#fff; margin:0 0 16px; }
+  .cover-sub{ text-align:center; font-size:15px; color:rgba(233,229,218,0.55); max-width:420px; margin:0 auto 34px; line-height:1.55; }
+  .cover .btn-continue{ margin:0 auto; padding:15px 32px; font-size:15px; }
+  .cover-wrap{ text-align:center; }
+  .cover-glow{ position:absolute; top:50%; left:50%; width:520px; height:520px; transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(139,92,246,0.14), transparent 70%); pointer-events:none; z-index:-1; }
+
+  /* Obrigado */
+  .thanks-wrap{ text-align:center; }
+  .check-wrap{ width:84px; height:84px; margin:0 auto 26px; }
+  .check-circle{ fill:none; stroke:var(--accent); stroke-width:2; stroke-dasharray:245; stroke-dashoffset:245; animation:drawCircle .6s ease forwards; }
+  .check-mark{ fill:none; stroke:var(--accent); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:36; stroke-dashoffset:36; animation:drawCheck .35s ease forwards .55s; }
+  @keyframes drawCircle{ to{ stroke-dashoffset:0; } }
+  @keyframes drawCheck{ to{ stroke-dashoffset:0; } }
+  .thanks-title{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:28px; color:#fff; margin:0 0 12px; }
+  .thanks-sub{ font-size:14.5px; color:rgba(233,229,218,0.55); max-width:380px; margin:0 auto 28px; line-height:1.6; }
+  .wa-cta{ display:inline-flex; align-items:center; gap:8px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; color:#0F0A1E; background:var(--accent); border-radius:11px; padding:13px 24px; text-decoration:none; transition:all .18s ease; }
+  .wa-cta:hover{ background:#4fe3d0; transform:translateY(-1px); }
+
+  @media (max-width:600px){
+    .step{ padding:80px 20px 30px; }
+    .chip-grid{ gap:8px; }
+    .chip{ padding:11px 15px; font-size:13.5px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>LINCE ACADEMY</div>
+    <div class="exit-hint" id="stepCounter"></div>
+  </div>
+  <button class="back-btn hidden" id="backBtn" onclick="goBack()" aria-label="Voltar">←</button>
+
+  <div class="stage" id="stage"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5bXlnZ2xod2ZxZmVmYXpheGRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwNzUyODQsImV4cCI6MjEwMTY1MTI4NH0.Fo0gIT_gggaeETxnWLP6bVLPp-rJpU43WekDypBaLxQ';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+
+const respostas = { nome:'', whatsapp:'', email:'', curso_interesse:'', canal_origem:'', indicado_por_id:'', observacoes:'' };
+let cursosDisponiveis = [];
+let currentStepIndex = 0;
+let steps = [];
+
+async function callApi(action, params={}){
+  try{
+    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify({ action, ...params }) });
+    return await res.json();
+  }catch(e){ return { error: String(e) }; }
+}
+
+function buildSteps(){
+  steps = [
+    { id:'cover', type:'cover' },
+    { id:'nome', type:'text', title:'Qual é o seu nome?', placeholder:'Digite seu nome completo', required:true, field:'nome' },
+    { id:'whatsapp', type:'text', inputType:'tel', title:'Qual o seu WhatsApp?', hint:'Assim conseguimos te responder mais rápido.', placeholder:'(21) 99999-9999', required:true, field:'whatsapp' },
+    { id:'email', type:'text', inputType:'email', title:'Seu e-mail (opcional)', placeholder:'nome@email.com', required:false, field:'email' },
+    { id:'curso', type:'chips', title:'Qual curso te interessa?', field:'curso_interesse', options: () => (cursosDisponiveis.length ? [...cursosDisponiveis, 'Ainda não sei'] : ['Ainda não sei']), required:true },
+    { id:'canal', type:'chips', title:'Como você conheceu a Lince Academy?', field:'canal_origem', options: () => ['Instagram','Facebook','Indicação de amigo','Google','Outro'], required:true },
+    { id:'indicacao', type:'text', title:'Quem te indicou?', placeholder:'Nome do aluno ou responsável', required:false, field:'indicado_por_id',
+      skipIf: () => respostas.canal_origem !== 'Indicação de amigo' },
+    { id:'obs', type:'textarea', title:'Quer deixar alguma observação? (opcional)', placeholder:'Conta um pouco mais sobre o que você procura...', required:false, field:'observacoes' },
+    { id:'thanks', type:'thanks' }
+  ];
+}
+
+function visibleSteps(){
+  return steps.filter(s => !(s.skipIf && s.skipIf()));
+}
+
+async function init(){
+  buildSteps();
+  renderStage();
+  goTo(0, true);
+  callApi('listDisciplinasPublic').then(list=>{
+    if(Array.isArray(list)) cursosDisponiveis = list.map(d=>d.Nome).filter(Boolean);
+    const chipStep = steps.find(s=>s.id==='curso');
+    if(chipStep && currentStepIndex <= steps.indexOf(chipStep)){
+      const el = document.getElementById('step-curso');
+      if(el) el.querySelector('.chip-grid').innerHTML = renderChips(chipStep);
+    }
+  });
+}
+
+function renderStage(){
+  const stage = document.getElementById('stage');
+  stage.innerHTML = steps.map((s,i)=> renderStepHtml(s, i)).join('');
+}
+
+function renderStepHtml(s, idx){
+  if(s.type === 'cover'){
+    return `<div class="step" id="step-${s.id}">
+      <div class="cover-glow"></div>
+      <div class="step-inner cover-wrap">
+        <div class="eyebrow">PROJETO HORIZONTE CARIOCA</div>
+        <h1 class="cover-title">Vamos te ajudar a<br>encontrar o curso ideal</h1>
+        <p class="cover-sub">Leva menos de 1 minuto. Preenche algumas perguntas rápidas e nossa equipe entra em contato pelo WhatsApp.</p>
+        <button class="btn-continue" onclick="goNext()">Começar <span>→</span></button>
+      </div>
+    </div>`;
+  }
+  if(s.type === 'thanks'){
+    return `<div class="step" id="step-${s.id}">
+      <div class="step-inner thanks-wrap">
+        <svg class="check-wrap" viewBox="0 0 84 84">
+          <circle class="check-circle" cx="42" cy="42" r="39"></circle>
+          <path class="check-mark" d="M25 43 L37 55 L60 30"></path>
+        </svg>
+        <h2 class="thanks-title">Recebemos seus dados!</h2>
+        <p class="thanks-sub">Nossa equipe entra em contato pelo WhatsApp em breve. Se quiser adiantar, já pode chamar a gente por lá.</p>
+        <a class="wa-cta" id="thanksWaLink" href="#" target="_blank">💬 Chamar no WhatsApp agora</a>
+      </div>
+    </div>`;
+  }
+  const eyebrowNum = `<span class="num">P${questionNumber(idx)} de ${totalQuestions()}</span>`;
+  if(s.type === 'text' || s.type === 'textarea'){
+    const inputTag = s.type === 'textarea'
+      ? `<textarea class="typeform-input" id="input-${s.id}" placeholder="${s.placeholder||''}" oninput="onFieldInput('${s.id}')"></textarea>`
+      : `<input class="typeform-input" id="input-${s.id}" type="${s.inputType||'text'}" placeholder="${s.placeholder||''}" oninput="onFieldInput('${s.id}')" onkeydown="onInputKeydown(event,'${s.id}')">`;
+    return `<div class="step" id="step-${s.id}">
+      <div class="step-inner">
+        <div class="eyebrow">${eyebrowNum}</div>
+        <h1 class="qtitle">${s.title}</h1>
+        ${s.hint ? `<div class="qhint">${s.hint}</div>` : ''}
+        ${inputTag}
+        <div class="field-error" id="error-${s.id}"></div>
+        <div class="actions-row">
+          <button class="btn-continue" id="continue-${s.id}" onclick="onFieldContinue('${s.id}')" ${s.required?'disabled':''}>Continuar <span>→</span></button>
+          ${!s.required ? `<button class="btn-skip" onclick="skipStep('${s.id}')">Pular esta pergunta</button>` : `<span class="enter-hint">pressione <kbd>Enter ↵</kbd></span>`}
+        </div>
+      </div>
+    </div>`;
+  }
+  if(s.type === 'chips'){
+    return `<div class="step" id="step-${s.id}">
+      <div class="step-inner">
+        <div class="eyebrow">${eyebrowNum}</div>
+        <h1 class="qtitle">${s.title}</h1>
+        <div class="chip-grid">${renderChips(s)}</div>
+        <div class="field-error" id="error-${s.id}"></div>
+      </div>
+    </div>`;
+  }
+  return '';
+}
+
+function renderChips(s){
+  const opts = typeof s.options === 'function' ? s.options() : s.options;
+  return opts.map(o=>`<button type="button" class="chip" onclick="selectChip('${s.id}','${o.replace(/'/g,"\\'")}')">${o}</button>`).join('');
+}
+
+function questionNumber(idx){
+  const questionSteps = steps.filter(s=>s.type==='text'||s.type==='textarea'||s.type==='chips');
+  const s = steps[idx];
+  return questionSteps.indexOf(s) + 1;
+}
+function totalQuestions(){
+  return steps.filter(s=>s.type==='text'||s.type==='textarea'||s.type==='chips').length;
+}
+
+function updateProgress(){
+  const vis = visibleSteps();
+  const pos = vis.indexOf(steps[currentStepIndex]);
+  const pct = vis.length <= 1 ? 0 : (pos / (vis.length - 1)) * 100;
+  document.getElementById('progressFill').style.width = Math.max(0,Math.min(100,pct)) + '%';
+  const s = steps[currentStepIndex];
+  document.getElementById('stepCounter').textContent = (s.type==='cover'||s.type==='thanks') ? '' : `${questionNumber(currentStepIndex)} / ${totalQuestions()}`;
+  document.getElementById('backBtn').classList.toggle('hidden', currentStepIndex===0 || s.type==='thanks');
+}
+
+function goTo(index, first){
+  const prevEl = !first ? document.getElementById(`step-${steps[currentStepIndex].id}`) : null;
+  if(prevEl){ prevEl.classList.remove('active'); prevEl.classList.add('leaving'); setTimeout(()=>prevEl.classList.remove('leaving'), 460); }
+  currentStepIndex = index;
+  const el = document.getElementById(`step-${steps[index].id}`);
+  requestAnimationFrame(()=> el.classList.add('active'));
+  updateProgress();
+  const s = steps[index];
+  if(s.type==='text' || s.type==='textarea'){
+    setTimeout(()=>{ const inp = document.getElementById(`input-${s.id}`); if(inp) inp.focus(); }, 200);
+    if(s.field && respostas[s.field]) document.getElementById(`input-${s.id}`).value = respostas[s.field];
+  }
+  if(s.type==='chips' && s.field && respostas[s.field]){
+    el.querySelectorAll('.chip').forEach(c=> c.classList.toggle('selected', c.textContent.trim() === respostas[s.field]));
+  }
+}
+
+function nextVisibleIndex(from, dir){
+  let i = from + dir;
+  while(i >= 0 && i < steps.length && steps[i].skipIf && steps[i].skipIf()) i += dir;
+  return i;
+}
+
+function goNext(){
+  const ni = nextVisibleIndex(currentStepIndex, 1);
+  if(ni < steps.length){
+    if(steps[ni].id === 'thanks') { submitLead(); return; }
+    goTo(ni);
+  }
+}
+function goBack(){
+  const pi = nextVisibleIndex(currentStepIndex, -1);
+  if(pi >= 0) goTo(pi);
+}
+
+function onFieldInput(id){
+  const s = steps.find(x=>x.id===id);
+  const val = document.getElementById(`input-${id}`).value.trim();
+  const btn = document.getElementById(`continue-${id}`);
+  if(btn) btn.disabled = s.required && !val;
+  document.getElementById(`error-${id}`).textContent = '';
+}
+function onInputKeydown(ev, id){
+  if(ev.key === 'Enter' && !ev.shiftKey){ ev.preventDefault(); onFieldContinue(id); }
+}
+function onFieldContinue(id){
+  const s = steps.find(x=>x.id===id);
+  const val = document.getElementById(`input-${id}`).value.trim();
+  if(s.required && !val){ document.getElementById(`error-${id}`).textContent = 'Esse campo é obrigatório.'; return; }
+  if(s.field) respostas[s.field] = val;
+  goNext();
+}
+function skipStep(id){
+  const s = steps.find(x=>x.id===id);
+  if(s.field) respostas[s.field] = '';
+  goNext();
+}
+function selectChip(id, valor){
+  const s = steps.find(x=>x.id===id);
+  if(s.field) respostas[s.field] = valor;
+  const stepEl = document.getElementById(`step-${id}`);
+  stepEl.querySelectorAll('.chip').forEach(c=>{
+    c.classList.toggle('selected', c.textContent.trim() === valor);
+  });
+  setTimeout(()=> goNext(), 320);
+}
+
+async function submitLead(){
+  goTo(steps.findIndex(s=>s.id==='thanks'));
+  const wa = respostas.whatsapp.replace(/\D/g,'');
+  const waFull = wa.startsWith('55') ? wa : ('55'+wa);
+  const link = document.getElementById('thanksWaLink');
+  if(link) link.href = `https://wa.me/${waFull}`;
+  await sb.rpc('public_submit_lead', {
+    p_nome: respostas.nome,
+    p_whatsapp: respostas.whatsapp,
+    p_email: respostas.email,
+    p_canal_origem: respostas.canal_origem,
+    p_indicado_por_id: respostas.indicado_por_id,
+    p_curso_interesse: respostas.curso_interesse,
+    p_observacoes: respostas.observacoes
+  });
+}
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape') return;
+});
+
+init();
+</script>
+</body>
+</html>
