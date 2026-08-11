@@ -81,6 +81,11 @@
   .pass-toggle{ position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px; color: rgba(233,229,218,0.45); }
   
   .btn-primary{ background:var(--primary); color:#fff; border:none; padding:12px 30px; border-radius:30px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; cursor:pointer; margin-top:14px; transition: all 0.2s ease; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
+  .btn-sm{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11.5px; padding:7px 12px; border-radius:8px; cursor:pointer; background:transparent; margin-top:0; box-shadow:none; }
+  .chamada-toggle.btn-primary{ padding:7px 12px; margin-top:0; border-radius:8px; font-size:11.5px; box-shadow:none; }
+  .btn-outline-blue{ border:1px solid var(--primary); color:var(--primary); }
+  .btn-outline-red{ border:1px solid var(--red); color:var(--red); }
+  .btn-outline-red-active{ border:1px solid var(--red); background:var(--red); color:#fff; }
   .btn-primary:hover{ background:var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4); }
   
   .login-error{ color:var(--red); font-size:12px; margin-top:8px; text-align:center; display:none; }
@@ -195,6 +200,17 @@
           <div class="stat-box"><div class="s-label">Total de alunos</div><div class="s-value">0</div></div>
           <div class="stat-box"><div class="s-label">Ativos</div><div class="s-value">0</div></div>
           <div class="stat-box"><div class="s-label">Inativos</div><div class="s-value">0</div></div>
+        </div>
+
+        <div class="scan-panel">
+          <h3>📋 Chamada</h3>
+          <div class="form-grid three" style="margin-bottom:0; align-items:end;">
+            <div class="field">
+              <label>TURMA</label>
+              <select id="chamada-turma-select"><option value="">Selecione uma turma</option></select>
+            </div>
+            <button class="btn-primary" style="height:42px;" onclick="abrirChamadasDaTurmaInstrutor()">Ver chamadas</button>
+          </div>
         </div>
 
         <div class="scan-panel">
@@ -320,14 +336,11 @@
 
     /* ================= LOGIN ================= */
     function renderInstructorGate() {
-      console.log('Verificando sessão do instrutor...');
       const saved = sessionStorage.getItem('loggedInstructor');
-      console.log('Dados encontrados na sessão:', saved);
       if (saved) {
         try {
           loggedInstructor = JSON.parse(saved);
           if (loggedInstructor && loggedInstructor.id) {
-            console.log('Sessão válida para:', loggedInstructor.nome);
             document.getElementById('instructorDashboard').style.display = 'block';
             renderInstructorDashboard();
             return;
@@ -336,18 +349,13 @@
           console.error('Erro ao processar dados da sessão:', e);
         }
       }
-      
-      // MODO DESENVOLVIMENTO: Se não houver sessão, carrega um instrutor fake para teste (Fabio Vitorino, ID 100)
-      console.warn('Sessão não encontrada. Carregando modo de teste com credenciais de Fabio Vitorino.');
-      loggedInstructor = { id: 100, nome: 'Fabio Vitorino', turmas: ['TSAB1', 'TSAB2'] };
-      document.getElementById('instructorDashboard').style.display = 'block';
-      renderInstructorDashboard();
+      window.location.href = 'index.html';
     }
 
     function instructorLogout() {
       sessionStorage.removeItem('loggedInstructor');
       loggedInstructor = null;
-      window.location.href = 'projetohorizontecarioca.html';
+      window.location.href = 'index.html';
     }
 
     /* ================= DASHBOARD ================= */
@@ -382,9 +390,114 @@
       }
 
       populateInstLocalSelect();
+      populateChamadaTurmaSelect();
       renderRespostasSection();
       renderAlunosInstrutorTable();
       loadDesafiosCadastrados();
+    }
+
+    function populateChamadaTurmaSelect() {
+      const sel = document.getElementById('chamada-turma-select');
+      if (!sel) return;
+      sel.innerHTML = instructorTurmasCache.length
+        ? '<option value="">Selecione</option>' + instructorTurmasCache.map(t => `<option value="${t.Turma}">${t.Turma}</option>`).join('')
+        : '<option value="">Nenhuma turma atribuída</option>';
+    }
+
+    /* ================= CHAMADA (presença) ================= */
+    let chamadaTurmaAtual = null;
+    let chamadaAtualId = null;
+    let chamadaAlunosCache = [];
+
+    function abrirChamadasDaTurmaInstrutor() {
+      const turma = document.getElementById('chamada-turma-select').value;
+      if (!turma) { alert('Selecione uma turma primeiro.'); return; }
+      abrirChamadasDaTurma(turma);
+    }
+
+    async function abrirChamadasDaTurma(turma) {
+      chamadaTurmaAtual = turma;
+      const r = await callApi('listChamadasDaTurma', { turma, instructorId: loggedInstructor.id });
+      if (r.error) { alert('Erro: ' + r.error); return; }
+      const chamadas = Array.isArray(r) ? r : [];
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+          <div class="modal" style="max-width:520px;">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3>Chamadas — ${turma}</h3>
+            <div class="field"><label>NOVA CHAMADA</label><input id="nova-chamada-titulo" placeholder="Ex: Aula 8"></div>
+            <button class="btn-primary" style="width:100%; margin-bottom:16px;" onclick="criarChamadaEAbrir()">+ Criar chamada</button>
+            <div style="border-top:1px solid rgba(255,255,255,0.08); padding-top:14px;">
+              ${chamadas.length ? chamadas.map(c => `
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+                  <div><b style="font-size:13px;">${c.titulo}</b><div style="font-size:11px; opacity:.5;">${c.data}</div></div>
+                  <div>
+                    <button class="btn-sm btn-outline-blue" onclick="abrirChamadaDetalhe('${c.id}')">Fazer/editar</button>
+                    <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="excluirChamadaConfirm('${c.id}','${String(c.titulo).replace(/'/g, "")}')">🗑️</button>
+                  </div>
+                </div>`).join('') : `<div style="font-size:12px; opacity:.5; text-align:center; padding:10px 0;">Nenhuma chamada criada ainda pra essa turma.</div>`}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    async function criarChamadaEAbrir() {
+      const titulo = document.getElementById('nova-chamada-titulo').value.trim();
+      if (!titulo) { alert('Dê um título pra chamada, ex: Aula 8'); return; }
+      const r = await callApi('criarChamada', { turma: chamadaTurmaAtual, titulo, instructorId: loggedInstructor.id });
+      if (r.error) { alert('Erro: ' + r.error); return; }
+      await abrirChamadaDetalhe(r.id);
+    }
+
+    async function abrirChamadaDetalhe(chamadaId) {
+      const r = await callApi('getChamadaDetalhe', { chamadaId, instructorId: loggedInstructor.id });
+      if (r.error) { alert('Erro: ' + r.error); return; }
+      chamadaAtualId = chamadaId;
+      chamadaAlunosCache = r.alunos || [];
+      renderChamadaDetalheModal(r);
+    }
+
+    function renderChamadaDetalheModal(r) {
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+          <div class="modal" style="max-width:480px;">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3>${r.titulo}</h3>
+            <div style="font-size:11.5px; opacity:.55; margin-bottom:14px;">${r.turma} — ${r.data}. Aluno presente ganha moedas e XP automaticamente. Pode corrigir a qualquer momento.</div>
+            <div id="chamadaAlunosList" style="max-height:340px; overflow-y:auto;">
+              ${chamadaAlunosCache.length ? chamadaAlunosCache.map(a => `
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+                  <span style="font-size:13px; font-weight:600;">${a.nome}</span>
+                  <div style="display:flex; gap:6px;">
+                    <button class="btn-sm chamada-toggle ${a.status === 'Presente' ? 'btn-primary' : 'btn-outline-blue'}" onclick="marcarPresenca('${a.id}','Presente')">✅ Presente</button>
+                    <button class="btn-sm chamada-toggle ${a.status === 'Falta' ? 'btn-outline-red-active' : 'btn-outline-red'}" onclick="marcarPresenca('${a.id}','Falta')">❌ Falta</button>
+                  </div>
+                </div>`).join('') : `<div style="font-size:12px; opacity:.5; text-align:center; padding:10px 0;">Nenhum aluno ativo nessa turma.</div>`}
+            </div>
+            <button class="btn-primary" style="width:100%; margin-top:16px;" onclick="salvarChamadaAtual()">Salvar chamada</button>
+          </div>
+        </div>`;
+    }
+
+    function marcarPresenca(alunoId, status) {
+      const item = chamadaAlunosCache.find(a => a.id === alunoId);
+      if (item) item.status = status;
+      renderChamadaDetalheModal({ titulo: document.querySelector('.modal h3').textContent, turma: chamadaTurmaAtual, data: '', alunos: chamadaAlunosCache });
+    }
+
+    async function salvarChamadaAtual() {
+      const presencas = chamadaAlunosCache.filter(a => a.status).map(a => ({ alunoId: a.id, status: a.status }));
+      const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+      const r = await callApi('salvarChamada', { chamadaId: chamadaAtualId, presencas, instructorId: loggedInstructor.id });
+      if (r.error) { alert('Erro: ' + r.error); btn.disabled = false; btn.textContent = 'Salvar chamada'; return; }
+      closeModal();
+    }
+
+    async function excluirChamadaConfirm(chamadaId, titulo) {
+      if (!confirm(`Excluir "${titulo}"? Isso desfaz moedas/XP que já foram creditados por ela.`)) return;
+      const r = await callApi('excluirChamada', { chamadaId, instructorId: loggedInstructor.id });
+      if (r.error) { alert('Erro: ' + r.error); return; }
+      await abrirChamadasDaTurma(chamadaTurmaAtual);
     }
 
     /* ================= FILTROS DE CADASTRO ================= */
