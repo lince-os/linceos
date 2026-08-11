@@ -1423,6 +1423,7 @@ async function salvarChamadaAtual(){
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
   const r = await callApi('salvarChamada', { chamadaId: chamadaAtualId, presencas, password: adminPassword });
   if(r.error){ alert('Erro: ' + r.error); btn.disabled=false; btn.textContent='Salvar chamada'; return; }
+  console.log(`Chamada salva: ${r.processados}/${r.recebidos} alunos processados.`);
   await refreshCache();
   closeModal();
 }
