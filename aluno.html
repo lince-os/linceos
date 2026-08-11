@@ -1,1132 +1,1392 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Painel do Instrutor - Projeto Horizonte Carioca</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Aluno</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-  :root{
-    --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
-    --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
-    --primary:#8B5CF6; --primary-hover:#7C3AED;
-    --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
-    --grid: rgba(139, 92, 246, 0.05);
-    --card-shadow: 0 4px 20px -2px rgba(0,0,0,0.4);
-    --copper: #d98e3b; /* Defined based on common usage in projetohorizontecarioca.html */
-    --copper-dim: #a66d2d;
-    --teal: #2DD4BF;
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%;}
-  body{
-    background:
-      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/28px 28px,
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 28px,
-      var(--navy);
-    font-family:'Inter', system-ui, sans-serif;
-    color: var(--cloud);
-    min-height:100vh;
-  }
-  a{color:inherit;}
-  .hidden{display:none !important;}
+      :root{
+        --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+        --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
+        --primary:#8B5CF6; --primary-hover:#7C3AED;
+        --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
+        --copper:#D98E3B; --copper-dim:#8A6431; --teal:#2DD4BF;
+        --grid: rgba(139, 92, 246, 0.05);
+        --card-border: rgba(255,255,255,0.07);
+        --card-shadow: 0 8px 28px -8px rgba(0,0,0,0.5);
+        --radius-lg: 20px; --radius-md: 14px; --radius-sm: 9px;
+      }
+      *{box-sizing:border-box;}
+      html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%;}
+      body{
+        background:
+          linear-gradient(var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+          linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+          var(--navy);
+        font-family:'Inter', system-ui, sans-serif;
+        color: var(--cloud);
+        min-height:100vh;
+      }
+      a{color:inherit;}
+      .hidden{display:none !important;}
 
-  /* Topnav styles */
-  .topnav{ position:sticky; top:0; z-index:50; background:rgba(15, 10, 30, 0.92); backdrop-filter:blur(10px); border-bottom:1px solid rgba(255,255,255,0.07); padding:12px 20px; }
-  .nav-inner{ max-width:1100px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
-  .logo{ display:flex; align-items:center; cursor:pointer; }
-  .logo img{ height:44px; width:auto; display:block; }
-  
-  .nav-btns{ display:flex; gap:12px; align-items:center; }
-  .nav-btn{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px; padding:9px 18px; border-radius:20px; cursor:pointer; background:transparent; border:1px solid transparent; color:rgba(233,229,218,0.75); transition:all .25s ease; text-decoration: none; }
-  .nav-btn:hover{ color:var(--primary); }
-  .nav-btn.on{ background:var(--primary); color:#fff; border-color:var(--primary); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); }
+      /* ===== Topnav (mantido) ===== */
+      .topnav{ position:sticky; top:0; z-index:60; background:rgba(15, 10, 30, 0.92); backdrop-filter:blur(10px); border-bottom:1px solid var(--card-border); padding:12px 20px; }
+      .nav-inner{ max-width:1100px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+      .logo{ display:flex; align-items:center; cursor:pointer; }
+      .logo img{ height:44px; width:auto; display:block; }
+      .nav-btns{ display:flex; gap:12px; align-items:center; }
+      .nav-btn{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px; padding:9px 18px; border-radius:20px; cursor:pointer; background:transparent; border:1px solid transparent; color:rgba(233,229,218,0.75); transition:all .25s ease; text-decoration: none; }
+      .nav-btn:hover{ color:var(--primary); }
+      .btn-login{ border: 1.5px solid rgba(255,255,255,0.2); background: transparent; color: #fff; border-radius: 20px; padding: 8px 24px; font-weight: 600; font-size: 13.5px; transition: all 0.2s ease; cursor: pointer; }
+      .btn-login:hover{ border-color: var(--primary); background: rgba(139, 92, 246, 0.1); }
+      .menu-toggle{ display:none; background:none; border:none; color:var(--cloud); font-size:24px; cursor:pointer; padding:5px; }
+      @media (max-width:768px) {
+        .nav-inner { flex-direction: row; justify-content: space-between; }
+        .logo { position: absolute; left: 50%; transform: translateX(-50%); }
+        .menu-toggle { display: block; z-index: 60; }
+        .nav-btns { position: fixed; top: 0; right: -100%; width: 280px; height: 100vh; background: var(--navy-2); flex-direction: column; padding: 80px 20px; transition: right 0.3s ease; box-shadow: -10px 0 30px rgba(0,0,0,0.5); justify-content: flex-start; align-items: stretch; }
+        .nav-btns.active { right: 0; }
+        .nav-btn { text-align: center; padding: 14px; border-radius: 12px; font-size: 15px; }
+        .btn-login { text-align: center; margin-top: 10px; padding: 14px; border-radius: 12px; }
+      }
 
-  .btn-login{ border: 1.5px solid rgba(255,255,255,0.2); background: transparent; color: #fff; border-radius: 20px; padding: 8px 24px; font-weight: 600; font-size: 13.5px; transition: all 0.2s ease; cursor: pointer; }
-  .btn-login:hover{ border-color: var(--primary); background: rgba(139, 92, 246, 0.1); }
+      .view{ max-width:1000px; margin:0 auto; padding:20px 16px 80px; }
 
-  /* HAMBURGER */
-  .menu-toggle{ display:none; background:none; border:none; color:var(--cloud); font-size:24px; cursor:pointer; padding:5px; }
+      /* ===== Header resumido (sempre visível) ===== */
+      .student-header{
+        background:linear-gradient(135deg, var(--navy-2), var(--navy-3));
+        border:1px solid var(--card-border); border-radius:var(--radius-lg);
+        padding:20px; margin-bottom:16px; box-shadow: var(--card-shadow);
+        display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+      }
+      .avatar-upload-wrap{ position:relative; flex-shrink:0; }
+      .avatar-lg{ width:120px;height:120px;border-radius:50%; background:linear-gradient(135deg,var(--teal),#2a8577); color:#fff; display:flex;align-items:center;justify-content:center; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:38px; cursor:pointer; }
+      .avatar-photo{ object-fit:cover; }
+      .avatar-edit-btn{ position:absolute; bottom:2px; right:2px; width:30px; height:30px; border-radius:50%; background:var(--copper); border:3px solid var(--navy-2); cursor:pointer; font-size:13px; display:flex; align-items:center; justify-content:center; padding:0; }
+      .sh-info{ flex:1; min-width:180px; }
+      .sh-info h2{ font-family:'Space Grotesk',sans-serif; margin:0 0 3px; font-size:18px; color:#fff; }
+      .sh-line{ font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(233,229,218,0.5); }
+      .sh-level{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; color:var(--copper); margin-top:4px; }
+      .status-pill{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:600; padding:4px 9px; border-radius:20px; }
+      .status-pill.active{ background:rgba(76,175,125,0.15); color:#4caf7d; }
+      .status-pill.inactive{ background:rgba(217,112,107,0.15); color:#d9706b; }
+      .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; }
+      .checkin-btn{ font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; padding:4px 11px; border-radius:20px; background:var(--copper); color:#1a1200; border:none; cursor:pointer; }
+      .checkin-btn:disabled{ opacity:.85; cursor:default; }
+      .checkin-btn.done{ background:#c8ccd4; color:#5a6270; }
+      .sh-status-row{ margin-top:6px; display:flex; align-items:center; justify-content:flex-start; gap:8px; flex-wrap:wrap; width:100%; }
+      @media (max-width:600px){ .sh-status-row{ justify-content:center; } }
+      .sh-stats-row{ display:flex; gap:10px; flex-wrap:wrap; }
+      .sh-stat-sq, .qr-mini-sq{ width:88px; height:88px; border-radius:14px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; box-sizing:border-box; }
+      .sh-stat-sq{ background:rgba(255,255,255,0.05); }
+      .sh-stat-sq .v{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:17px; }
+      .sh-stat-sq .l{ font-family:'JetBrains Mono',monospace; font-size:9px; text-transform:uppercase; color:rgba(233,229,218,0.4); }
+      .qr-mini-sq{ background:#fff; padding:6px; }
+      .qr-mini-sq img{ width:100%; height:100%; object-fit:contain; display:block; }
+      .sh-actions{ display:flex; gap:6px; margin-left:auto; }
+      .sh-actions button{ background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(233,229,218,0.6); font-family:'JetBrains Mono',monospace; font-size:10.5px; padding:6px 10px; border-radius:7px; cursor:pointer; }
+      .sh-actions button:hover{ border-color:var(--primary); color:#fff; }
+      @media (max-width:600px){
+        .student-header{ flex-direction:column; align-items:center; text-align:center; justify-content:center; }
+        .sh-info{ width:100%; }
+        .sh-stats-row{ width:100%; justify-content:center; }
+        .sh-actions{ margin-left:0; width:100%; justify-content:center; }
+      }
 
-  @media (max-width:768px) {
-    .nav-inner { flex-direction: row; justify-content: space-between; }
-    .logo { position: absolute; left: 50%; transform: translateX(-50%); }
-    .menu-toggle { display: block; z-index: 60; }
-    .nav-btns { 
-      position: fixed; top: 0; right: -100%; width: 280px; height: 100vh; 
-      background: var(--navy-2); flex-direction: column; padding: 80px 20px; 
-      transition: right 0.3s ease; box-shadow: -10px 0 30px rgba(0,0,0,0.5);
-      justify-content: flex-start; align-items: stretch;
-    }
-    .nav-btns.active { right: 0; }
-    .nav-btn { text-align: center; padding: 14px; border-radius: 12px; font-size: 15px; }
-    .btn-login { text-align: center; margin-top: 10px; padding: 14px; border-radius: 12px; }
-  }
+      /* ===== Barra de progresso/nível compacta ===== */
+      .progress-strip{ background:var(--navy-2); border:1px solid var(--card-border); border-radius:var(--radius-md); padding:14px 16px; margin-bottom:18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+      .progress-strip .ps-block{ flex:1; min-width:180px; }
+      .ps-label{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; margin-bottom:5px; display:flex; justify-content:space-between; }
+      .bar-track{ height:8px; background:rgba(255,255,255,0.08); border-radius:6px; overflow:hidden; }
+      .bar-fill{ height:100%; background:linear-gradient(90deg,var(--teal),var(--copper)); border-radius:6px; transition:width .5s ease; }
 
-  .view{ max-width:1000px; margin:0 auto; padding:28px 20px 70px; }
+      /* ===== Tabs ===== */
+      .tabs-bar{ position:sticky; top:69px; z-index:40; display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; padding:8px 4px; margin-bottom:14px; background:var(--navy); -webkit-overflow-scrolling:touch; width:100%; scrollbar-width:none; }
+      .tabs-bar::-webkit-scrollbar{ display:none; }
+      .tab-btn{ flex-shrink:0; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px; padding:9px 16px; border-radius:20px; cursor:pointer; background:var(--navy-2); border:1px solid var(--card-border); color:rgba(233,229,218,0.6); transition:all .2s ease; white-space:nowrap; display:flex; align-items:center; gap:6px; user-select:none; }
+      .tab-btn:hover{ color:#fff; }
+      .tab-btn.on{ background:var(--primary); color:#fff; border-color:var(--primary); box-shadow:0 4px 12px rgba(139,92,246,0.35); }
+      .tab-panel{ display:none; animation: fadeIn .25s ease; }
+      .tab-panel.on{ display:block; }
+      @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
 
-  /* Form & Login styles */
-  .login-wrap{ max-width:340px; margin:20px auto; background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:16px; padding:26px 22px; }
-  .login-wrap h3{ font-family:'Space Grotesk',sans-serif; font-size:17px; margin:0 0 4px; text-align:center; }
-  .login-wrap .l-sub{ text-align:center; font-size:12px; color:rgba(233,229,218,0.5); margin-bottom:18px; }
-  .login-wrap .field{ margin-bottom:12px; }
-  .field{ display:flex; flex-direction:column; gap:5px; }
-  .field label{ font-size:11.5px; color:rgba(233,229,218,0.55); font-family:'JetBrains Mono',monospace; }
-  .field input, .field select{ background:var(--navy-3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:9px 10px; color:var(--cloud); font-family:'Inter',sans-serif; font-size:13px; }
-  .field input:focus, .field select:focus{ outline:1.5px solid var(--copper); }
-  
-  .pass-field{ position:relative; }
-  .pass-field input{ width:100%; padding-right:38px; }
-  .pass-toggle{ position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px; color: rgba(233,229,218,0.45); }
-  
-  .btn-primary{ background:var(--primary); color:#fff; border:none; padding:12px 30px; border-radius:30px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; cursor:pointer; margin-top:14px; transition: all 0.2s ease; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
-  .btn-sm{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11.5px; padding:7px 12px; border-radius:8px; cursor:pointer; background:transparent; margin-top:0; box-shadow:none; }
-  .chamada-toggle.btn-primary{ padding:7px 12px; margin-top:0; border-radius:8px; font-size:11.5px; box-shadow:none; }
-  .btn-outline-blue{ border:1px solid var(--primary); color:var(--primary); }
-  .btn-outline-red{ border:1px solid var(--red); color:var(--red); }
-  .btn-outline-red-active{ border:1px solid var(--red); background:var(--red); color:#fff; }
-  .switch{ position:relative; display:inline-block; width:46px; height:26px; flex-shrink:0; }
-  .switch input{ opacity:0; width:0; height:0; }
-  .switch-slider{ position:absolute; cursor:pointer; inset:0; background-color:rgba(255,255,255,0.15); transition:.25s; border-radius:26px; }
-  .switch-slider:before{ position:absolute; content:""; height:20px; width:20px; left:3px; bottom:3px; background-color:#fff; transition:.25s; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.4); }
-  .switch input:checked + .switch-slider{ background-color:var(--green); }
-  .switch input:checked + .switch-slider:before{ transform:translateX(20px); }
-  .chamada-toggle-row{ display:flex; align-items:center; gap:9px; }
-  .chamada-toggle-row .lbl-falta, .chamada-toggle-row .lbl-presente{ font-size:10.5px; font-weight:700; transition:color .2s ease; color:rgba(233,229,218,0.4); }
-  .chamada-toggle-row .lbl-falta{ color:var(--red); }
-  .chamada-toggle-row:has(input:checked) .lbl-falta{ color:rgba(233,229,218,0.4); }
-  .chamada-toggle-row:has(input:checked) .lbl-presente{ color:var(--green); }
-  .btn-primary:hover{ background:var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4); }
-  
-  .login-error{ color:var(--red); font-size:12px; margin-top:8px; text-align:center; display:none; }
-  .login-error.show{ display:block; }
-  .login-hint{ margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.35); text-align:center; line-height:1.6; }
+      /* ===== Cards genéricos ===== */
+      .card{ background:var(--navy-2); border:1px solid var(--card-border); border-radius:var(--radius-md); padding:18px; margin-bottom:16px; }
+      .card h3{ font-family:'Space Grotesk',sans-serif; font-size:14.5px; margin:0 0 12px; color:#fff; }
 
-  /* Dashboard specific styles */
-  .logout-row{ display:flex; justify-content:flex-end; margin-bottom:12px; }
-  .logout-btn{ background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(233,229,218,0.6); font-family:'JetBrains Mono',monospace; font-size:11px; padding:6px 12px; border-radius:7px; cursor:pointer; }
-  .logout-btn:hover{ border-color:var(--red); color:var(--red); }
+      .badges-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+      @media (max-width:600px){ .badges-grid{ grid-template-columns:repeat(3,1fr); } }
+      .badge{ position:relative; text-align:center; padding:12px 6px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid transparent; }
+      .badge .b-ic{ font-size:22px; margin-bottom:5px; opacity:0.25; }
+      .badge.unlocked .b-ic{ opacity:1; }
+      .badge .b-label{ font-size:10px; color:rgba(233,229,218,0.4); }
+      .badge.unlocked .b-label{ color:rgba(233,229,218,0.8); }
+      .b-rar{ position:absolute; top:4px; right:6px; font-size:11px; }
+      .icon-img{ width:1.4em; height:1.4em; object-fit:contain; vertical-align:-0.25em; display:inline-block; }
 
-  .disclaimer{ background:rgba(217,142,59,0.09); border:1px solid rgba(217,142,59,0.25); border-radius:10px; padding:12px 14px; font-size:12px; line-height:1.5; color:rgba(233,229,218,0.75); margin-bottom:18px; }
+      .ranking-tabs{ display:flex; gap:6px; margin-bottom:12px; }
+      .rtab{ padding:6px 12px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11.5px; cursor:pointer; background:var(--navy-3); color:rgba(233,229,218,0.55); }
+      .rtab.on{ background:var(--copper); color:var(--navy); }
+      .ranking-row{ display:flex; align-items:center; gap:10px; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.05); }
+      .ranking-row.me{ background:rgba(217,142,59,0.1); border-radius:8px; }
+      .r-pos{ font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(233,229,218,0.45); width:26px; flex-shrink:0; }
+      .r-name{ flex:1; font-size:12.5px; }
+      .r-stats{ font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(233,229,218,0.5); flex-shrink:0; }
 
-  .stats-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:18px; }
-  @media (max-width:600px){ .stats-row{ grid-template-columns:1fr; } }
-  .stat-box{ background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:12px; padding:14px 16px; }
-  .stat-box .s-label{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; }
-  .stat-box .s-value{ font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; margin-top:4px; }
+      .store-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+      @media (min-width:500px){ .store-grid{ grid-template-columns:repeat(3,1fr); } }
+      .store-item{ background:rgba(255,255,255,0.03); border-radius:12px; padding:10px; display:flex; flex-direction:column; }
+      .store-item.locked{ opacity:0.5; }
+      .store-item-img{ width:100%; height:150px; object-fit:cover; border-radius:8px; margin-bottom:6px; }
+      .store-item-placeholder{ display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.04); font-size:22px; }
+      .store-item-titulo{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12px; }
+      .store-item-desc{ font-size:10.5px; color:rgba(233,229,218,0.5); margin-top:2px; flex:1; }
+      .store-item-custo{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--copper); margin:6px 0 8px; font-weight:600; }
+      .store-item-btn{ background:var(--copper); color:var(--navy); border:none; padding:7px; border-radius:7px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11px; cursor:pointer; }
+      .store-item-btn:disabled{ background:rgba(255,255,255,0.08); color:rgba(233,229,218,0.35); cursor:not-allowed; }
 
-  .scan-panel{ background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:14px; padding:20px; margin-bottom:22px; }
-  .scan-panel h3{ font-family:'Space Grotesk',sans-serif; font-size:15px; margin:0 0 14px; }
+      .desafio-row{ display:flex; align-items:center; gap:12px; padding:12px; border-radius:10px; background:rgba(255,255,255,0.03); margin-bottom:8px; cursor:default; transition:background .15s ease; }
+      .desafio-row.open, .desafio-row.done{ cursor:pointer; }
+      .desafio-row.open:hover, .desafio-row.done:hover{ background:rgba(255,255,255,0.06); }
+      .desafio-row.locked{ opacity:0.4; }
+      .d-status{ font-size:18px; flex-shrink:0; }
+      .d-info{ flex:1; min-width:0; }
+      .d-title{ font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:600; }
+      .d-reward{ font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.5); margin-top:2px; }
+      .d-score{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--green); font-weight:700; flex-shrink:0; }
+      .notif-dot{ width:8px; height:8px; border-radius:50%; background:var(--red); box-shadow:0 0 0 3px rgba(217,112,107,0.2); }
 
-  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media (max-width:600px){ .form-grid{ grid-template-columns:1fr; } }
-  .form-grid.three{ grid-template-columns:1fr 1fr 1fr; }
-  @media (max-width:700px){ .form-grid.three{ grid-template-columns:1fr; } }
+      /* Mapa de Desafios */
+      .map-container { display: flex; flex-direction: column; gap: 40px; width: 100%; max-width: 500px; margin: 30px auto; padding: 20px 10px; position: relative; }
+      .map-container::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 4px; background: rgba(255, 255, 255, 0.05); border-radius: 2px; }
+      .map-row { display: flex; align-items: center; gap: 14px; width: 260px; z-index: 1; position: relative; }
+      .map-node { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; border: 3px solid rgba(255, 255, 255, 0.15); box-shadow: 0 4px 12px rgba(0,0,0,0.4); cursor: default; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); background: var(--navy-3); }
+      .map-node.done { background: var(--green); border-color: rgba(255,255,255,0.4); color: #fff; }
+      .map-node.current { background: var(--primary); border-color: #fff; color: #fff; box-shadow: 0 0 20px var(--primary); animation: pulse-current 1.8s infinite ease-in-out; }
+      .map-node.locked { opacity: 0.5; background: #1A1333; border-color: rgba(255,255,255,0.05); color: rgba(255,255,255,0.2); }
+      .map-node.boss { width: 64px; height: 64px; font-size: 28px; border-color: var(--copper); box-shadow: 0 0 15px rgba(217,142,59,0.3); }
+      .map-node.boss.current { background: var(--copper); box-shadow: 0 0 25px var(--copper); }
+      .map-info { flex: 1; }
+      .map-title { font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; color: #fff; line-height: 1.2; }
+      .map-reward { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: rgba(233,229,218,0.5); margin-top: 3px; }
+      @keyframes pulse-current {
+        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.6); }
+        70% { transform: scale(1.1); box-shadow: 0 0 0 12px rgba(139, 92, 246, 0); }
+        100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); }
+      }
 
-  .admin-actions{ display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
-  .admin-actions button{ background:var(--copper); color:var(--navy); border:none; padding:10px 16px; border-radius:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; cursor:pointer; }
-  .admin-actions button.secondary{ background:var(--teal); }
+      .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+      @media (max-width:640px){ .grid3{ grid-template-columns:repeat(2,1fr); } }
+      .proj-card{ background:var(--navy-3); border:1px solid var(--card-border); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:6px; }
+      .proj-card .icon{ width:36px;height:36px;border-radius:10px; background:rgba(45,212,191,0.1); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:17px; }
+      .proj-card h3{ font-family:'Space Grotesk',sans-serif; font-size:13px; margin:0; color:#fff; }
+      .proj-card p{ font-size:11.5px; color:rgba(233,229,218,0.6); line-height:1.5; margin:0; }
 
-  .admin-table-wrap{ margin-bottom:28px; }
-  .eval-panel{ background:var(--navy-2); border:1px solid rgba(255,255,255,0.07); border-radius:14px; padding:18px; }
+      .cert-box{ background:var(--paper); color:var(--ink); border-radius:12px; padding:24px; text-align:center; border:3px double var(--copper); }
+      .cert-box .c-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; color:var(--copper-dim); text-transform:uppercase; }
+      .cert-box h4{ font-family:'Space Grotesk',sans-serif; font-size:20px; margin:8px 0 4px; }
+      .cert-box .c-course{ font-size:13px; color:rgba(22,35,61,0.6); margin-bottom:14px; }
+      .cert-box button{ background:var(--navy); color:#fff; border:none; padding:9px 18px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer; }
+      .cert-locked{ text-align:center; padding:26px 10px; color:rgba(233,229,218,0.4); font-size:13px; }
 
-  .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; }
-  .section-head h2{ font-family:'Space Grotesk',sans-serif; font-size:24px; font-weight:700; margin:0; color: #fff; }
+      table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+      th{ text-align:left; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.04em; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.08); }
+      td{ padding:9px 6px; border-bottom:1px solid rgba(255,255,255,0.05); }
 
-  .notif-dot{ width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 0 3px rgba(217,112,107,0.2); }
+      .field{ display:flex; flex-direction:column; gap:5px; }
+      .field label{ font-size:11.5px; color:rgba(233,229,218,0.55); font-family:'JetBrains Mono',monospace; }
+      .field input, .field select{ background:var(--navy-3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:9px 10px; color:var(--cloud); font-family:'Inter',sans-serif; font-size:13px; }
+      .field input:focus, .field select:focus{ outline:1.5px solid var(--copper); }
+      .btn-primary{ background:var(--primary); color:#fff; border:none; padding:12px 30px; border-radius:30px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; cursor:pointer; margin-top:14px; transition: all 0.2s ease; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
+      .btn-primary:hover{ background:var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4); }
 
-  .ranking-tabs{ display:flex; gap:6px; margin-bottom:12px; }
-  .rtab{ padding:6px 12px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11.5px; cursor:pointer; background:var(--navy-3); color:rgba(233,229,218,0.55); }
-  .rtab.on{ background:var(--copper); color:var(--navy); }
+      .pass-field{ position:relative; }
+      .pass-field input{ width:100%; padding-right:38px; }
+      .pass-toggle{ position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px; color: rgba(233,229,218,0.45); }
 
-  .filters-bar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-  .filters-bar .field{ min-width:130px; }
+      .modal-bg{ position:fixed; inset:0; background:rgba(10,15,26,0.72); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; overflow-y:auto; }
+      .modal{ background:#fff; color:var(--ink); border-radius:24px; max-width:480px; width:95%; max-height:88vh; overflow-y:auto; padding:32px; position:relative; margin:auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+      .modal-close{ position:absolute; top:16px; right:16px; cursor:pointer; font-size:22px; color:#fff; background:var(--primary); width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:none; }
+      .modal h3{ font-family:'Space Grotesk',sans-serif; margin:4px 0 12px; font-size:18px; color:var(--navy); }
+      .modal .field label{ color:rgba(22,35,61,0.5); }
+      .modal .field input, .modal .field select, .modal .field textarea{ background:#fff; border:1px solid rgba(22,35,61,0.15); color:var(--ink); box-sizing:border-box; width:100%; max-width:100%; }
+      .modal .m-meta{ font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(22,35,61,0.5); margin-bottom:12px; }
+      .quiz-question{ margin-bottom:16px; padding-bottom:14px; border-bottom:1px dashed rgba(22,35,61,0.12); }
+      .qq-text{ font-size:13.5px; font-weight:600; margin-bottom:8px; }
+      .qq-option{ display:flex; align-items:center; gap:8px; padding:7px 0; font-size:13px; cursor:pointer; }
+      .qq-option input{ flex-shrink:0; }
 
-  table{ width:100%; border-collapse:collapse; font-size:12.5px; }
-  th{ text-align:left; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.04em; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.08); }
-  td{ padding:9px 6px; border-bottom:1px solid rgba(255,255,255,0.05); }
+      /* ===== Sala de aulas: cards ===== */
+      .sala-aulas-section{ margin-bottom:26px; }
+      .sala-aulas-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+      .sala-aulas-head .ic{ width:34px; height:34px; border-radius:10px; background:rgba(45,212,191,0.12); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+      .sala-aulas-head h3{ font-family:'Space Grotesk',sans-serif; font-size:16px; margin:0; color:#fff; }
+      .aula-cards-row{ display:flex; gap:14px; overflow-x:auto; padding:4px 4px 4px; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scrollbar-width:none; -ms-overflow-style:none; }
+      .aula-cards-row::-webkit-scrollbar{ display:none; }
+      .aula-card-desc{ font-size:11px; opacity:0.6; line-height:1.4; margin-top:4px; }
+      .aula-dots{ display:flex; justify-content:center; align-items:center; gap:6px; margin:6px 0 14px; }
+      .aula-dot{ width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.22); cursor:pointer; transition:all .2s ease; border:none; padding:0; }
+      .aula-dot.active{ width:16px; border-radius:4px; background:var(--copper, #e08b3f); }
+      .aula-cards-row::-webkit-scrollbar{ height:6px; }
+      .aula-cards-row::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.15); border-radius:4px; }
+      .aula-card{ flex:0 0 220px; scroll-snap-align:start; background:var(--navy-3); border:1px solid var(--card-border); border-radius:var(--radius-md); overflow:hidden; display:flex; flex-direction:column; box-shadow:var(--card-shadow); }
+      .aula-card img{ width:100%; height:120px; object-fit:cover; display:block; }
+      .aula-card-ph{ width:100%; height:120px; display:flex; align-items:center; justify-content:center; font-size:30px; background:rgba(255,255,255,0.04); }
+      .aula-card-body{ padding:12px 14px 4px; flex:1; }
+      .aula-card-title{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; color:#fff; line-height:1.35; }
+      .aula-card-desc{ font-size:11px; color:rgba(233,229,218,0.5); margin-top:6px; line-height:1.5; }
+      .aula-card.overview{ flex-basis:250px; background:linear-gradient(135deg, var(--navy-2), var(--navy-3)); }
+      .aula-card-btn{ margin:10px 14px 14px; background:var(--primary); color:#fff; border:none; padding:10px; border-radius:10px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; cursor:pointer; transition:.2s; }
+      .aula-card-btn:hover{ background:var(--primary-hover); }
 
-  .status-pill{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:600; padding:4px 9px; border-radius:20px; cursor:default; }
-  .status-pill.active{ background:rgba(76,175,125,0.15); color:#2f7a54; }
-  .status-pill.inactive{ background:rgba(217,112,107,0.15); color:#b34943; }
-  .status-pill.clickable{ cursor:pointer; }
-  .dot{ width:6px;height:6px;border-radius:50%; background:currentColor; }
-
-  .respostas-grid{ display:grid; grid-template-columns:1fr; gap:14px; }
-  @media (min-width:760px){ .respostas-grid{ grid-template-columns:1fr 1fr; } }
-  .resposta-card{ background:rgba(255,255,255,0.03); border-radius:12px; padding:14px; }
-  .resposta-nome{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; }
-  .resposta-meta{ font-size:11.5px; color:rgba(233,229,218,0.5); margin-top:2px; }
-  .resposta-desafio{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px; color:var(--copper); margin:8px 0 4px; }
-  .resposta-thumb{ max-width:100%; max-height:160px; border-radius:8px; margin:6px 0; cursor:zoom-in; transition:opacity .15s ease; }
-  .resposta-thumb:hover{ opacity:0.85; }
-  .cert-box{ background:var(--paper); color:var(--ink); border-radius:12px; padding:24px; text-align:center; border:3px double var(--copper); }
-  .cert-box .c-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; color:var(--copper-dim); text-transform:uppercase; }
-  .cert-box h4{ font-family:'Space Grotesk',sans-serif; font-size:20px; margin:8px 0 4px; }
-  .cert-box .c-course{ font-size:13px; color:rgba(22,35,61,0.6); margin-bottom:14px; }
-  .cert-box button{ background:var(--navy); color:#fff; border:none; padding:9px 18px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer; }
-
-  .quiz-reward{ margin-top:12px; padding:12px; border-radius:10px; background:rgba(76,175,125,0.12); color:#2f7a54; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; line-height:1.6; }
-  
-  .register-btn{ background:var(--green); color:#fff; border:none; padding:10px 18px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; cursor:pointer; margin-top:12px; }
-
-  /* Modal styles */
-  .modal-bg{ position:fixed; inset:0; background:rgba(10,15,26,0.72); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; }
-  .modal{ background:#fff; color:var(--ink); border-radius:24px; max-width:480px; width:95%; max-height:88vh; overflow-y:auto; padding:32px; position:relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
-  .modal-close{ position:absolute; top:16px; right:16px; cursor:pointer; font-size:22px; color:#fff; background:var(--primary); width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:none; }
-  .modal h3{ font-family:'Space Grotesk',sans-serif; margin:4px 0 12px; font-size:18px; color:var(--navy); }
-  .modal .field label{ color:rgba(22,35,61,0.5); }
-  .modal .field input, .modal .field select, .modal .field textarea{ background:#fff; border:1px solid rgba(22,35,61,0.15); color:var(--ink); }
-  .modal .m-meta{ font-size:12px; color:rgba(22,35,61,0.5); margin-bottom:15px; }
-
-</style>
+      /* ===== Sala de aulas: modal 100% tela ===== */
+      .aula-modal-bg{ position:fixed; inset:0; z-index:200; background:#fff; display:flex; flex-direction:column; overflow:hidden; }
+      body.aula-modal-open{ overflow:hidden; }
+      .aula-modal-close{ position:absolute; top:18px; right:18px; z-index:5; width:38px; height:38px; border-radius:50%; background:var(--ink); color:#fff; border:none; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+      .aula-modal-close:hover{ background:var(--red); }
+      .aula-modal-inner{ flex:1; display:grid; grid-template-columns:1fr 1fr; gap:22px; overflow-y:auto; padding:64px 40px 20px; max-width:1200px; margin:0 auto; width:100%; }
+      .aula-slide-img{ border-radius:20px; overflow:hidden; background:var(--navy-2); display:flex; align-items:center; justify-content:center; min-height:280px; }
+      .aula-slide-img img{ width:100%; height:100%; object-fit:cover; display:block; }
+      .aula-slide-ph, .aula-slide-quiz-visual{ width:100%; height:100%; min-height:280px; display:flex; align-items:center; justify-content:center; font-size:64px; color:rgba(255,255,255,0.5); }
+      .aula-slide-content{ background:var(--surface-2, #F1F4F9); border-radius:20px; padding:32px; overflow-y:auto; }
+      .aula-slide-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.1em; color:var(--copper-dim, #8A6431); text-transform:uppercase; margin-bottom:8px; }
+      .aula-slide-content h2{ font-family:'Space Grotesk',sans-serif; font-size:24px; color:var(--ink); margin:0 0 14px; }
+      .aula-slide-content h4{ font-family:'Space Grotesk',sans-serif; font-size:12.5px; color:#0F9D8A; text-transform:uppercase; letter-spacing:.05em; margin:16px 0 6px; }
+      .aula-slide-content p{ font-size:14px; line-height:1.75; color:#475569; margin:0; white-space:pre-wrap; }
+      .aula-slide-reward{ font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--copper-dim, #8A6431); margin-top:14px; }
+      .aula-modal-nav{ display:flex; align-items:center; justify-content:center; gap:20px; padding:16px; border-top:1px solid #E7ECF3; }
+      .aula-nav-btn{ width:40px; height:40px; border-radius:50%; background:#F1F4F9; border:1px solid #E7ECF3; color:var(--ink); font-size:19px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+      .aula-nav-btn:disabled{ opacity:0.25; cursor:not-allowed; }
+      .aula-nav-btn:not(:disabled):hover{ background:var(--primary); border-color:var(--primary); color:#fff; }
+      .aula-modal-dots{ display:flex; gap:7px; flex-wrap:wrap; justify-content:center; max-width:60vw; }
+      .aula-dot{ width:8px; height:8px; border-radius:50%; background:#D8DEE8; cursor:pointer; flex-shrink:0; }
+      .aula-dot.on{ background:var(--copper, #D98E3B); width:22px; border-radius:5px; }
+      @media (max-width:760px){
+        .aula-modal-inner{ grid-template-columns:1fr; padding:60px 16px 16px; gap:14px; }
+        .aula-slide-img, .aula-slide-ph, .aula-slide-quiz-visual{ min-height:200px; }
+        .aula-slide-content{ padding:22px; }
+        .aula-slide-content h2{ font-size:20px; }
+        .aula-modal-dots{ max-width:80vw; }
+      }
+    </style>
 </head>
 <body>
-
-  <div class="topnav">
-    <div class="nav-inner">
-      <button class="menu-toggle" onclick="document.querySelector('.nav-btns').classList.toggle('active')">☰</button>
-      <div class="logo" onclick="window.location.href='projetohorizontecarioca.html'">
-        <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
-      </div>
-      <div class="nav-btns">
-        <a class="nav-btn" href="index.html">Início</a>
-        <a class="nav-btn" href="projetohorizontecarioca.html">Projeto Horizonte Carioca</a>
-        <a class="nav-btn" href="https://loja.exemplo.com.br" target="_blank" rel="noopener">Nossa Loja ↗</a>
-        <button class="btn-login" onclick="instructorLogout()">Sair</button>
-      </div>
-    </div>
-  </div>
-    </div>
-  </div>
-
-    <div class="view" id="view-instructor">
-      <div id="instructorGate">
-      <!-- Estrutura do Dashboard (comentada ou oculta até o login) -->
-      <div id="instructorDashboard" style="display:none;">
-        <div class="disclaimer" style="margin-top:20px;">Logado como <b>Instrutor</b> · Turmas: ...</div>
-
-        <div class="stats-row">
-          <div class="stat-box"><div class="s-label">Total de alunos</div><div class="s-value">0</div></div>
-          <div class="stat-box"><div class="s-label">Ativos</div><div class="s-value">0</div></div>
-          <div class="stat-box"><div class="s-label">Inativos</div><div class="s-value">0</div></div>
+    <div class="topnav">
+      <div class="nav-inner">
+        <button class="menu-toggle" onclick="document.querySelector('.nav-btns').classList.toggle('active')">☰</button>
+        <div class="logo" onclick="window.location.href='projetohorizontecarioca.html'">
+          <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
         </div>
-
-        <div class="scan-panel">
-          <h3>📋 Chamada</h3>
-          <div class="form-grid three" style="margin-bottom:0; align-items:end;">
-            <div class="field">
-              <label>TURMA</label>
-              <select id="chamada-turma-select"><option value="">Selecione uma turma</option></select>
-            </div>
-            <button class="btn-primary" style="height:42px;" onclick="abrirChamadasDaTurmaInstrutor()">Ver chamadas</button>
-          </div>
-        </div>
-
-        <div class="scan-panel">
-          <h3>Cadastrar conteúdo gamificado</h3>
-          <div class="form-grid three" style="margin-bottom:12px;">
-            <div class="field">
-              <label>LOCAL</label>
-              <select id="inst-local-select" onchange="onInstLocalChange()"><option value="">Aguardando dados...</option></select>
-            </div>
-            <div class="field">
-              <label>CURSO</label>
-              <select id="inst-curso-select" onchange="onInstCursoChange()"><option value="">Selecione o local primeiro</option></select>
-            </div>
-            <div class="field">
-              <label>TURMA</label>
-              <select id="inst-turma-select"><option value="">Selecione o curso primeiro</option></select>
-            </div>
-          </div>
-          <div class="admin-actions" style="margin-bottom:0;">
-            <button onclick="openQuizForm()">+ Cadastrar Quiz</button>
-            <button class="secondary" onclick="openTarefaForm()">+ Cadastrar Desafio</button>
-          </div>
-        </div>
-
-        <div class="admin-table-wrap eval-panel">
-          <div class="section-head"><h2>Quizzes &amp; Desafios cadastrados</h2></div>
-          <div class="filters-bar">
-            <div class="field"><label>BUSCAR TÍTULO</label><input id="filtroDesafioNome" placeholder="Digite um título" oninput="renderDesafiosCadastradosTable()"></div>
-            <div class="field"><label>TIPO</label><select id="filtroDesafioTipo" onchange="renderDesafiosCadastradosTable()"><option value="">Todos</option><option value="Quiz">Quiz</option><option value="Tarefa">Desafio</option></select></div>
-            <div class="field"><label>TURMA</label><select id="filtroDesafioTurma" onchange="renderDesafiosCadastradosTable()"><option value="">Todas</option></select></div>
-          </div>
-          <div class="table-scroll" style="overflow-x:auto;">
-            <table>
-              <thead><tr><th>Título</th><th>Tipo</th><th>Turma(s)</th><th>Fase</th><th>🪙/⚡</th><th>Status</th><th>Ações</th></tr></thead>
-              <tbody id="desafiosCadastradosBody"><tr><td colspan="7" style="text-align:center; padding:16px 0; color:rgba(233,229,218,0.35);">Carregando...</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="admin-table-wrap eval-panel">
-          <div class="section-head"><h2 id="respostasSectionHead">Desafios</h2></div>
-          <div class="ranking-tabs">
-            <div class="rtab on" onclick="switchRespostasTab('pendente')">Para avaliar</div>
-            <div class="rtab" onclick="switchRespostasTab('avaliado')">Avaliados</div>
-          </div>
-      <div id="respostasSection">
-        <div class="filters-bar">
-          <div class="field"><label>BUSCAR ALUNO</label><input id="filtroRespNome" placeholder="Digite um nome" oninput="renderRespostasList()"></div>
-          <div class="field"><label>CURSO</label><select id="filtroRespCurso" onchange="renderRespostasList()"><option value="">Todos</option></select></div>
-          <div class="field"><label>TURMA</label><select id="filtroRespTurma" onchange="renderRespostasList()"><option value="">Todas</option></select></div>
-          <div class="field"><label>LOCAL</label><select id="filtroRespLocal" onchange="renderRespostasList()"><option value="">Todos</option></select></div>
-        </div>
-        <div class="respostas-grid" id="respostasBody">
-          <!-- JS a ser adicionado -->
+        <div class="nav-btns">
+          <a class="nav-btn" href="index.html">Início</a>
+          <a class="nav-btn" href="projetohorizontecarioca.html">Projeto Horizonte Carioca</a>
+          <a class="nav-btn" href="https://loja.exemplo.com.br" target="_blank" rel="noopener">Nossa Loja ↗</a>
+          <button class="btn-login" onclick="studentLogout()">Sair</button>
         </div>
       </div>
     </div>
 
-    <div class="admin-table-wrap">
-      <div class="section-head"><h2>Meus alunos</h2></div>
-      <div class="filters-bar">
-        <div class="field"><label>BUSCAR NOME</label><input id="filtroAlunoNome" placeholder="Digite um nome" oninput="renderAlunosInstrutorTable()"></div>
-        <div class="field"><label>CURSO</label><select id="filtroAlunoCurso" onchange="renderAlunosInstrutorTable()"><option value="">Todos</option></select></div>
-        <div class="field"><label>TURMA</label><select id="filtroAlunoTurma" onchange="renderAlunosInstrutorTable()"><option value="">Todas</option></select></div>
-        <div class="field"><label>LOCAL</label><select id="filtroAlunoLocal" onchange="renderAlunosInstrutorTable()"><option value="">Todos</option></select></div>
-      </div>
-      <table>
-            <thead><tr><th>ID</th><th>Nome</th><th>Acesso</th><th>Turma</th><th>Aulas</th><th>Projetos</th><th>Progresso</th><th>🪙/⚡</th><th>Status</th><th>Senha</th></tr></thead>
-            <tbody id="alunosInstrutorBody">
-              <!-- JS a ser adicionado -->
-            </tbody>
-          </table>
+    <div class="view" id="view-student">
+      <div id="studentGate"></div>
+    </div>
+    <div id="modalRoot"></div>
+
+    <script>
+/* ================= DATA MODEL (inalterado) ================= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+const SITE_URL = 'https://linceos.linceacad.workers.dev';
+
+let loggedStudent = null;
+let currentStudent = null;
+let activeTab = 'geral';
+
+async function callApi(action, data, tentativa){
+  data = data || {};
+  data.action = action;
+  tentativa = tentativa || 1;
+  try{
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data)
+    });
+    return await res.json();
+  }catch(err){
+    if(tentativa < 2){
+      await new Promise(r=>setTimeout(r, 700));
+      return callApi(action, data, tentativa + 1);
+    }
+    console.error('Erro na chamada da API:', err);
+    return { error: 'Não foi possível conectar ao servidor (' + err.message + ').' };
+  }
+}
+
+function togglePass(id, btn){
+  const input = document.getElementById(id);
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  btn.textContent = showing ? '👁' : '🙈';
+}
+
+function renderIcon(valor, cssClass){
+  if(!valor) return '';
+  const ehImagem = /^https?:\/\//.test(valor);
+  if(ehImagem) return `<img src="${valor}" class="icon-img ${cssClass||''}" alt="">`;
+  return valor;
+}
+
+const NIVEIS = [
+  { xpMin: 0,    nome: 'Aprendiz',           icone: '🔧' },
+  { xpMin: 50,   nome: 'Explorador',         icone: '⚙️' },
+  { xpMin: 150,  nome: 'Construtor',         icone: '🛠️' },
+  { xpMin: 300,  nome: 'Engenheiro Júnior',  icone: '🤖' },
+  { xpMin: 500,  nome: 'Engenheiro Pleno',   icone: '⚡' },
+  { xpMin: 750,  nome: 'Mestre Maker',       icone: '🏆' },
+  { xpMin: 1100, nome: 'Lenda Horizonte',    icone: '🌟' },
+];
+
+function calcularNivel(xp){
+  xp = Number(xp) || 0;
+  let indiceAtual = 0;
+  for(let i=0;i<NIVEIS.length;i++){ if(xp >= NIVEIS[i].xpMin) indiceAtual = i; }
+  const atual = NIVEIS[indiceAtual];
+  const proximo = NIVEIS[indiceAtual+1];
+  let percentual = 100, xpFaltante = 0, proximoNome = null;
+  if(proximo){
+    const faixa = proximo.xpMin - atual.xpMin;
+    percentual = Math.min(100, Math.round(((xp - atual.xpMin) / faixa) * 100));
+    xpFaltante = proximo.xpMin - xp;
+    proximoNome = proximo.nome;
+  }
+  return { nivel: indiceAtual+1, nome: atual.nome, icone: atual.icone, percentual, xpFaltante, proximoNome };
+}
+
+function renderStudentGate(){
+  const saved = sessionStorage.getItem('loggedStudent');
+  if(!saved){
+    window.location.href = 'index.html';
+    return;
+  }
+  loggedStudent = JSON.parse(saved);
+  renderStudentArea();
+}
+
+function studentLogout(){
+  pararHeartbeat();
+  if(loggedStudent && loggedStudent.id){
+    try{
+      navigator.sendBeacon(API_URL, new Blob([JSON.stringify({ action:'studentLogout', id: loggedStudent.id })], { type:'text/plain;charset=utf-8' }));
+    }catch(e){ /* best-effort */ }
+  }
+  sessionStorage.removeItem('loggedStudent');
+  loggedStudent=null;
+  window.location.href = 'index.html';
+}
+
+/* ================= PRESENÇA (HEARTBEAT) =================
+   Avisa o backend a cada 45s que a página continua aberta, para manter
+   o status "online" nos painéis de admin/instrutor. Se parar de avisar,
+   o status expira sozinho no servidor (não precisa fazer nada aqui). */
+let heartbeatInterval = null;
+function iniciarHeartbeat(){
+  if(heartbeatInterval || !loggedStudent) return;
+  callApi('heartbeat', { id: loggedStudent.id });
+  heartbeatInterval = setInterval(()=>{
+    if(loggedStudent) callApi('heartbeat', { id: loggedStudent.id });
+  }, 45000);
+}
+function pararHeartbeat(){
+  if(heartbeatInterval){ clearInterval(heartbeatInterval); heartbeatInterval = null; }
+}
+window.addEventListener('pagehide', function(){
+  if(loggedStudent && loggedStudent.id){
+    try{
+      navigator.sendBeacon(API_URL, new Blob([JSON.stringify({ action:'studentLogout', id: loggedStudent.id })], { type:'text/plain;charset=utf-8' }));
+    }catch(e){ /* best-effort */ }
+  }
+});
+
+/* ================= TABS ================= */
+async function abrirMinhaFrequencia(){
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:420px; text-align:center;"><p style="padding:30px 0; color:rgba(233,229,218,0.5);">Carregando...</p></div></div>`;
+  const r = await callApi('getFrequenciaAluno', { id: loggedStudent.id });
+  if(r.error){ document.getElementById('modalRoot').innerHTML = `<div class="modal-bg" onclick="closeModal()"><div class="modal"><p>Erro: ${r.error}</p></div></div>`; return; }
+  const cores = { 'Presente':'var(--accent)', 'Falta':'var(--red)', 'Ainda não registrada':'rgba(233,229,218,0.35)' };
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:420px;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Minha frequência</h3>
+        <div style="display:flex; gap:10px; margin-bottom:16px;">
+          <div style="flex:1; background:var(--navy-2); border-radius:10px; padding:12px; text-align:center;"><div style="font-size:20px; font-weight:700; color:var(--accent);">${r.presencas}</div><div style="font-size:10.5px; color:rgba(233,229,218,0.5);">presenças</div></div>
+          <div style="flex:1; background:var(--navy-2); border-radius:10px; padding:12px; text-align:center;"><div style="font-size:20px; font-weight:700; color:var(--red);">${r.faltas}</div><div style="font-size:10.5px; color:rgba(233,229,218,0.5);">faltas</div></div>
         </div>
+        <div style="max-height:280px; overflow-y:auto;">
+          ${r.detalhado.length ? r.detalhado.map(d=>`
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+              <div><b style="font-size:13px;">${d.titulo}</b><div style="font-size:10.5px; color:rgba(233,229,218,0.4);">${d.data}</div></div>
+              <span style="font-size:11.5px; font-weight:700; color:${cores[d.status]||'rgba(233,229,218,0.5)'};">${d.status}</span>
+            </div>`).join('') : `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:14px 0;">Nenhuma chamada registrada ainda.</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+function switchTab(tab){
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('on', p.id==='tab-'+tab));
+}
+
+/* ================= RENDER PRINCIPAL ================= */
+async function renderStudentArea(){
+  document.getElementById('studentGate').innerHTML = `<div style="text-align:center; padding:60px 0; color:rgba(233,229,218,0.4);">Carregando...</div>`;
+  const s = await callApi('verifyStudent', { id: loggedStudent.id });
+  if(s.error){ document.getElementById('studentGate').innerHTML = `<div class="card">Erro ao carregar dados: ${s.error}</div>`; return; }
+  iniciarHeartbeat();
+  const myTx = await callApi('getStudentHistory', { studentId: s.id });
+  const conquistasDef = await callApi('listConquistas', {});
+  const pctTurma = s.totalAulas > 0 ? Math.round((s.aulaAtualTurma / s.totalAulas) * 100) : 0;
+  const pct = s.progresso;
+  const nivelInfo = calcularNivel(s.xp);
+  const initials = s.nome.split(' ').map(w=>w[0]).slice(0,2).join('');
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=0&data=${encodeURIComponent(SITE_URL + '/?aluno=' + s.id)}`;
+
+  const statValores = { aulas: s.aulas, progresso: pct, moedas: s.moedas, xp: s.xp, projetos: s.projetos };
+  const badges = (Array.isArray(conquistasDef) ? conquistasDef : []).map(c=>({
+    label: c.titulo, ic: c.icone || '🏆', unlocked: (statValores[c.tipo] || 0) >= c.valor,
+    raridade: c.raridade || '', raridadeCor: c.raridadeCor || '#8A6431', raridadeIcone: c.raridadeIcone || ''
+  }));
+  const pendentesDesafios = 0; // atualizado depois via loadDesafios
+
+  document.getElementById('studentGate').innerHTML = `
+    <div class="student-header">
+      <div class="avatar-upload-wrap">
+        ${s.fotoUrl ? `<img class="avatar-lg avatar-photo" src="${s.fotoUrl}" onclick="openAvatarZoom('${s.fotoUrl}')">` : `<div class="avatar-lg">${initials}</div>`}
+        <button class="avatar-edit-btn" onclick="openPhotoChoiceModal('${s.id}')" title="Trocar foto">📷</button>
+        <input type="file" id="photoInputCamera" accept="image/*" capture="user" style="display:none;" onchange="handlePhotoUpload(event, '${s.id}')">
+        <input type="file" id="photoInputGallery" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event, '${s.id}')">
+      </div>
+      <div class="sh-info">
+        <h2>${s.nome}</h2>
+        <div class="sh-line">ID ${s.id} · ${s.curso}${s.turma ? ' · Turma ' + s.turma : ''}</div>
+        <div class="sh-level">${nivelInfo.icone} Nível ${nivelInfo.nivel} — ${nivelInfo.nome}</div>
+        <div class="sh-status-row">
+          <span class="status-pill active"><span class="dot"></span>VOCÊ ESTÁ ONLINE</span>
+          <button class="checkin-btn ${s.checkinHoje?'done':''}" id="btnCheckin" ${s.checkinHoje?'disabled':''} onclick="fazerCheckin('${s.id}')">${s.checkinHoje?'✅ Check-in feito':'✅ Check-in'}</button>
+        </div>
+      </div>
+      <div class="sh-stats-row">
+        <div class="sh-stat-sq"><div class="v">🪙 ${s.moedas}</div><div class="l">Moedas</div></div>
+        <div class="sh-stat-sq"><div class="v">⚡ ${s.xp}</div><div class="l">XP</div></div>
+        <div class="qr-mini-sq"><img src="${qrUrl}"></div>
+      </div>
+      <div class="sh-actions">
+        <button onclick="openEditProfileForm()">✏️ Perfil</button>
+        <button onclick="openChangePasswordForm()">🔒 Senha</button>
       </div>
     </div>
-  </div>
+    <div id="photoUploadStatus" style="font-size:11.5px; color:rgba(233,229,218,0.5); margin:-10px 0 14px; text-align:center;"></div>
 
-  <div id="modalRoot"></div>
+    <div class="progress-strip">
+      <div class="ps-block">
+        <div class="ps-label"><span>${s.curso}</span><span>Aula ${s.aulaAtualTurma} de ${s.totalAulas} — ${pctTurma}%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pctTurma}%"></div></div>
+      </div>
+      <div class="ps-block">
+        <div class="ps-label"><span>Sua frequência</span><span>${s.aulas} presenças <a href="#" onclick="event.preventDefault(); abrirMinhaFrequencia();" style="color:var(--accent); text-decoration:underline; margin-left:6px;">ver detalhes</a></span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:var(--accent);"></div></div>
+      </div>
+      <div class="ps-block">
+        <div class="ps-label"><span>Nível ${nivelInfo.nivel}</span><span>${nivelInfo.proximoNome ? 'Faltam ' + nivelInfo.xpFaltante + ' XP' : 'Nível máximo 🎉'}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${nivelInfo.percentual}%"></div></div>
+      </div>
+    </div>
 
-  <script>
-    /* ================= DATA MODEL & API ================= */
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
-    
-    let loggedInstructor = null;
-    let adminStudentsCache = [];
-    let pendentesRespostasCache = [];
-    let avaliadasRespostasCache = [];
-    let instructorTurmasCache = [];
-    let respostasAbaAtiva = 'pendente';
-    let quizQuestionCount = 0;
-    let tarefaImagemUrl = '';
-    let desafiosCadastradosCache = [];
+    <div class="tabs-bar">
+      <div class="tab-btn on" data-tab="geral" onclick="switchTab('geral')">🏅 Visão geral</div>
+      <div class="tab-btn" data-tab="loja" onclick="switchTab('loja')">🎁 Loja</div>
+      <div class="tab-btn" data-tab="ranking" onclick="switchTab('ranking')">🏆 Ranking</div>
+      <div class="tab-btn" data-tab="aulas" onclick="switchTab('aulas')">📚 Sala de aulas</div>
+      <div class="tab-btn" data-tab="desafios" onclick="switchTab('desafios')">🎯 Desafios <span id="desafiosNotifDot" class="notif-dot" style="display:none;"></span></div>
+      <div class="tab-btn" data-tab="historico" onclick="switchTab('historico')">🧾 Histórico</div>
+    </div>
 
-    async function callApi(action, data, tentativa) {
-      data = data || {};
-      data.action = action;
-      tentativa = tentativa || 1;
-      try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(data)
-        });
-        return await res.json();
-      } catch (err) {
-        if (tentativa < 2) {
-          await new Promise(r => setTimeout(r, 700));
-          return callApi(action, data, tentativa + 1);
-        }
-        console.error('Erro na chamada da API:', err);
-        return { error: 'Não foi possível conectar ao servidor.' };
-      }
-    }
-
-    function togglePass(id, btn) {
-      const input = document.getElementById(id);
-      const showing = input.type === 'text';
-      input.type = showing ? 'password' : 'text';
-      btn.textContent = showing ? '👁' : '🙈';
-    }
-
-    function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
-
-    /* ================= LOGIN ================= */
-    function renderInstructorGate() {
-      const saved = sessionStorage.getItem('loggedInstructor');
-      if (saved) {
-        try {
-          loggedInstructor = JSON.parse(saved);
-          if (loggedInstructor && loggedInstructor.id) {
-            document.getElementById('instructorDashboard').style.display = 'block';
-            renderInstructorDashboard();
-            return;
-          }
-        } catch(e) {
-          console.error('Erro ao processar dados da sessão:', e);
-        }
-      }
-      window.location.href = 'index.html';
-    }
-
-    function instructorLogout() {
-      sessionStorage.removeItem('loggedInstructor');
-      loggedInstructor = null;
-      window.location.href = 'index.html';
-    }
-
-    /* ================= DASHBOARD ================= */
-    async function renderInstructorDashboard() {
-      const dashboard = document.getElementById('instructorDashboard');
-      const data = await callApi('getInstructorDashboardData', { instructorId: loggedInstructor.id });
-      
-      if (data.error) { 
-        dashboard.innerHTML = `<div class="disclaimer">Erro ao carregar dados: ${data.error}</div>`; 
-        return; 
-      }
-      
-      const overview = data.overview;
-      adminStudentsCache = Array.isArray(data.alunos) ? data.alunos : [];
-      pendentesRespostasCache = Array.isArray(data.respostasPendentes) ? data.respostasPendentes : [];
-      avaliadasRespostasCache = Array.isArray(data.respostasAvaliadas) ? data.respostasAvaliadas : [];
-      instructorTurmasCache = (Array.isArray(data.turmas) ? data.turmas : []).filter(t => overview.turmas.includes(t.Turma));
-
-      // Atualiza info de login
-      dashboard.querySelector('.disclaimer').innerHTML = `Logado como <b>${loggedInstructor.nome}</b> · Turmas: ${overview.turmas.join(', ') || 'nenhuma atribuída ainda'}`;
-      
-      // Atualiza stats
-      const statsValues = dashboard.querySelectorAll('.stat-box .s-value');
-      statsValues[0].textContent = overview.totalAlunos;
-      statsValues[1].textContent = overview.alunosAtivos;
-      statsValues[2].textContent = overview.alunosInativos;
-
-      // Notificação de pendências
-      const headRespostas = document.getElementById('respostasSectionHead');
-      if (headRespostas) {
-        headRespostas.innerHTML = `Desafios ${pendentesRespostasCache.length ? `<span class="notif-dot" style="display:inline-block; margin-left:6px;"></span>` : ''}`;
-      }
-
-      populateInstLocalSelect();
-      populateChamadaTurmaSelect();
-      renderRespostasSection();
-      renderAlunosInstrutorTable();
-      loadDesafiosCadastrados();
-    }
-
-    function populateChamadaTurmaSelect() {
-      const sel = document.getElementById('chamada-turma-select');
-      if (!sel) return;
-      sel.innerHTML = instructorTurmasCache.length
-        ? '<option value="">Selecione</option>' + instructorTurmasCache.map(t => `<option value="${t.Turma}">${t.Turma}</option>`).join('')
-        : '<option value="">Nenhuma turma atribuída</option>';
-    }
-
-    /* ================= CHAMADA (presença) ================= */
-    let chamadaTurmaAtual = null;
-    let chamadaAtualId = null;
-    let chamadaAlunosCache = [];
-
-    function abrirChamadasDaTurmaInstrutor() {
-      const turma = document.getElementById('chamada-turma-select').value;
-      if (!turma) { alert('Selecione uma turma primeiro.'); return; }
-      abrirChamadasDaTurma(turma);
-    }
-
-    async function abrirChamadasDaTurma(turma) {
-      chamadaTurmaAtual = turma;
-      const r = await callApi('listChamadasDaTurma', { turma, instructorId: loggedInstructor.id });
-      if (r.error) { alert('Erro: ' + r.error); return; }
-      const chamadas = Array.isArray(r) ? r : [];
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-          <div class="modal" style="max-width:520px;">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3>Chamadas — ${turma}</h3>
-            <div class="field"><label>NOVA CHAMADA</label><input id="nova-chamada-titulo" placeholder="Ex: Aula 8"></div>
-            <button class="btn-primary" style="width:100%; margin-bottom:16px;" onclick="criarChamadaEAbrir()">+ Criar chamada</button>
-            <div style="border-top:1px solid rgba(255,255,255,0.08); padding-top:14px;">
-              ${chamadas.length ? chamadas.map(c => `
-                <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                  <div><b style="font-size:13px;">${c.titulo}</b><div style="font-size:11px; opacity:.5;">${c.data}</div></div>
-                  <div>
-                    <button class="btn-sm btn-outline-blue" onclick="abrirChamadaDetalhe('${c.id}')">Fazer/editar</button>
-                    <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="excluirChamadaConfirm('${c.id}','${String(c.titulo).replace(/'/g, "")}')">🗑️</button>
-                  </div>
-                </div>`).join('') : `<div style="font-size:12px; opacity:.5; text-align:center; padding:10px 0;">Nenhuma chamada criada ainda pra essa turma.</div>`}
-            </div>
-          </div>
-        </div>`;
-    }
-
-    async function criarChamadaEAbrir() {
-      const titulo = document.getElementById('nova-chamada-titulo').value.trim();
-      if (!titulo) { alert('Dê um título pra chamada, ex: Aula 8'); return; }
-      const r = await callApi('criarChamada', { turma: chamadaTurmaAtual, titulo, instructorId: loggedInstructor.id });
-      if (r.error) { alert('Erro: ' + r.error); return; }
-      await abrirChamadaDetalhe(r.id);
-    }
-
-    async function abrirChamadaDetalhe(chamadaId) {
-      const r = await callApi('getChamadaDetalhe', { chamadaId, instructorId: loggedInstructor.id });
-      if (r.error) { alert('Erro: ' + r.error); return; }
-      chamadaAtualId = chamadaId;
-      chamadaAlunosCache = (r.alunos || []).map(a => ({ ...a, status: a.status || 'Falta' }));
-      renderChamadaDetalheModal(r);
-    }
-
-    function renderChamadaDetalheModal(r) {
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-          <div class="modal" style="max-width:480px;">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3>${r.titulo}</h3>
-            <div style="font-size:11.5px; opacity:.55; margin-bottom:14px;">${r.turma} — ${r.data}. Ativa o aluno que esteve presente — ele ganha moedas e XP na hora. Pode corrigir a qualquer momento.</div>
-            <div id="chamadaAlunosList" style="max-height:340px; overflow-y:auto;">
-              ${chamadaAlunosCache.length ? chamadaAlunosCache.map(a => `
-                <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                  <span style="font-size:13px; font-weight:600;">${a.nome}</span>
-                  <div class="chamada-toggle-row">
-                    <span class="lbl-falta">Falta</span>
-                    <label class="switch">
-                      <input type="checkbox" data-aluno-id="${a.id}" ${a.status==='Presente'?'checked':''} onchange="marcarPresenca('${a.id}', this.checked)">
-                      <span class="switch-slider"></span>
-                    </label>
-                    <span class="lbl-presente">Presente</span>
-                  </div>
-                </div>`).join('') : `<div style="font-size:12px; opacity:.5; text-align:center; padding:10px 0;">Nenhum aluno ativo nessa turma.</div>`}
-            </div>
-            <button class="btn-primary" style="width:100%; margin-top:16px;" onclick="salvarChamadaAtual()">Salvar chamada</button>
-          </div>
-        </div>`;
-    }
-
-    function marcarPresenca(alunoId, presente) {
-      const item = chamadaAlunosCache.find(a => a.id === alunoId);
-      if (item) item.status = presente ? 'Presente' : 'Falta';
-    }
-
-    async function salvarChamadaAtual() {
-      const presencas = Array.from(document.querySelectorAll('#chamadaAlunosList input[type="checkbox"]')).map(inp => ({
-        alunoId: inp.dataset.alunoId,
-        status: inp.checked ? 'Presente' : 'Falta'
-      }));
-      const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-      const r = await callApi('salvarChamada', { chamadaId: chamadaAtualId, presencas, instructorId: loggedInstructor.id });
-      if (r.error) { alert('Erro: ' + r.error); btn.disabled = false; btn.textContent = 'Salvar chamada'; return; }
-      console.log(`Chamada salva: ${r.processados}/${r.recebidos} alunos processados.`);
-      closeModal();
-    }
-
-    async function excluirChamadaConfirm(chamadaId, titulo) {
-      if (!confirm(`Excluir "${titulo}"? Isso desfaz moedas/XP que já foram creditados por ela.`)) return;
-      const r = await callApi('excluirChamada', { chamadaId, instructorId: loggedInstructor.id });
-      if (r.error) { alert('Erro: ' + r.error); return; }
-      await abrirChamadasDaTurma(chamadaTurmaAtual);
-    }
-
-    /* ================= FILTROS DE CADASTRO ================= */
-    function populateInstLocalSelect() {
-      const sel = document.getElementById('inst-local-select');
-      if (!sel) return;
-      const locais = [...new Set(instructorTurmasCache.map(t => t.Local_Nome).filter(Boolean))];
-      if (locais.length === 0) { sel.innerHTML = `<option value="">Nenhuma turma atribuída</option>`; return; }
-      sel.innerHTML = '<option value="">Selecione</option>' + locais.map(l => `<option value="${l}">${l}</option>`).join('');
-      document.getElementById('inst-curso-select').innerHTML = '<option value="">Selecione o local primeiro</option>';
-      document.getElementById('inst-turma-select').innerHTML = '<option value="">Selecione o curso primeiro</option>';
-    }
-
-    function getSelectedTurmas() {
-      const v = document.getElementById('inst-turma-select').value;
-      return v ? [v] : [];
-    }
-
-    function onInstLocalChange() {
-      const local = document.getElementById('inst-local-select').value;
-      const cursoSel = document.getElementById('inst-curso-select');
-      document.getElementById('inst-turma-select').innerHTML = '<option value="">Selecione o curso primeiro</option>';
-      if (!local) { cursoSel.innerHTML = '<option value="">Selecione o local primeiro</option>'; return; }
-      const cursos = [...new Set(instructorTurmasCache.filter(t => t.Local_Nome === local).map(t => t.Curso).filter(Boolean))];
-      cursoSel.innerHTML = cursos.length
-        ? '<option value="">Selecione</option>' + cursos.map(c => `<option value="${c}">${c}</option>`).join('')
-        : '<option value="">Nenhum curso encontrado</option>';
-    }
-
-    function onInstCursoChange() {
-      const local = document.getElementById('inst-local-select').value;
-      const curso = document.getElementById('inst-curso-select').value;
-      const turmaSel = document.getElementById('inst-turma-select');
-      if (!curso) { turmaSel.innerHTML = '<option value="">Selecione o curso primeiro</option>'; return; }
-      const turmas = instructorTurmasCache.filter(t => t.Local_Nome === local && t.Curso === curso);
-      turmaSel.innerHTML = turmas.length
-        ? '<option value="">Selecione</option>' + turmas.map(t => `<option value="${t.Turma}">${t.Turma}${t.Horario ? ' — ' + t.Horario : ''}</option>`).join('')
-        : '<option value="">Nenhuma turma encontrada</option>';
-    }
-
-    /* ================= AVALIAÇÃO DE DESAFIOS ================= */
-    function switchRespostasTab(tipo) {
-      respostasAbaAtiva = tipo;
-      document.querySelectorAll('#respostasSection .ranking-tabs .rtab').forEach(t => {
-        t.classList.toggle('on', (tipo === 'pendente' && t.textContent.includes('Para avaliar')) || (tipo === 'avaliado' && t.textContent.includes('Avaliados')));
-      });
-      renderRespostasList();
-    }
-
-    function renderRespostasSection() {
-      const cache = respostasAbaAtiva === 'pendente' ? pendentesRespostasCache : avaliadasRespostasCache;
-      // Atualiza selects de filtro baseados no cache
-      const cursoSel = document.getElementById('filtroRespCurso');
-      const turmaSel = document.getElementById('filtroRespTurma');
-      const localSel = document.getElementById('filtroRespLocal');
-      
-      if(!cursoSel || !turmaSel || !localSel) return;
-
-      const cursos = [...new Set(cache.map(r => r.curso))].filter(Boolean);
-      const turmas = [...new Set(cache.map(r => r.turma))].filter(Boolean);
-      const locais = [...new Set(cache.map(r => r.localNome))].filter(Boolean);
-
-      const oldCurso = cursoSel.value;
-      const oldTurma = turmaSel.value;
-      const oldLocal = localSel.value;
-
-      cursoSel.innerHTML = '<option value="">Todos</option>' + cursos.map(c => `<option ${c===oldCurso?'selected':''}>${c}</option>`).join('');
-      turmaSel.innerHTML = '<option value="">Todas</option>' + turmas.map(t => `<option ${t===oldTurma?'selected':''}>${t}</option>`).join('');
-      localSel.innerHTML = '<option value="">Todos</option>' + locais.map(l => `<option ${l===oldLocal?'selected':''}>${l}</option>`).join('');
-
-      renderRespostasList();
-    }
-
-    function renderRespostasList() {
-      const box = document.getElementById('respostasBody');
-      if (!box) return;
-      const cache = respostasAbaAtiva === 'pendente' ? pendentesRespostasCache : avaliadasRespostasCache;
-      
-      const nomeF = (document.getElementById('filtroRespNome').value || '').trim().toLowerCase();
-      const cursoF = document.getElementById('filtroRespCurso').value;
-      const turmaF = document.getElementById('filtroRespTurma').value;
-      const localF = document.getElementById('filtroRespLocal').value;
-
-      const filtradas = cache.filter(r => {
-        if (nomeF && !r.alunoNome.toLowerCase().includes(nomeF)) return false;
-        if (cursoF && r.curso !== cursoF) return false;
-        if (turmaF && r.turma !== turmaF) return false;
-        if (localF && r.localNome !== localF) return false;
-        return true;
-      });
-
-      if (filtradas.length === 0) {
-        box.innerHTML = `<div style="grid-column:1/-1; font-size:12.5px; color:rgba(233,229,218,0.4); padding:10px 0;">Nenhuma resposta encontrada.</div>`;
-        return;
-      }
-
-      box.innerHTML = filtradas.map((r, idx) => {
-        const i = cache.indexOf(r);
-        return `
-        <div class="resposta-card">
-          <div class="resposta-nome">${r.alunoNome}</div>
-          <div class="resposta-meta">${r.curso || '—'} · ${r.turma}</div>
-          ${r.localNome ? `<div class="resposta-meta">📍 ${r.localNome}</div>` : ''}
-          <div class="resposta-desafio">${r.desafioTitulo}</div>
-          ${r.texto ? `<p style="font-size:12.5px; color:rgba(233,229,218,0.7); white-space:pre-wrap;">${r.texto}</p>` : ''}
-          ${r.imagemUrl ? `<img src="${r.imagemUrl}" class="resposta-thumb" onclick="openImageLightbox('${r.imagemUrl}')">` : ''}
-          <div style="font-size:10.5px; color:rgba(233,229,218,0.35); margin-top:6px;">${r.dataEnvio}</div>
-          ${respostasAbaAtiva === 'pendente' ? `
-            <div class="form-grid" style="margin-top:10px;">
-              <div class="field"><label>🪙 MOEDAS</label><input id="aval-moedas-${i}" type="number" value="${r.moedasSugeridas}"></div>
-              <div class="field"><label>⚡ XP</label><input id="aval-xp-${i}" type="number" value="${r.xpSugerido}"></div>
-            </div>
-            <button class="register-btn" onclick="avaliarResposta('${r.alunoId}', '${r.desafioId}', ${i})">Aprovar e conceder recompensa</button>
-          ` : `
-            <div class="quiz-reward" style="margin-top:10px;">✅ +${r.moedasConcedidas} 🪙 · +${r.xpConcedido} XP <span style="opacity:0.6; font-weight:400; font-size:11px;">— em ${r.dataAvaliacao || ''}</span></div>
-          `}
-        </div>`}).join('');
-    }
-
-    async function avaliarResposta(alunoId, desafioId, idx) {
-      const moedas = parseInt(document.getElementById(`aval-moedas-${idx}`).value) || 0;
-      const xp = parseInt(document.getElementById(`aval-xp-${idx}`).value) || 0;
-      const btn = event.target;
-      btn.disabled = true; btn.textContent = 'Aprovando...';
-      const result = await callApi('avaliarResposta', { instructorId: loggedInstructor.id, alunoId, desafioId, moedas, xp });
-      if (result.error) { alert('Erro: ' + result.error); btn.disabled = false; btn.textContent = 'Aprovar e conceder recompensa'; return; }
-      renderInstructorDashboard();
-    }
-
-    function openImageLightbox(url) {
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg" onclick="closeModal()">
-          <div style="position:relative; max-width:92vw; max-height:88vh;">
-            <button class="modal-close" style="position:absolute; top:-14px; right:-14px;" onclick="closeModal()">✕</button>
-            <img src="${url}" style="max-width:92vw; max-height:88vh; border-radius:10px; display:block;">
-          </div>
-        </div>`;
-    }
-
-    /* ================= TABELA DE ALUNOS ================= */
-    function renderAlunosInstrutorTable() {
-      const tbody = document.getElementById('alunosInstrutorBody');
-      if (!tbody) return;
-
-      // Popula os filtros se estiverem vazios
-      const cursoSel = document.getElementById('filtroAlunoCurso');
-      const turmaSel = document.getElementById('filtroAlunoTurma');
-      const localSel = document.getElementById('filtroAlunoLocal');
-      if (cursoSel && cursoSel.options.length <= 1) {
-        const cursos = [...new Set(adminStudentsCache.map(s => s.curso))].filter(Boolean);
-        const turmas = [...new Set(adminStudentsCache.map(s => s.turma))].filter(Boolean);
-        const locais = [...new Set(adminStudentsCache.map(s => s.localNome))].filter(Boolean);
-        cursoSel.innerHTML = '<option value="">Todos</option>' + cursos.map(c => `<option>${c}</option>`).join('');
-        turmaSel.innerHTML = '<option value="">Todas</option>' + turmas.map(t => `<option>${t}</option>`).join('');
-        localSel.innerHTML = '<option value="">Todos</option>' + locais.map(l => `<option>${l}</option>`).join('');
-      }
-      
-      const nomeF = (document.getElementById('filtroAlunoNome').value || '').trim().toLowerCase();
-      const cursoF = document.getElementById('filtroAlunoCurso').value;
-      const turmaF = document.getElementById('filtroAlunoTurma').value;
-      const localF = document.getElementById('filtroAlunoLocal').value;
-
-      const filtrados = adminStudentsCache.filter(s => {
-        if (nomeF && !s.nomeCompleto.toLowerCase().includes(nomeF)) return false;
-        if (cursoF && s.curso !== cursoF) return false;
-        if (turmaF && s.turma !== turmaF) return false;
-        if (localF && s.localNome !== localF) return false;
-        return true;
-      });
-
-      tbody.innerHTML = filtrados.length ? filtrados.map(s => `
-        <tr>
-          <td>${s.id}</td><td>${s.nomeCompleto}</td>
-          <td><span class="status-pill ${s.online?'active':'inactive'}"><span class="dot"></span>${s.online?'ONLINE':'OFFLINE'}</span></td>
-          <td>${s.turma}</td>
-          <td>
-            ${s.aulas} presenças <span style="opacity:.5; font-size:10.5px;">(aula ${s.aulaAtualTurma}/${s.totalAulas})</span>
-            ${s.aulas < s.totalAulas ? `<button style="font-size:10px; padding:2px 5px;" onclick="incrementLessonInstructor('${s.id}')">+1</button>` : ''}
-          </td>
-          <td>${s.projetos} <button style="font-size:10px; padding:2px 5px;" onclick="incrementProjetoInstructor('${s.id}')">+1</button></td>
-          <td>${s.progresso}%</td>
-          <td>
-            <span style="font-family:'JetBrains Mono',monospace; font-size:10.5px;">${s.moedas}🪙 ${s.xp}⚡</span>
-            <button style="font-size:10px; padding:2px 5px; margin-left:4px;" onclick="openRewardForm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}')">🎁</button>
-          </td>
-          <td><span class="status-pill clickable ${s.status === 'ativo' ? 'active' : 'inactive'}" onclick="toggleStatusInstructor('${s.id}')">${s.status.toUpperCase()}</span></td>
-          <td><button style="font-size:10px; padding:4px 8px; border-radius:6px; border:1px solid rgba(233,229,218,0.3); background:none; color:rgba(233,229,218,0.6); cursor:pointer;" onclick="resetPasswordConfirm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}', true)">Reset</button></td>
-        </tr>`).join('') : `<tr><td colspan="10" style="text-align:center; padding:16px; color:rgba(233,229,218,0.35);">Nenhum aluno encontrado com esses filtros.</td></tr>`;
-    }
-
-    async function incrementLessonInstructor(id) { await callApi('incrementLesson', { id, instructorId: loggedInstructor.id }); renderInstructorDashboard(); }
-    async function incrementProjetoInstructor(id) { await callApi('incrementProjeto', { id, instructorId: loggedInstructor.id, delta: 1 }); renderInstructorDashboard(); }
-    async function toggleStatusInstructor(id) { await callApi('toggleStatus', { id, instructorId: loggedInstructor.id }); renderInstructorDashboard(); }
-
-    async function atualizarStatusOnlineInstrutor(){
-      if(!loggedInstructor) return;
-      const result = await callApi('listStudentsForInstructor', { instructorId: loggedInstructor.id });
-      if(result.error || !Array.isArray(result)) return;
-      adminStudentsCache = result;
-      renderAlunosInstrutorTable();
-    }
-    setInterval(atualizarStatusOnlineInstrutor, 30000);
-
-    async function resetPasswordConfirm(id, nome, isInstructor) {
-      const novaSenha = prompt(`Digite a nova senha para ${nome} (vazio para "1234"):`);
-      if (novaSenha === null) return;
-      const result = await callApi('resetarSenhaAluno', { id, novaSenha: novaSenha || '1234', instructorId: loggedInstructor.id });
-      if (result.error) alert('Erro: ' + result.error);
-      else { alert('Senha resetada com sucesso!'); renderInstructorDashboard(); }
-    }
-
-    function openRewardForm(id, nome) {
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-          <div class="modal">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3>Ajustar recompensas</h3>
-            <div class="m-meta">${nome}</div>
-            <div class="field" style="margin-bottom:10px;"><label>MOEDAS</label><input id="rw-moedas" type="number" value="0"></div>
-            <div class="field" style="margin-bottom:10px;"><label>XP</label><input id="rw-xp" type="number" value="0"></div>
-            <button class="btn-primary" style="width:100%;" onclick="submitReward('${id}')">Aplicar</button>
-          </div>
-        </div>`;
-    }
-
-    async function submitReward(id) {
-      const moedas = parseInt(document.getElementById('rw-moedas').value) || 0;
-      const xp = parseInt(document.getElementById('rw-xp').value) || 0;
-      const result = await callApi('adjustRewards', { id, moedas, xp, instructorId: loggedInstructor.id });
-      if (result.error) alert('Erro: ' + result.error);
-      else { closeModal(); renderInstructorDashboard(); }
-    }
-
-    /* ================= CADASTRO DE QUIZ / DESAFIO ================= */
-    async function handleTarefaImageUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const statusEl = document.getElementById('tarefaImagemStatus');
-      statusEl.textContent = 'Enviando imagem...';
-      try {
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-              const maxW = 700;
-              const scale = Math.min(1, maxW / img.width);
-              const canvas = document.createElement('canvas');
-              canvas.width = img.width * scale; canvas.height = img.height * scale;
-              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-              resolve(canvas.toDataURL('image/jpeg', 0.85));
-            };
-            img.onerror = reject;
-            img.src = reader.result;
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-        const result = await callApi('uploadDesafioImage', { instructorId: loggedInstructor.id, imageBase64: dataUrl, mimeType: 'image/jpeg' });
-        if (result.error) { statusEl.textContent = 'Erro: ' + result.error; return; }
-        tarefaImagemUrl = result.url;
-        statusEl.textContent = '✓ Imagem enviada';
-      } catch (e) {
-        statusEl.textContent = 'Erro no processamento.';
-      }
-    }
-
-    function openQuizForm() {
-      const turmasSel = getSelectedTurmas();
-      if (turmasSel.length === 0) { alert('Selecione Local, Curso e ao menos uma Turma antes de cadastrar.'); return; }
-      quizQuestionCount = 0;
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg">
-          <div class="modal" style="max-width:520px;">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3>Cadastrar Quiz</h3>
-            <div class="m-meta">Turmas: ${turmasSel.join(', ')}</div>
-            <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="quiz-titulo"></div>
-            <div class="form-grid" style="margin-bottom:10px;">
-              <div class="field"><label>FASE (ORDEM)</label><input id="quiz-ordem" type="number" value="1"></div>
-              <div class="field"><label>MOEDAS</label><input id="quiz-moedas" type="number" value="10"></div>
-              <div class="field"><label>XP</label><input id="quiz-xp" type="number" value="10"></div>
-            </div>
-            <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="quiz-premio" placeholder="Ex: adesivo especial"></div>
-            <div class="field" style="margin-bottom:14px;"><label>VINCULAR A UM COMPONENTE DA SALA DE AULAS (opcional)</label><select id="quiz-componente"><option value="">Nenhum</option></select></div>
-            <div id="quizQuestionsBox"></div>
-            <button type="button" class="btn-primary" style="width:100%; background:var(--teal); margin-bottom:10px;" onclick="addQuizQuestion()">+ Adicionar pergunta</button>
-            <button type="button" class="btn-primary" style="width:100%; background:var(--copper); margin-bottom:10px;" onclick="gerarQuizComIA()">✨ Gerar perguntas com IA</button>
-            <button class="btn-primary" style="width:100%;" onclick="submitCreateQuiz()">Salvar Quiz</button>
-          </div>
-        </div>`;
-      addQuizQuestion();
-      callApi('listComponentesTodosPublic', {}).then(list => {
-        const sel = document.getElementById('quiz-componente');
-        if (!sel || !Array.isArray(list)) return;
-        sel.innerHTML = '<option value="">Nenhum</option>' + list.map(c => `<option value="${c.id}">${c.disciplina} — ${c.nome}</option>`).join('');
-      });
-    }
-
-    function addQuizQuestion(data) {
-      data = data || {};
-      const id = quizQuestionCount++;
-      const box = document.getElementById('quizQuestionsBox');
-      const div = document.createElement('div');
-      div.className = 'resposta-card'; div.id = `qq-${id}`; div.style.marginBottom = '10px';
-      div.innerHTML = `
-        <div style="display:flex; justify-content:space-between;"><b style="font-size:12px;">Pergunta ${id + 1}</b><span style="cursor:pointer; color:var(--red); font-size:11px;" onclick="document.getElementById('qq-${id}').remove()">remover</span></div>
-        <div class="field" style="margin:6px 0;"><input id="qq-${id}-pergunta" placeholder="Texto da pergunta" value="${String(data.pergunta||'').replace(/"/g,'&quot;')}"></div>
-        <div class="form-grid">
-          <div class="field"><input id="qq-${id}-a" placeholder="Opção A" value="${String(data.opcaoA||'').replace(/"/g,'&quot;')}"></div>
-          <div class="field"><input id="qq-${id}-b" placeholder="Opção B" value="${String(data.opcaoB||'').replace(/"/g,'&quot;')}"></div>
+    <div class="tab-panel on" id="tab-geral">
+      <div class="card">
+        <h3>Conquistas</h3>
+        <div class="badges-grid">
+          ${badges.length ? badges.map(b=>`<div class="badge ${b.unlocked?'unlocked':''}" style="${b.unlocked?`border-color:${b.raridadeCor}66; background:${b.raridadeCor}18; box-shadow:0 0 10px ${b.raridadeCor}33;`:''}">${b.unlocked && b.raridadeIcone ? `<div class="b-rar" title="${b.raridade}">${renderIcon(b.raridadeIcone)}</div>` : ''}<div class="b-ic">${renderIcon(b.ic)}</div><div class="b-label">${b.label}</div></div>`).join('') : `<div style="grid-column:1/-1; font-size:12px; color:rgba(233,229,218,0.4); text-align:center;">Nenhuma conquista cadastrada ainda.</div>`}
         </div>
-        <div class="form-grid" style="margin-top:5px;">
-          <div class="field"><input id="qq-${id}-c" placeholder="Opção C (opcional)" value="${String(data.opcaoC||'').replace(/"/g,'&quot;')}"></div>
-          <div class="field"><input id="qq-${id}-d" placeholder="Opção D (opcional)" value="${String(data.opcaoD||'').replace(/"/g,'&quot;')}"></div>
+      </div>
+      <div class="card">
+        <h3>Certificado</h3>
+        ${s.certificadoLiberado ? `
+          <div class="cert-box">
+            <div class="c-eyebrow">Certificado de conclusão</div>
+            <h4>${s.nome}</h4>
+            <div class="c-course">concluiu o curso de ${s.curso}</div>
+            <button onclick="window.print()">Baixar certificado</button>
+          </div>` : `<div class="cert-locked">🔒 Disponível ao concluir as ${s.totalAulas} aulas do curso (faltam ${s.totalAulas - s.aulas}).</div>`}
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-loja">
+      <div class="card">
+        <h3>🎁 Loja de Recompensas</h3>
+        <div id="storeGrid"><div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:10px 0;">Carregando...</div></div>
+      </div>
+      <div class="card">
+        <h3>Meus resgates</h3>
+        <div id="meusResgatesList"><div style="font-size:12px; color:rgba(233,229,218,0.4);">Carregando...</div></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-ranking">
+      <div class="card">
+        <h3>🏆 Ranking</h3>
+        <div class="ranking-tabs">
+          <div class="rtab on" data-t="geral" onclick="switchRankingTab('geral')">Geral</div>
+          <div class="rtab" data-t="turma" onclick="switchRankingTab('turma')">Minha Turma</div>
         </div>
-        <div class="field" style="margin-top:5px;"><label>CORRETA</label><select id="qq-${id}-correta">${['A','B','C','D'].map(l=>`<option ${data.correta===l?'selected':''}>${l}</option>`).join('')}</select></div>`;
-      box.appendChild(div);
+        <div id="rankingList"><div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:10px 0;">Carregando...</div></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-aulas">
+      <div id="aulasDisciplinasContainer">
+        <div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:20px 0;">Carregando...</div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-desafios">
+      <div class="card">
+        <h3>Desafios e Quiz</h3>
+        <div id="desafiosList"><div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:10px 0;">Carregando...</div></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-historico">
+      <div class="card">
+        <h3>Histórico de compras com desconto</h3>
+        ${(!myTx.length) ? `<div style="font-size:12.5px; color:rgba(233,229,218,0.4);">Nenhuma compra registrada ainda.</div>` : `
+          <table>
+            <thead><tr><th>Parceiro</th><th>Data</th><th>Valor final</th><th>Desconto</th></tr></thead>
+            <tbody>${myTx.map(t=>`<tr><td>${t.Nome_Parceiro}</td><td>${t.Data} ${t.Hora}</td><td>R$ ${Number(t.Valor_Final).toFixed(2)}</td><td>${t.Desconto_Pct}%</td></tr>`).join('')}</tbody>
+          </table>`}
+      </div>
+    </div>
+  `;
+  currentStudent = s;
+  loadDesafios(s.id);
+  loadRanking('geral');
+  loadStore();
+  loadMeusResgates(s.id);
+  loadDisciplinas();
+}
+
+/* ================= DADOS DAS ABAS (inalterado na lógica) ================= */
+async function loadDesafios(studentId){
+  const list = await callApi('listDesafios', { studentId });
+  const box = document.getElementById('desafiosList');
+  const dot = document.getElementById('desafiosNotifDot');
+  if(!box) return;
+  if(list.error || !Array.isArray(list) || list.length===0){
+    box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:10px 0;">Sem tarefas disponíveis no momento.</div>`;
+    if(dot) dot.style.display = 'none';
+    return;
+  }
+  const pendentes = list.filter(d => d.desbloqueado && !d.completo).length;
+  if(dot) dot.style.display = pendentes > 0 ? 'inline-block' : 'none';
+
+  currentDesafiosCacheAluno = list;
+  renderMapaDesafios(list);
+}
+
+function renderMapaDesafios(list){
+  const box = document.getElementById('desafiosList');
+  if(!box) return;
+
+  let html = '<div class="map-container">';
+  list.forEach((d, idx) => {
+    const isBoss = (d.ordem % 5 === 0);
+    let state = 'locked';
+    let icon = d.ordem;
+
+    if(d.completo){
+      state = 'done';
+      icon = isBoss ? '👑' : '✅';
+    } else if(d.desbloqueado){
+      state = 'current';
+      icon = isBoss ? '💀' : d.ordem;
+    } else {
+      state = 'locked';
+      icon = '🔒';
     }
 
-    function collectQuizQuestions(){
-      const perguntas = [];
-      document.querySelectorAll('#quizQuestionsBox > div').forEach(qDiv => {
-        const idx = qDiv.id.split('-')[1];
-        const pergunta = document.getElementById(`qq-${idx}-pergunta`).value.trim();
-        if (pergunta) {
-          perguntas.push({
-            pergunta,
-            opcaoA: document.getElementById(`qq-${idx}-a`).value,
-            opcaoB: document.getElementById(`qq-${idx}-b`).value,
-            opcaoC: document.getElementById(`qq-${idx}-c`).value,
-            opcaoD: document.getElementById(`qq-${idx}-d`).value,
-            correta: document.getElementById(`qq-${idx}-correta`).value,
-          });
-        }
-      });
-      return perguntas;
-    }
+    const align = idx % 2 === 0 ? 'flex-start' : 'flex-end';
+    const clicavel = state !== 'locked';
 
-    async function gerarQuizComIA(){
-      let tema = document.getElementById('quiz-titulo').value.trim();
-      if(!tema){ tema = prompt('Sobre qual tema é o quiz?'); if(!tema) return; }
-      if(collectQuizQuestions().length && !confirm('Isso vai substituir as perguntas atuais pelas geradas pela IA. Continuar?')) return;
-      const qtdStr = prompt('Quantas perguntas deseja gerar? (1 a 10)', '4');
-      if(qtdStr === null) return;
-      const qtd = Math.max(1, Math.min(10, parseInt(qtdStr) || 4));
-      const btn = event.target;
-      const textoOriginal = btn.textContent;
-      btn.disabled = true; btn.textContent = '✨ Gerando...';
-      try{
-        const result = await callApi('gerarQuizIA', { instructorId: loggedInstructor.id, tema, quantidadePerguntas: qtd });
-        if(result.error){ alert('Erro: ' + result.error); return; }
-        if(!document.getElementById('quiz-titulo').value.trim()) document.getElementById('quiz-titulo').value = result.titulo;
-        document.getElementById('quizQuestionsBox').innerHTML = '';
-        quizQuestionCount = 0;
-        result.perguntas.forEach(p=>addQuizQuestion(p));
-      }catch(e){
-        alert('Erro inesperado ao gerar com IA: ' + e.message);
-      }finally{
-        if(btn && btn.isConnected){ btn.disabled=false; btn.textContent=textoOriginal; }
-      }
-    }
+    html += `
+      <div class="map-row" style="align-self: ${align}; ${clicavel?'cursor:pointer;':''}" ${clicavel?`onclick="openDesafioRouter('${d.id}')"`:''}>
+        <div class="map-node ${state} ${isBoss ? 'boss' : ''}" title="${d.titulo}">
+          ${icon}
+        </div>
+        <div class="map-info">
+          <div class="map-title">Fase ${d.ordem}: ${d.titulo}</div>
+          <div class="map-reward">🪙 ${d.moedas} · ⚡ ${d.xp} XP</div>
+        </div>
+      </div>
+    `;
+  });
+  html += '</div>';
+  box.innerHTML = html;
+}
 
-    async function gerarDesafioComIA(){
-      let tema = document.getElementById('tarefa-titulo').value.trim();
-      if(!tema){ tema = prompt('Sobre qual tema é o desafio?'); if(!tema) return; }
-      const btn = event.target;
-      const textoOriginal = btn.textContent;
-      btn.disabled = true; btn.textContent = '✨ Gerando...';
-      try{
-        const result = await callApi('gerarDesafioIA', { instructorId: loggedInstructor.id, tema });
-        if(result.error){ alert('Erro: ' + result.error); return; }
-        if(!document.getElementById('tarefa-titulo').value.trim()) document.getElementById('tarefa-titulo').value = result.titulo;
-        document.getElementById('tarefa-descricao').value = result.descricao;
-      }catch(e){
-        alert('Erro inesperado ao gerar com IA: ' + e.message);
-      }finally{
-        if(btn && btn.isConnected){ btn.disabled=false; btn.textContent=textoOriginal; }
-      }
-    }
+async function switchRankingTab(tipo){
+  document.querySelectorAll('.rtab').forEach(t=>t.classList.toggle('on', t.dataset.t===tipo));
+  loadRanking(tipo);
+}
 
-    async function submitCreateQuiz() {
-      const titulo = document.getElementById('quiz-titulo').value.trim();
-      if (!titulo) return;
-      const perguntas = collectQuizQuestions();
-      if (perguntas.length === 0) { alert('Adicione pelo menos uma pergunta.'); return; }
-      const btn = event.target;
-      btn.disabled = true; btn.textContent = 'Salvando...';
-      const result = await callApi('createQuiz', {
-        instructorId: loggedInstructor.id,
-        turma: getSelectedTurmas().join(','),
-        titulo,
-        ordem: document.getElementById('quiz-ordem').value,
-        moedas: document.getElementById('quiz-moedas').value,
-        xp: document.getElementById('quiz-xp').value,
-        premio: document.getElementById('quiz-premio').value,
-        componenteId: document.getElementById('quiz-componente').value,
-        perguntas
-      });
-      if (result.error) { alert('Erro: ' + result.error); btn.disabled = false; btn.textContent = 'Salvar Quiz'; }
-      else { closeModal(); alert('Quiz cadastrado com sucesso!'); renderInstructorDashboard(); }
-    }
+async function loadRanking(tipo){
+  const box = document.getElementById('rankingList');
+  if(!box || !currentStudent) return;
+  box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:10px 0;">Carregando...</div>`;
+  const list = await callApi('getRanking', tipo==='turma' ? { turma: currentStudent.turma } : {});
+  if(!Array.isArray(list) || list.length===0){
+    box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:10px 0;">Ninguém no ranking ainda.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(a=>`
+    <div class="ranking-row ${a.id===currentStudent.id ? 'me' : ''}">
+      <div class="r-pos">${a.posicao}º</div>
+      <div class="r-name">${a.nome}${a.id===currentStudent.id ? ' (você)' : ''}</div>
+      <div class="r-stats">🪙 ${a.moedas} · ⚡ ${a.xp}</div>
+    </div>`).join('');
+}
 
-    function openTarefaForm() {
-      const turmasSel = getSelectedTurmas();
-      if (turmasSel.length === 0) { alert('Selecione Local, Curso e ao menos uma Turma.'); return; }
-      tarefaImagemUrl = '';
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg">
-          <div class="modal" style="max-width:480px;">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3>Cadastrar Desafio</h3>
-            <div class="m-meta">Turmas: ${turmasSel.join(', ')}</div>
-            <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="tarefa-titulo"></div>
-            <div class="form-grid" style="margin-bottom:10px;">
-              <div class="field"><label>FASE (ORDEM)</label><input id="tarefa-ordem" type="number" value="1"></div>
-              <div class="field"><label>MOEDAS</label><input id="tarefa-moedas" type="number" value="10"></div>
-              <div class="field"><label>XP</label><input id="tarefa-xp" type="number" value="10"></div>
-            </div>
-            <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="tarefa-premio" placeholder="Ex: adesivo, kit"></div>
-            <div class="field" style="margin-bottom:10px;"><label>DESCRIÇÃO / INSTRUÇÕES</label><textarea id="tarefa-descricao" rows="4" placeholder="Explique o que o aluno deve fazer..."></textarea></div>
-            <button type="button" class="btn-primary" style="width:100%; background:var(--copper); margin-bottom:10px;" onclick="gerarDesafioComIA()">✨ Gerar com IA</button>
-            <div class="field" style="margin-bottom:14px;">
-              <label>IMAGEM DE MODELO (opcional)</label>
-              <input type="file" accept="image/*" onchange="handleTarefaImageUpload(event)">
-              <div id="tarefaImagemStatus" style="font-size:11px; color:var(--copper); margin-top:4px;"></div>
-            </div>
-            <button class="btn-primary" style="width:100%;" onclick="submitCreateTarefa()">Salvar Desafio</button>
+async function loadStore(){
+  const box = document.getElementById('storeGrid');
+  if(!box || !currentStudent) return;
+  box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:10px 0;">Carregando...</div>`;
+  const list = await callApi('listRecompensasPublic', {});
+  if(!Array.isArray(list) || list.length===0){
+    box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:10px 0;">Nenhuma recompensa disponível ainda.</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="store-grid">${list.map(r=>{
+    const podeResgatar = currentStudent.moedas >= r.custo;
+    return `
+    <div class="store-item ${podeResgatar ? '' : 'locked'}">
+      ${r.imagemUrl ? `<img src="${r.imagemUrl}" class="store-item-img">` : `<div class="store-item-img store-item-placeholder">🎁</div>`}
+      <div class="store-item-titulo">${r.titulo}</div>
+      ${r.descricao ? `<div class="store-item-desc">${r.descricao}</div>` : ''}
+      <div class="store-item-custo">🪙 ${r.custo}</div>
+      <button class="store-item-btn" ${podeResgatar ? '' : 'disabled'} onclick="openResgateConfirm('${r.id}')">${podeResgatar ? 'Resgatar' : 'Moedas insuficientes'}</button>
+    </div>`;
+  }).join('')}</div>`;
+  window._storeCache = list;
+}
+
+function openResgateConfirm(id){
+  const r = (window._storeCache||[]).find(x=>x.id===id);
+  if(!r) return;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg">
+      <div class="modal" style="max-width:380px; text-align:center;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        ${r.imagemUrl ? `<img src="${r.imagemUrl}" style="width:100%; max-height:160px; object-fit:cover; border-radius:10px; margin-bottom:10px;">` : `<div style="font-size:40px; margin:10px 0;">🎁</div>`}
+        <h3>${r.titulo}</h3>
+        ${r.descricao ? `<p style="font-size:12.5px; color:rgba(22,35,61,0.6);">${r.descricao}</p>` : ''}
+        <div style="font-family:'JetBrains Mono',monospace; font-weight:700; font-size:16px; color:var(--copper-dim); margin:10px 0;">Custa 🪙 ${r.custo}</div>
+        <button class="btn-primary" style="width:100%;" onclick="submitResgate('${id}')">Confirmar resgate</button>
+      </div>
+    </div>`;
+}
+async function submitResgate(id){
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Resgatando...';
+  const result = await callApi('resgatarRecompensa', { studentId: currentStudent.id, recompensaId: id });
+  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Confirmar resgate'; return; }
+  closeModal();
+  renderStudentArea();
+}
+
+async function loadMeusResgates(studentId){
+  const box = document.getElementById('meusResgatesList');
+  if(!box) return;
+  const list = await callApi('listMeusResgates', { studentId });
+  if(!Array.isArray(list) || list.length===0){
+    box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4);">Nenhum resgate ainda.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(r=>`
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:12px;">
+      <div>${r.recompensa} <span style="opacity:0.4;">· ${r.data}</span></div>
+      <div>${String(r.status).toLowerCase()==='entregue' ? '<span style="color:var(--green);">✓ Entregue</span>' : '<span style="color:var(--copper);">🕓 Pendente</span>'}</div>
+    </div>`).join('');
+}
+
+/* ================= SALA DE AULAS: cards + modal 100% tela ================= */
+let aulasDataCache = [];
+let aulaModalSlides = [];
+let aulaModalIndex = 0;
+
+async function loadDisciplinas(){
+  const box = document.getElementById('aulasDisciplinasContainer');
+  if(!box) return;
+  box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:20px 0;">Carregando...</div>`;
+  const list = await callApi('listDisciplinasPublic', {});
+  if(!Array.isArray(list) || list.length===0){
+    box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:20px 0;">Nenhuma aula disponível ainda.</div>`;
+    return;
+  }
+  aulasDataCache = list.map(d=>({ disciplina:d, componentes:[] }));
+  box.innerHTML = list.map((d,i)=>`
+    <div class="sala-aulas-section">
+      <div class="sala-aulas-head"><div class="ic">🎓</div><h3>${d.Nome}</h3></div>
+      <div class="aula-cards-row" id="aulaCardsRow-${i}">
+        <div class="aula-card overview">
+          ${d.Imagem_URL ? `<img src="${d.Imagem_URL}">` : `<div class="aula-card-ph">📘</div>`}
+          <div class="aula-card-body">
+            <div class="aula-card-title">${d.Nome}</div>
+            ${d.Descricao ? `<div class="aula-card-desc">${d.Descricao.slice(0,90)}</div>` : ''}
           </div>
-        </div>`;
-    }
+          <button class="aula-card-btn" onclick="openAulaModal(${i},null)">Saiba mais sobre o curso</button>
+        </div>
+        <div class="aula-loading-ph" style="font-size:11px; color:rgba(233,229,218,0.35); padding:20px; flex-shrink:0;">Carregando aulas...</div>
+      </div>
+      <div class="aula-dots" id="aulaDots-${i}"></div>
+    </div>`).join('');
+  list.forEach((d,i)=>loadComponentesDaDisciplina(d,i));
+}
 
-    async function submitCreateTarefa() {
-      const titulo = document.getElementById('tarefa-titulo').value.trim();
-      if (!titulo) return;
-      const btn = event.target;
-      btn.disabled = true; btn.textContent = 'Salvando...';
-      const result = await callApi('createTarefa', {
-        instructorId: loggedInstructor.id,
-        turma: getSelectedTurmas().join(','),
-        titulo,
-        ordem: document.getElementById('tarefa-ordem').value,
-        moedas: document.getElementById('tarefa-moedas').value,
-        xp: document.getElementById('tarefa-xp').value,
-        premio: document.getElementById('tarefa-premio').value,
-        descricao: document.getElementById('tarefa-descricao').value,
-        imagemUrl: tarefaImagemUrl
-      });
-      if (result.error) { alert('Erro: ' + result.error); btn.disabled = false; btn.textContent = 'Salvar Desafio'; }
-      else { closeModal(); alert('Desafio cadastrado com sucesso!'); renderInstructorDashboard(); }
-    }
+async function loadComponentesDaDisciplina(d, i){
+  const comps = await callApi('listComponentesPublic', { disciplina: d.Nome });
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  if(!row) return;
+  aulasDataCache[i].componentes = Array.isArray(comps) ? comps : [];
+  row.querySelectorAll('.aula-card:not(.overview)').forEach(e=>e.remove());
+  const loading = row.querySelector('.aula-loading-ph');
+  if(loading) loading.remove();
+  if(!Array.isArray(comps) || comps.length===0){
+    row.insertAdjacentHTML('beforeend', `<div style="font-size:11px; color:rgba(233,229,218,0.35); padding:20px; flex-shrink:0;">Nenhuma aula cadastrada ainda.</div>`);
+    initAulaDots(i);
+    return;
+  }
+  comps.forEach((c,ci)=>{
+    row.insertAdjacentHTML('beforeend', `
+      <div class="aula-card">
+        ${c.Imagem_URL ? `<img src="${c.Imagem_URL}">` : `<div class="aula-card-ph">🔧</div>`}
+        <div class="aula-card-body">
+          <div class="aula-card-title">${c.Nome}</div>
+          ${c.Descricao ? `<div class="aula-card-desc">${String(c.Descricao).slice(0,90)}</div>` : ''}
+        </div>
+        <button class="aula-card-btn" onclick="openAulaModal(${i}, '${c.ID}')">Acessa aula</button>
+      </div>`);
+  });
+  initAulaDots(i);
+}
 
-    /* ================= QUIZZES & DESAFIOS CADASTRADOS ================= */
-    async function loadDesafiosCadastrados(){
-      const list = await callApi('listDesafiosInstrutor', { instructorId: loggedInstructor.id });
-      if(!Array.isArray(list)){
-        desafiosCadastradosCache = [];
-        const tbody = document.getElementById('desafiosCadastradosBody');
-        if(tbody) tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--red); padding:16px 0;">${list && list.error ? list.error : 'Erro ao carregar quizzes/desafios.'}<br><span style="opacity:0.6; font-size:11px;">Se o erro mencionar "Ação inválida", peça ao administrador para reimplantar o Code.gs (Implantar › Gerenciar implantações › Editar › Nova versão).</span></td></tr>`;
-        return;
+function initAulaDots(i){
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  const dotsBox = document.getElementById(`aulaDots-${i}`);
+  if(!row || !dotsBox) return;
+  const cards = Array.from(row.querySelectorAll('.aula-card'));
+  if(cards.length <= 1){ dotsBox.innerHTML = ''; return; }
+  dotsBox.innerHTML = cards.map((_,ci)=>`<button class="aula-dot" data-idx="${ci}" onclick="scrollAulaCard(${i},${ci})" aria-label="Ir para o card ${ci+1}"></button>`).join('');
+  updateAulaDotsActive(i);
+  row.onscroll = () => {
+    clearTimeout(row._dotTimer);
+    row._dotTimer = setTimeout(()=>updateAulaDotsActive(i), 100);
+  };
+}
+function scrollAulaCard(i, ci){
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  const card = row ? row.querySelectorAll('.aula-card')[ci] : null;
+  if(card) card.scrollIntoView({ behavior:'smooth', inline:'start', block:'nearest' });
+}
+function updateAulaDotsActive(i){
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  const dotsBox = document.getElementById(`aulaDots-${i}`);
+  if(!row || !dotsBox) return;
+  const cards = Array.from(row.querySelectorAll('.aula-card'));
+  let closest = 0, closestDist = Infinity;
+  cards.forEach((c,ci)=>{
+    const dist = Math.abs(c.offsetLeft - row.scrollLeft);
+    if(dist < closestDist){ closestDist = dist; closest = ci; }
+  });
+  dotsBox.querySelectorAll('.aula-dot').forEach((dot,ci)=> dot.classList.toggle('active', ci===closest));
+}
+
+async function openAulaModal(discIndex, componentId){
+  const data = aulasDataCache[discIndex];
+  if(!data) return;
+
+  if(!componentId){
+    const d = data.disciplina;
+    aulaModalSlides = [{ type:'overview', nome:d.Nome, imagem:d.Imagem_URL, video:d.Video_URL, texto:d.Descricao }];
+  } else {
+    const c = (data.componentes || []).find(x=>x.ID===componentId);
+    if(!c) return;
+    const slides = (Array.isArray(c.slides) && c.slides.length) ? c.slides : [{ descricao:c.Descricao||'', detalhes:c.Detalhes||'', imagemUrl:c.Imagem_URL||'' }];
+    aulaModalSlides = slides.map((sl,idx)=>({ type:'componente', nome: sl.titulo || c.Nome, imagem: sl.imagemUrl || c.Imagem_URL, video: sl.videoUrl || '', descricao: sl.descricao, labelSobre: sl.labelSobre, detalhes: sl.detalhes, labelDetalhes: sl.labelDetalhes, parte: idx+1, totalPartes: slides.length }));
+  }
+  aulaModalIndex = 0;
+  renderAulaModal();
+
+  if(componentId){
+    const qz = await callApi('listQuizzesPorComponente', { componenteId: componentId });
+    if(Array.isArray(qz) && qz.length>0){
+      qz.forEach(q=> aulaModalSlides.push({ type:'quiz', nome:'Quiz', quiz:q }));
+      if(document.getElementById('aulaModalInner')) renderAulaModalSlide();
+    }
+  }
+}
+
+function renderAulaModal(){
+  document.body.classList.add('aula-modal-open');
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="aula-modal-bg">
+      <button class="aula-modal-close" onclick="closeAulaModal()">✕</button>
+      <div class="aula-modal-inner" id="aulaModalInner"></div>
+      <div class="aula-modal-nav">
+        <button class="aula-nav-btn" onclick="aulaModalPrev()">‹</button>
+        <div class="aula-modal-dots" id="aulaModalDots"></div>
+        <button class="aula-nav-btn" onclick="aulaModalNext()">›</button>
+      </div>
+    </div>`;
+  renderAulaModalSlide();
+}
+
+function renderAulaMidia(s, iconePlaceholder){
+  if(s.video){
+    const url = String(s.video).trim();
+    const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/);
+    if(yt){
+      return `<div style="position:relative; width:100%; height:100%;">
+        <iframe src="https://www.youtube.com/embed/${yt[1]}" style="width:100%; height:100%; border:0; display:block;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        <a href="https://www.youtube.com/watch?v=${yt[1]}" target="_blank" rel="noopener" style="position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.75); color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11px; padding:7px 12px; border-radius:20px; text-decoration:none; display:flex; align-items:center; gap:5px;">▶ Abrir no YouTube</a>
+      </div>`;
+    }
+    if(url.indexOf('drive.google.com') > -1){
+      let embedUrl = url;
+      if(url.indexOf('/preview') === -1){
+        const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if(m) embedUrl = 'https://drive.google.com/file/d/' + m[1] + '/preview';
       }
-      desafiosCadastradosCache = list;
-      const turmaSel = document.getElementById('filtroDesafioTurma');
-      if(turmaSel){
-        const turmasUnicas = [...new Set(desafiosCadastradosCache.map(d=>d.turma))].filter(Boolean);
-        const atual = turmaSel.value;
-        turmaSel.innerHTML = '<option value="">Todas</option>' + turmasUnicas.map(t=>`<option ${t===atual?'selected':''}>${t}</option>`).join('');
-      }
-      renderDesafiosCadastradosTable();
+      return `<div style="position:relative; width:100%; height:100%;">
+        <iframe src="${embedUrl}" style="width:100%; height:100%; border:0; display:block;" allow="autoplay" allowfullscreen></iframe>
+        <a href="${url}" target="_blank" rel="noopener" style="position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.75); color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11px; padding:7px 12px; border-radius:20px; text-decoration:none;">↗ Abrir vídeo</a>
+      </div>`;
     }
-    function renderDesafiosCadastradosTable(){
-      const tbody = document.getElementById('desafiosCadastradosBody');
-      if(!tbody) return;
-      const nomeF = (document.getElementById('filtroDesafioNome').value || '').trim().toLowerCase();
-      const tipoF = document.getElementById('filtroDesafioTipo').value;
-      const turmaF = document.getElementById('filtroDesafioTurma').value;
-      const filtrados = desafiosCadastradosCache.filter(d=>{
-        if(nomeF && !d.titulo.toLowerCase().includes(nomeF)) return false;
-        if(tipoF && d.tipo !== tipoF) return false;
-        if(turmaF && String(d.turma).split(',').map(t=>t.trim()).indexOf(turmaF)===-1) return false;
-        return true;
-      });
-      tbody.innerHTML = filtrados.length ? filtrados.map(d=>`
-        <tr>
-          <td>${d.titulo}</td>
-          <td>${d.tipo==='Quiz' ? '🎯 Quiz' : '📝 Desafio'}</td>
-          <td>${d.turma}</td>
-          <td>${d.ordem}</td>
-          <td style="font-family:'JetBrains Mono',monospace; font-size:10.5px;">${d.moedas}🪙 ${d.xp}⚡</td>
-          <td><span class="status-pill clickable ${String(d.ativo).toLowerCase()==='sim'?'active':'inactive'}" onclick="toggleDesafioCadastrado('${d.id}')"><span class="dot"></span>${String(d.ativo).toLowerCase()==='sim'?'ATIVO':'INATIVO'}</span></td>
-          <td>
-            <button style="font-size:11px; padding:5px 9px; border-radius:6px; border:1px solid var(--teal); background:none; color:var(--teal); cursor:pointer;" onclick="${d.tipo==='Quiz' ? `openQuizEditForm('${d.id}')` : `openTarefaEditForm('${d.id}')`}">✏️ Editar</button>
-            <button style="margin-left:6px; font-size:11px; padding:5px 9px; border-radius:6px; border:1px solid var(--red); background:none; color:var(--red); cursor:pointer;" onclick="deleteDesafioCadastradoConfirm('${d.id}', '${String(d.titulo).replace(/'/g,"")}')">🗑️</button>
-          </td>
-        </tr>`).join('') : `<tr><td colspan="7" style="text-align:center; padding:16px 0; color:rgba(233,229,218,0.35);">Nenhum quiz ou desafio cadastrado ainda.</td></tr>`;
-    }
-    async function toggleDesafioCadastrado(id){
-      const result = await callApi('toggleDesafioAtivo', { id, instructorId: loggedInstructor.id });
-      if(result.error){ alert('Erro: ' + result.error); return; }
-      await loadDesafiosCadastrados();
-    }
-    async function deleteDesafioCadastradoConfirm(id, titulo){
-      if(!confirm(`Excluir "${titulo}"? Essa ação não pode ser desfeita.`)) return;
-      const result = await callApi('deleteDesafio', { id, instructorId: loggedInstructor.id });
-      if(result.error){ alert('Erro: ' + result.error); return; }
-      await loadDesafiosCadastrados();
-    }
+    return `<video src="${url}" controls style="width:100%; height:100%; object-fit:contain; background:#000;"></video>`;
+  }
+  if(s.imagem) return `<img src="${s.imagem}">`;
+  return `<div class="aula-slide-ph">${iconePlaceholder}</div>`;
+}
+function renderAulaModalSlide(){
+  const s = aulaModalSlides[aulaModalIndex];
+  const inner = document.getElementById('aulaModalInner');
+  if(!inner || !s) return;
+  if(s.type==='quiz'){
+    inner.innerHTML = `
+      <div class="aula-slide-img"><div class="aula-slide-quiz-visual">🎯</div></div>
+      <div class="aula-slide-content">
+        <div class="aula-slide-eyebrow">Quiz</div>
+        <h2>${s.quiz.titulo}</h2>
+        <p>Teste o que você aprendeu nesta aula e ganhe recompensas.</p>
+        <div class="aula-slide-reward">🪙 ${s.quiz.moedas} · ⚡ ${s.quiz.xp} XP${s.quiz.premio ? ' · 🎁 ' + s.quiz.premio : ''}</div>
+        <button class="btn-primary" onclick="closeAulaModal(); openDesafio('${s.quiz.id}');">Iniciar Quiz</button>
+      </div>`;
+  } else if(s.type==='overview'){
+    inner.innerHTML = `
+      <div class="aula-slide-img">${renderAulaMidia(s, '📘')}</div>
+      <div class="aula-slide-content">
+        <div class="aula-slide-eyebrow">Visão geral</div>
+        <h2>${s.nome}</h2>
+        <p style="white-space:pre-wrap;">${s.texto || 'Ainda não há uma descrição detalhada para esta aula.'}</p>
+      </div>`;
+  } else {
+    inner.innerHTML = `
+      <div class="aula-slide-img">${renderAulaMidia(s, '🔧')}</div>
+      <div class="aula-slide-content">
+        <div class="aula-slide-eyebrow">Aula${s.totalPartes>1 ? ' · parte ' + s.parte + '/' + s.totalPartes : ''}</div>
+        <h2>${s.nome}</h2>
+        ${s.descricao ? `<h4>${s.labelSobre || 'Sobre'}</h4><p>${s.descricao}</p>` : ''}
+        ${s.detalhes ? `<h4>${s.labelDetalhes || 'Detalhes'}</h4><p style="white-space:pre-wrap;">${s.detalhes}</p>` : ''}
+        ${(!s.descricao && !s.detalhes) ? `<p style="opacity:0.5;">Este slide ainda não tem conteúdo cadastrado.</p>` : ''}
+      </div>`;
+  }
+  const dots = document.getElementById('aulaModalDots');
+  if(dots) dots.innerHTML = aulaModalSlides.map((_,i)=>`<div class="aula-dot ${i===aulaModalIndex?'on':''}" onclick="aulaModalGoTo(${i})"></div>`).join('');
+  const btns = document.querySelectorAll('.aula-nav-btn');
+  if(btns.length===2){ btns[0].disabled = aulaModalIndex===0; btns[1].disabled = aulaModalIndex===aulaModalSlides.length-1; }
+}
+function aulaModalPrev(){ if(aulaModalIndex>0){ aulaModalIndex--; renderAulaModalSlide(); } }
+function aulaModalNext(){ if(aulaModalIndex<aulaModalSlides.length-1){ aulaModalIndex++; renderAulaModalSlide(); } }
+function aulaModalGoTo(i){ aulaModalIndex=i; renderAulaModalSlide(); }
+function closeAulaModal(){
+  document.getElementById('modalRoot').innerHTML='';
+  document.body.classList.remove('aula-modal-open');
+}
 
-    async function openQuizEditForm(id){
-      const d = await callApi('getDesafioFull', { desafioId: id, instructorId: loggedInstructor.id });
-      if(d.error){ alert('Erro: ' + d.error); return; }
-      quizQuestionCount = 0;
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg">
-          <div class="modal" style="max-width:520px;">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3>Editar Quiz</h3>
-            <div class="m-meta">Turma(s): ${d.turma}</div>
-            <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="quiz-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
-            <div class="form-grid" style="margin-bottom:10px;">
-              <div class="field"><label>FASE (ORDEM)</label><input id="quiz-ordem" type="number" value="${d.ordem||1}"></div>
-              <div class="field"><label>MOEDAS</label><input id="quiz-moedas" type="number" value="${d.moedas||0}"></div>
-              <div class="field"><label>XP</label><input id="quiz-xp" type="number" value="${d.xp||0}"></div>
-            </div>
-            <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="quiz-premio" value="${String(d.premio||'').replace(/"/g,'&quot;')}"></div>
-            <div class="field" style="margin-bottom:14px;"><label>VINCULAR A UM COMPONENTE DA SALA DE AULAS (opcional)</label><select id="quiz-componente"><option value="">Nenhum</option></select></div>
-            <div id="quizQuestionsBox"></div>
-            <button type="button" class="btn-primary" style="width:100%; background:var(--teal); margin-bottom:10px;" onclick="addQuizQuestion()">+ Adicionar pergunta</button>
-            <button type="button" class="btn-primary" style="width:100%; background:var(--copper); margin-bottom:10px;" onclick="gerarQuizComIA()">✨ Gerar perguntas com IA</button>
-            <button class="btn-primary" style="width:100%;" onclick="submitEditQuiz('${id}')">Salvar alterações</button>
+/* ================= DESAFIOS: abrir Quiz / Tarefa a partir do mapa ================= */
+let currentDesafiosCacheAluno = [];
+let currentQuizId = null, currentQuizQuestions = [];
+let tarefaRespostaImagemUrl = '';
+
+function openDesafioRouter(desafioId){
+  const d = currentDesafiosCacheAluno.find(x=>x.id===desafioId);
+  if(!d) return;
+  if(d.tipo === 'Tarefa') openTarefaModal(d);
+  else openDesafio(desafioId);
+}
+
+function openTarefaModal(d){
+  tarefaRespostaImagemUrl = '';
+  const avaliado = d.completo;
+  const pendente = d.statusResposta === 'pendente' && !avaliado;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg">
+      <div class="modal" style="max-width:460px;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>${d.titulo}</h3>
+        <div class="m-meta">🪙 ${d.moedas} · ⚡ ${d.xp} XP${d.premio ? ' · 🎁 ' + d.premio : ''}</div>
+        ${d.imagemUrl ? `<img src="${d.imagemUrl}" style="width:100%; border-radius:10px; margin:10px 0;">` : ''}
+        <p style="white-space:pre-wrap;">${d.descricao || 'Sem instruções detalhadas para este desafio.'}</p>
+        ${avaliado ? `
+          <div class="quiz-reward">✅ Desafio avaliado e concluído!</div>
+          <button class="btn-primary" style="width:100%; margin-top:14px;" onclick="closeModal()">Fechar</button>
+        ` : pendente ? `
+          <div style="background:rgba(217,142,59,0.12); color:var(--copper-dim); padding:12px; border-radius:10px; font-size:12.5px; margin-top:10px;">
+            🕓 Sua resposta foi enviada e está aguardando avaliação do instrutor. Você pode reenviar enquanto não for avaliada.
           </div>
-        </div>`;
-      (d.perguntas && d.perguntas.length ? d.perguntas : [{}]).forEach(p=>addQuizQuestion(p));
-      callApi('listComponentesTodosPublic', {}).then(list => {
-        const sel = document.getElementById('quiz-componente');
-        if (!sel || !Array.isArray(list)) return;
-        sel.innerHTML = '<option value="">Nenhum</option>' + list.map(c => `<option value="${c.id}" ${c.id===d.componenteId?'selected':''}>${c.disciplina} — ${c.nome}</option>`).join('');
-      });
-    }
-    async function submitEditQuiz(id){
-      const titulo = document.getElementById('quiz-titulo').value.trim();
-      if (!titulo) return;
-      const perguntas = collectQuizQuestions();
-      if (perguntas.length === 0) { alert('Adicione pelo menos uma pergunta.'); return; }
-      const btn = event.target;
-      btn.disabled = true; btn.textContent = 'Salvando...';
-      try{
-        const result = await callApi('updateDesafio', {
-          id, instructorId: loggedInstructor.id,
-          titulo, ordem: document.getElementById('quiz-ordem').value,
-          moedas: document.getElementById('quiz-moedas').value, xp: document.getElementById('quiz-xp').value,
-          premio: document.getElementById('quiz-premio').value,
-          componenteId: document.getElementById('quiz-componente').value,
-          perguntas
-        });
-        if(result.error){ alert('Erro: ' + result.error); return; }
-        closeModal(); await loadDesafiosCadastrados();
-      }catch(e){ alert('Erro inesperado: ' + e.message); }
-      finally{ if(btn && btn.isConnected){ btn.disabled=false; btn.textContent='Salvar alterações'; } }
-    }
+          <div class="field" style="margin-top:12px;"><label>REENVIAR RESPOSTA (TEXTO)</label><textarea id="tarefaResposta" rows="3" style="width:100%; background:#fff; border:1px solid rgba(22,35,61,0.15); border-radius:8px; padding:9px 10px; font-family:'Inter',sans-serif; font-size:13px;"></textarea></div>
+          <div class="field" style="margin-top:8px;"><label>IMAGEM (opcional)</label><input type="file" id="tarefaRespostaImg" accept="image/*" onchange="handleTarefaRespostaImage(event)"><div id="tarefaRespImgStatus" style="font-size:11px; color:rgba(22,35,61,0.5); margin-top:4px;"></div></div>
+          <button class="btn-primary" style="width:100%; margin-top:12px;" onclick="submitTarefaResposta('${d.id}')">Reenviar resposta</button>
+        ` : `
+          <div class="field" style="margin-top:10px;"><label>SUA RESPOSTA (TEXTO)</label><textarea id="tarefaResposta" rows="3" style="width:100%; background:#fff; border:1px solid rgba(22,35,61,0.15); border-radius:8px; padding:9px 10px; font-family:'Inter',sans-serif; font-size:13px;" placeholder="Descreva o que você fez..."></textarea></div>
+          <div class="field" style="margin-top:8px;"><label>IMAGEM (opcional)</label><input type="file" id="tarefaRespostaImg" accept="image/*" onchange="handleTarefaRespostaImage(event)"><div id="tarefaRespImgStatus" style="font-size:11px; color:rgba(22,35,61,0.5); margin-top:4px;"></div></div>
+          <button class="btn-primary" style="width:100%; margin-top:12px;" onclick="submitTarefaResposta('${d.id}')">Enviar resposta</button>
+        `}
+      </div>
+    </div>`;
+}
 
-    async function openTarefaEditForm(id){
-      const d = await callApi('getDesafioFull', { desafioId: id, instructorId: loggedInstructor.id });
-      if(d.error){ alert('Erro: ' + d.error); return; }
-      tarefaImagemUrl = d.imagemUrl || '';
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg">
-          <div class="modal" style="max-width:480px;">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3>Editar Desafio</h3>
-            <div class="m-meta">Turma(s): ${d.turma}</div>
-            <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="tarefa-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
-            <div class="form-grid" style="margin-bottom:10px;">
-              <div class="field"><label>FASE (ORDEM)</label><input id="tarefa-ordem" type="number" value="${d.ordem||1}"></div>
-              <div class="field"><label>MOEDAS</label><input id="tarefa-moedas" type="number" value="${d.moedas||0}"></div>
-              <div class="field"><label>XP</label><input id="tarefa-xp" type="number" value="${d.xp||0}"></div>
-            </div>
-            <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="tarefa-premio" value="${String(d.premio||'').replace(/"/g,'&quot;')}"></div>
-            <div class="field" style="margin-bottom:10px;"><label>DESCRIÇÃO / INSTRUÇÕES</label><textarea id="tarefa-descricao" rows="4">${d.descricao||''}</textarea></div>
-            <button type="button" class="btn-primary" style="width:100%; background:var(--copper); margin-bottom:10px;" onclick="gerarDesafioComIA()">✨ Gerar com IA</button>
-            <div class="field" style="margin-bottom:14px;">
-              <label>IMAGEM DE MODELO (opcional)</label>
-              ${d.imagemUrl ? `<img src="${d.imagemUrl}" style="width:100%; max-height:120px; object-fit:cover; border-radius:8px; margin-bottom:6px;">` : ''}
-              <input type="file" accept="image/*" onchange="handleTarefaImageUpload(event)">
-              <div id="tarefaImagemStatus" style="font-size:11px; color:var(--copper); margin-top:4px;"></div>
-            </div>
-            <button class="btn-primary" style="width:100%;" onclick="submitEditTarefa('${id}')">Salvar alterações</button>
-          </div>
-        </div>`;
-    }
-    async function submitEditTarefa(id){
-      const titulo = document.getElementById('tarefa-titulo').value.trim();
-      if (!titulo) return;
-      const btn = event.target;
-      btn.disabled = true; btn.textContent = 'Salvando...';
-      try{
-        const result = await callApi('updateDesafio', {
-          id, instructorId: loggedInstructor.id,
-          titulo, ordem: document.getElementById('tarefa-ordem').value,
-          moedas: document.getElementById('tarefa-moedas').value, xp: document.getElementById('tarefa-xp').value,
-          premio: document.getElementById('tarefa-premio').value,
-          descricao: document.getElementById('tarefa-descricao').value,
-          imagemUrl: tarefaImagemUrl
-        });
-        if(result.error){ alert('Erro: ' + result.error); return; }
-        closeModal(); await loadDesafiosCadastrados();
-      }catch(e){ alert('Erro inesperado: ' + e.message); }
-      finally{ if(btn && btn.isConnected){ btn.disabled=false; btn.textContent='Salvar alterações'; } }
-    }
+async function handleTarefaRespostaImage(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById('tarefaRespImgStatus');
+  statusEl.textContent = 'Enviando imagem...';
+  const dataUrl = await new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 700;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width*scale; canvas.height = img.height*scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  const result = await callApi('uploadRespostaImage', { imageBase64: dataUrl, mimeType: 'image/jpeg' });
+  if(result.error){ statusEl.textContent = 'Erro: ' + result.error; return; }
+  tarefaRespostaImagemUrl = result.url;
+  statusEl.textContent = '✓ Imagem anexada';
+}
 
-    window.onload = renderInstructorGate;
-  </script>
+async function submitTarefaResposta(desafioId){
+  const texto = document.getElementById('tarefaResposta').value.trim();
+  if(!texto && !tarefaRespostaImagemUrl){ alert('Escreva algo ou anexe uma imagem antes de enviar.'); return; }
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  const result = await callApi('submitTarefaResposta', { studentId: currentStudent.id, desafioId, texto, imagemUrl: tarefaRespostaImagemUrl });
+  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Enviar resposta'; return; }
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg">
+      <div class="modal" style="max-width:380px; text-align:center;">
+        <button class="modal-close" onclick="closeModalAndRefresh()">✕</button>
+        <div style="font-size:36px; margin:6px 0;">📨</div>
+        <h3>Resposta enviada!</h3>
+        <p style="font-size:12.5px; color:rgba(22,35,61,0.6);">Seu instrutor vai avaliar e liberar a recompensa em breve.</p>
+        <button class="btn-primary" style="width:100%; margin-top:14px;" onclick="closeModalAndRefresh()">Fechar</button>
+      </div>
+    </div>`;
+}
+
+async function openDesafio(desafioId){
+  currentQuizId = desafioId;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg">
+      <div class="modal" style="max-width:460px;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Carregando desafio...</h3>
+      </div>
+    </div>`;
+  currentQuizQuestions = await callApi('getDesafioQuestions', { desafioId });
+  if(!Array.isArray(currentQuizQuestions) || currentQuizQuestions.length===0){
+    document.getElementById('modalRoot').innerHTML = `
+      <div class="modal-bg"><div class="modal"><button class="modal-close" onclick="closeModal()">✕</button><p>Este desafio ainda não tem perguntas cadastradas.</p></div></div>`;
+    return;
+  }
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg">
+      <div class="modal" style="max-width:460px;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Desafio</h3>
+        <div class="m-meta">Acerte pelo menos metade para desbloquear a recompensa</div>
+        <div id="quizForm">
+          ${currentQuizQuestions.map((q,i)=>`
+            <div class="quiz-question">
+              <div class="qq-text">${i+1}. ${q.pergunta}</div>
+              ${['A','B','C','D'].filter(letra=>q.opcoes[letra]).map(letra=>`
+                <label class="qq-option">
+                  <input type="radio" name="q${i}" value="${letra}">
+                  <span>${letra}) ${q.opcoes[letra]}</span>
+                </label>`).join('')}
+            </div>`).join('')}
+        </div>
+        <button class="btn-primary" style="width:100%;" onclick="submitQuiz()">Enviar respostas</button>
+      </div>
+    </div>`;
+}
+
+async function submitQuiz(){
+  const respostas = currentQuizQuestions.map((q,i)=>{
+    const sel = document.querySelector(`input[name="q${i}"]:checked`);
+    return sel ? sel.value : '';
+  });
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  const result = await callApi('submitDesafioAnswers', { studentId: currentStudent.id, desafioId: currentQuizId, respostas });
+  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Enviar respostas'; return; }
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg">
+      <div class="modal" style="max-width:400px; text-align:center;">
+        <button class="modal-close" onclick="closeModalAndRefresh()">✕</button>
+        <div style="font-size:36px; margin:6px 0;">${result.passou ? '🎉' : '💪'}</div>
+        <h3>${result.passou ? 'Desafio concluído!' : 'Quase lá!'}</h3>
+        <p>Você acertou ${result.acertos} de ${result.total} (${result.pontuacao}%).</p>
+        ${result.primeiraVezCompletando ? `
+          <div class="quiz-reward">+${result.moedasGanhas} 🪙  ·  +${result.xpGanhas} XP${result.premio ? '<br>🎁 Prêmio liberado: ' + result.premio : ''}</div>
+        ` : result.passou ? `<div style="font-size:12px; color:rgba(22,35,61,0.5);">Você já tinha concluído este desafio antes, então a recompensa não é duplicada — mas sua pontuação foi atualizada.</div>` : `<div style="font-size:12px; color:rgba(22,35,61,0.5);">Sem problemas, pode tentar de novo quando quiser.</div>`}
+        <button class="btn-primary" style="width:100%; margin-top:16px;" onclick="closeModalAndRefresh()">Fechar</button>
+      </div>
+    </div>`;
+}
+function closeModalAndRefresh(){
+  closeModal();
+  renderStudentArea();
+}
+
+/* ================= UPLOAD DE FOTO (bug corrigido) ================= */
+function openAvatarZoom(url){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div style="position:relative; max-width:90vw; max-height:90vh;">
+        <button onclick="closeModal()" style="position:absolute; top:-14px; right:-14px; width:34px; height:34px; border-radius:50%; background:var(--copper); border:3px solid var(--navy-2); color:#1a1200; font-size:15px; font-weight:700; cursor:pointer;">✕</button>
+        <img src="${url}" style="max-width:90vw; max-height:90vh; border-radius:16px; display:block;">
+      </div>
+    </div>`;
+}
+function abrirModalMensagem(titulo, texto){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:360px; text-align:center;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3 style="margin:0 0 10px;">${titulo}</h3>
+        <p style="color:rgba(22,35,61,0.7); font-size:13.5px; line-height:1.6; margin:0 0 6px;">${texto}</p>
+      </div>
+    </div>`;
+}
+async function fazerCheckin(id){
+  const btn = document.getElementById('btnCheckin');
+  if(btn){ btn.disabled = true; btn.textContent = '...'; }
+  const r = await callApi('checkinAluno', { id });
+  if(r.error){ abrirModalMensagem('Ops!', 'Erro: '+r.error); if(btn){ btn.disabled=false; btn.textContent='✅ Check-in'; } return; }
+  if(r.jaFeito){
+    abrirModalMensagem('Check-in já registrado', 'Seu check-in já foi registrado. Faça check-in todos os dias para ganhar mais moedas e XP.');
+    if(btn){ btn.disabled = true; btn.textContent = '✅ Check-in feito'; btn.classList.add('done'); }
+  } else {
+    abrirModalMensagem('Check-in feito! 🎉', `Você ganhou <strong>${r.moedas} 🪙</strong> e <strong>${r.xp} ⚡</strong>.`);
+    renderStudentArea();
+  }
+}
+function openPhotoChoiceModal(studentId){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:340px; text-align:center;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Alterar foto</h3>
+        <button class="btn-primary" style="width:100%; margin-bottom:10px;" onclick="closeModal(); document.getElementById('photoInputCamera').click();">📷 Tirar foto</button>
+        <button class="btn-primary" style="width:100%; background:rgba(255,255,255,0.08);" onclick="closeModal(); document.getElementById('photoInputGallery').click();">🖼️ Escolher da galeria</button>
+      </div>
+    </div>`;
+}
+async function handlePhotoUpload(event, studentId){
+  const file = event.target.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById('photoUploadStatus');
+  if(statusEl) statusEl.textContent = 'Enviando foto...';
+
+  const dataUrl = await new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 300;
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.max(size/img.width, size/img.height);
+        const w = img.width*scale, h = img.height*scale;
+        ctx.drawImage(img, (size-w)/2, (size-h)/2, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  const result = await callApi('uploadPhoto', { id: studentId, imageBase64: dataUrl, mimeType: 'image/jpeg' });
+  if(result.error){ if(statusEl) statusEl.textContent = 'Erro ao enviar foto: ' + result.error; return; }
+  renderStudentArea();
+}
+
+/* ================= PERFIL / SENHA (inalterado) ================= */
+/* ================= FICHA DE MATRÍCULA (PAINEL DO ALUNO) — só Dados + Responsáveis ================= */
+let fichaSelfAtual = null;
+let fichaSelfTabAtiva = 'dados';
+async function openEditProfileForm(){
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:520px; text-align:center;"><p style="padding:30px 0; color:rgba(22,35,61,0.5);">Carregando...</p></div></div>`;
+  const result = await callApi('getFichaAlunoSelf', { id: currentStudent.id });
+  if(result.error){ alert('Erro: '+result.error); closeModal(); return; }
+  fichaSelfAtual = result;
+  fichaSelfTabAtiva = 'dados';
+  renderFichaSelfModal();
+}
+function renderFichaSelfModal(){
+  if(!fichaSelfAtual) return;
+  const a = fichaSelfAtual.aluno;
+  const tabs = [['dados','Dados'],['responsaveis','Responsáveis']];
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" style="padding:0;" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:100%; width:100%; height:100%; max-height:100%; border-radius:0; margin:0; box-sizing:border-box; overflow-x:hidden; overflow-y:auto;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; letter-spacing:1px; color:rgba(22,35,61,0.45); margin-bottom:4px;">MATRÍCULA</div>
+        <h3 style="margin:0 0 4px; color:var(--ink);">${a.nomeCompleto}</h3>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(22,35,61,0.5); margin-bottom:14px;">ID ${a.id} · ${a.curso}${a.turma?' · Turma '+a.turma:''}</div>
+        <div style="display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;">
+          ${tabs.map(([k,l])=>`<button style="font-size:12px; font-weight:700; font-family:'Space Grotesk',sans-serif; padding:8px 16px; border-radius:20px; cursor:pointer; ${fichaSelfTabAtiva===k?'background:var(--primary); color:#fff; border:none;':'background:none; color:rgba(22,35,61,0.55); border:1px solid rgba(22,35,61,0.15);'}" onclick="fichaSelfTabAtiva='${k}'; renderFichaSelfModal();">${l}</button>`).join('')}
+        </div>
+        <div id="fichaSelfTabContent" style="max-width:100%; overflow-x:hidden;">${renderFichaSelfTabConteudo()}</div>
+      </div>
+    </div>`;
+}
+function fichaSelfCampoHtml(key, a){
+  const idade = calcularIdade(a.dataNascimento);
+  const campos = {
+    nomeSocial: `<div class="field" style="margin-bottom:10px;"><label>NOME SOCIAL</label><input id="fas-nomeSocial" value="${String(a.nome||'').replace(/"/g,'&quot;')}"></div>`,
+    nomeCompleto: `<div class="field" style="margin-bottom:10px;"><label>NOME COMPLETO</label><input id="fas-nomeCompleto" value="${String(a.nomeCompleto||'').replace(/"/g,'&quot;')}"></div>`,
+    nascimento: `<div style="display:flex; gap:10px; min-width:0;">
+        <div class="field" style="flex:2; margin-bottom:10px; min-width:0;"><label>DATA DE NASCIMENTO</label><input id="fas-nasc" type="date" value="${converterParaInputDate(a.dataNascimento)}" onchange="atualizarIdadeDisplaySelf()" style="width:100%; box-sizing:border-box;"></div>
+        <div class="field" style="flex:1; margin-bottom:10px; min-width:0;"><label>IDADE</label><input id="fas-idade" value="${idade!==null?idade+' anos':''}" disabled style="width:100%; box-sizing:border-box;"></div>
+      </div>`,
+    telefone: `<div class="field" style="margin-bottom:10px;"><label>TELEFONE/WHATSAPP</label><input id="fas-tel" value="${a.telefone||''}"></div>`,
+    email: `<div class="field" style="margin-bottom:10px;"><label>E-MAIL</label><input id="fas-email" value="${a.email||''}"></div>`,
+    endereco: `<div class="field" style="margin-bottom:10px;"><label>ENDEREÇO</label><input id="fas-endereco" value="${a.endereco||''}"></div>`,
+    serie: `<div class="field" style="margin-bottom:10px;"><label>SÉRIE ESCOLAR</label><input id="fas-serie" value="${a.serieEscolar||''}"></div>`,
+    tipoEscola: `<div class="field" style="margin-bottom:10px;"><label>ESCOLA</label><select id="fas-tipoEscola"><option value="" ${!a.tipoEscola?'selected':''}>—</option><option ${a.tipoEscola==='Pública'?'selected':''}>Pública</option><option ${a.tipoEscola==='Particular'?'selected':''}>Particular</option></select></div>`,
+    situacao: `<div class="field" style="margin-bottom:10px;"><label>SITUAÇÃO ESCOLAR</label><select id="fas-situacao"><option value="" ${!a.situacaoEscolar?'selected':''}>—</option><option ${a.situacaoEscolar==='Cursando'?'selected':''}>Cursando</option><option ${a.situacaoEscolar==='Concluído'?'selected':''}>Concluído</option></select></div>`,
+    observacoes: `<div class="field" style="margin-bottom:10px;"><label>OBSERVAÇÕES</label><textarea id="fas-obs" rows="3">${a.observacoes||''}</textarea></div>`
+  };
+  return campos[key] || '';
+}
+function renderFichaSelfTabConteudo(){
+  const a = fichaSelfAtual.aluno;
+  if(fichaSelfTabAtiva==='dados'){
+    const padrao = ['nomeSocial','nomeCompleto','nascimento','telefone','email','endereco','serie','tipoEscola','situacao','observacoes'];
+    const ordem = (Array.isArray(fichaSelfAtual.camposOrdem) && fichaSelfAtual.camposOrdem.length===padrao.length) ? fichaSelfAtual.camposOrdem : padrao;
+    return ordem.map(k=>fichaSelfCampoHtml(k, a)).join('') +
+      `<div class="field" style="margin-bottom:10px;">
+        <label>DOCUMENTO DO ALUNO</label>
+        ${a.documentoUrl ? `<div style="margin-bottom:6px; font-size:12px;"><a href="${a.documentoUrl}" target="_blank" style="color:var(--teal);">📎 ${a.documentoNome||'Ver arquivo'}</a></div>` : ''}
+        <input type="file" onchange="uploadDocumentoAlunoFichaSelf(event)">
+        <div id="fas-doc-status" style="font-size:11px; color:rgba(22,35,61,0.5); margin-top:4px;"></div>
+      </div>` +
+      `<button class="btn-primary" style="width:100%; margin-top:4px;" onclick="salvarFichaDadosSelf()">Salvar dados</button>`;
+  }
+  if(fichaSelfTabAtiva==='responsaveis'){
+    return `
+      <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+        <thead><tr style="text-align:left; color:rgba(22,35,61,0.5); font-size:10.5px;"><th style="padding:6px 8px;">Nome</th><th style="padding:6px 8px;">Parentesco</th><th style="padding:6px 8px;">Telefone</th><th style="padding:6px 8px;">Documento</th><th></th></tr></thead>
+        <tbody>${fichaSelfAtual.responsaveis.length ? fichaSelfAtual.responsaveis.map(r=>`
+          <tr style="border-top:1px solid rgba(255,255,255,0.08);">
+            <td style="padding:6px 8px;">${r.nome}</td><td style="padding:6px 8px;">${r.parentesco||''}</td><td style="padding:6px 8px;">${r.telefone||''}</td>
+            <td style="padding:6px 8px;">
+              ${r.documentoUrl ? `<a href="${r.documentoUrl}" target="_blank" style="color:var(--teal); font-size:11px; display:block; margin-bottom:4px;">📎 Ver</a>` : ''}
+              <input type="file" style="font-size:10px; width:100px;" onchange="uploadDocumentoResponsavelFichaSelf(event, ${r.row})">
+            </td>
+            <td style="padding:6px 8px;"><button class="btn-sm" style="background:none; border:1px solid rgba(22,35,61,0.15); color:rgba(22,35,61,0.6); border-radius:6px; padding:4px 8px; cursor:pointer;" onclick="excluirResponsavelSelf(${r.row})">🗑</button></td>
+          </tr>`).join('') : `<tr><td colspan="5" style="text-align:center; color:rgba(22,35,61,0.45); padding:12px;">Nenhum responsável cadastrado — ok para alunos maiores de 18 anos.</td></tr>`}</tbody>
+      </table></div>
+      <h4 style="margin:16px 0 8px; font-size:13px;">Adicionar responsável</h4>
+      <div class="field" style="margin-bottom:10px;"><label>NOME</label><input id="fas-resp-nome"></div>
+      <div class="field" style="margin-bottom:10px;"><label>PARENTESCO</label><input id="fas-resp-parentesco" placeholder="Mãe, Pai, Tutor..."></div>
+      <div class="field" style="margin-bottom:10px;"><label>TELEFONE</label><input id="fas-resp-tel"></div>
+      <div class="field" style="margin-bottom:10px;"><label>EMAIL</label><input id="fas-resp-email"></div>
+      <button class="btn-primary" style="width:100%;" onclick="adicionarResponsavelSelf()">Adicionar</button>
+    `;
+  }
+  return '';
+}
+function calcularIdade(dataBR){
+  if(!dataBR) return null;
+  const partes = String(dataBR).split('/');
+  if(partes.length !== 3) return null;
+  const d = Number(partes[0]), m = Number(partes[1]), y = Number(partes[2]);
+  if(!d || !m || !y) return null;
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - y;
+  const aniversarioEsteAno = new Date(hoje.getFullYear(), m-1, d);
+  if(hoje < aniversarioEsteAno) idade--;
+  return idade;
+}
+function atualizarIdadeDisplaySelf(){
+  const nascInput = document.getElementById('fas-nasc');
+  const idadeInput = document.getElementById('fas-idade');
+  if(!nascInput || !idadeInput) return;
+  const idade = calcularIdade(converterDateParaBR(nascInput.value));
+  idadeInput.value = idade !== null ? idade + ' anos' : '';
+}
+function converterDateParaBR(dataInput){
+  if(!dataInput) return '';
+  const [y,m,d] = dataInput.split('-');
+  return `${d}/${m}/${y}`;
+}
+async function salvarFichaDadosSelf(){
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const payload = {
+    id: currentStudent.id,
+    nomeSocial: document.getElementById('fas-nomeSocial').value.trim(),
+    nomeCompleto: document.getElementById('fas-nomeCompleto').value.trim(),
+    dataNascimento: converterDateParaBR(document.getElementById('fas-nasc').value),
+    telefone: document.getElementById('fas-tel').value.trim(),
+    email: document.getElementById('fas-email').value.trim(),
+    endereco: document.getElementById('fas-endereco').value.trim(),
+    serieEscolar: document.getElementById('fas-serie').value.trim(),
+    tipoEscola: document.getElementById('fas-tipoEscola').value,
+    situacaoEscolar: document.getElementById('fas-situacao').value,
+    observacoes: document.getElementById('fas-obs').value.trim()
+  };
+  const result = await callApi('atualizarFichaAlunoSelf', payload);
+  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar dados'; return; }
+  closeModal();
+  renderStudentArea();
+}
+async function adicionarResponsavelSelf(){
+  const nome = document.getElementById('fas-resp-nome').value.trim();
+  if(!nome){ alert('Informe o nome do responsável.'); return; }
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Adicionando...';
+  const result = await callApi('addResponsavelSelf', {
+    alunoId: currentStudent.id, nome,
+    parentesco: document.getElementById('fas-resp-parentesco').value.trim(),
+    telefone: document.getElementById('fas-resp-tel').value.trim(),
+    email: document.getElementById('fas-resp-email').value.trim()
+  });
+  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Adicionar'; return; }
+  openEditProfileForm();
+}
+async function excluirResponsavelSelf(row){
+  if(!confirm('Remover este responsável?')) return;
+  const result = await callApi('deleteResponsavelSelf', { row });
+  if(result.error){ alert('Erro: '+result.error); return; }
+  openEditProfileForm();
+}
+function lerArquivoBase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+async function uploadDocumentoAlunoFichaSelf(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById('fas-doc-status');
+  if(statusEl) statusEl.textContent = 'Enviando...';
+  try{
+    const base64 = await lerArquivoBase64(file);
+    const result = await callApi('uploadDocumento', { alunoId: currentStudent.id, base64, mimeType: file.type, fileName: file.name, tipo: 'aluno' });
+    if(result.error){ alert('Erro: '+result.error); if(statusEl) statusEl.textContent=''; return; }
+    fichaSelfAtual.aluno.documentoUrl = result.url;
+    fichaSelfAtual.aluno.documentoNome = result.fileName;
+    document.getElementById('fichaSelfTabContent').innerHTML = renderFichaSelfTabConteudo();
+  }catch(e){ alert('Erro ao enviar arquivo.'); if(statusEl) statusEl.textContent=''; }
+}
+async function uploadDocumentoResponsavelFichaSelf(event, row){
+  const file = event.target.files[0];
+  if(!file) return;
+  try{
+    const base64 = await lerArquivoBase64(file);
+    const result = await callApi('uploadDocumento', { row, base64, mimeType: file.type, fileName: file.name, tipo: 'responsavel' });
+    if(result.error){ alert('Erro: '+result.error); return; }
+    openEditProfileForm();
+  }catch(e){ alert('Erro ao enviar arquivo.'); }
+}
+function converterParaInputDate(dataBR){
+  if(!dataBR) return '';
+  const [d,m,y] = dataBR.split('/');
+  if(!d||!m||!y) return '';
+  return `${y}-${m}-${d}`;
+}
+
+function openChangePasswordForm(){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Trocar senha</h3>
+        <div class="field" style="margin-bottom:10px;"><label>SENHA ATUAL</label><div class="pass-field"><input id="change-pass-atual" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-atual', this)">👁</button></div></div>
+        <div class="field" style="margin-bottom:10px;"><label>NOVA SENHA (mínimo 4 caracteres)</label><div class="pass-field"><input id="change-pass-nova" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-nova', this)">👁</button></div></div>
+        <div class="field" style="margin-bottom:10px;"><label>CONFIRME A NOVA SENHA</label><div class="pass-field"><input id="change-pass-confirma" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-confirma', this)">👁</button></div></div>
+        <button class="btn-primary" style="width:100%;" onclick="submitChangePassword()">Salvar nova senha</button>
+        <div id="changePassError" style="color:var(--red); font-size:12px; margin-top:8px; display:none;"></div>
+      </div>
+    </div>`;
+}
+async function submitChangePassword(){
+  const atual = document.getElementById('change-pass-atual').value;
+  const nova = document.getElementById('change-pass-nova').value;
+  const confirma = document.getElementById('change-pass-confirma').value;
+  const errBox = document.getElementById('changePassError');
+  errBox.style.display = 'none';
+  if(nova !== confirma){ errBox.textContent = 'As senhas novas não coincidem.'; errBox.style.display='block'; return; }
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  const result = await callApi('alterarSenhaAluno', { studentId: currentStudent.id, senhaAtual: atual, senhaNova: nova });
+  if(result.error){ btn.disabled=false; btn.textContent='Salvar nova senha'; errBox.textContent = result.error; errBox.style.display='block'; return; }
+  closeModal();
+  alert('Senha alterada com sucesso!');
+}
+
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; document.body.classList.remove('aula-modal-open'); }
+
+window.onload = renderStudentGate;
+    </script>
 </body>
 </html>
