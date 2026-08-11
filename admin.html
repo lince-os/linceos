@@ -632,6 +632,7 @@ function renderSectionAlunos(){
     <div class="admin-actions">
       <button onclick="openStudentForm()">+ Cadastrar aluno</button>
       <button class="secondary" onclick="openCheckinConfigForm()">⚙️ Configurar Check-in</button>
+      <button class="secondary" onclick="openChamadaConfigForm()">⚙️ Configurar Chamada</button>
     </div>
     <div class="stats-row">
       <div class="stat-card"><div class="stat-label">Total de alunos</div><div class="stat-value">${ov.totalAlunos}</div></div>
@@ -707,7 +708,7 @@ function renderAdminAlunosTable(){
       <td>${s.id}</td><td>${s.nomeCompleto}</td>
       <td><span class="status-pill ${s.online?'active':'inactive'}"><span class="dot"></span>${s.online?'ONLINE':'OFFLINE'}</span></td>
       <td>${s.curso}</td>
-      <td>${s.aulas}/${s.totalAulas} ${s.aulas < s.totalAulas ? `<button class="btn-sm btn-outline-blue" style="margin-left:6px;" onclick="incrementLesson('${s.id}')">+1 aula</button>` : ''}</td>
+      <td>${s.aulas} presenças <span style="color:var(--muted); font-size:10.5px;">(aula ${s.aulaAtualTurma}/${s.totalAulas})</span> ${s.aulas < s.totalAulas ? `<button class="btn-sm btn-outline-blue" style="margin-left:6px;" onclick="incrementLesson('${s.id}')">+1 aula</button>` : ''}</td>
       <td>${s.projetos} <button class="btn-sm btn-outline-blue" style="margin-left:6px;" onclick="incrementProjeto('${s.id}')">+1</button></td>
       <td>${s.progresso}%</td>
       <td><span style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--muted);">${s.moedas}🪙 ${s.xp}⚡</span>
@@ -761,6 +762,31 @@ async function salvarCheckinConfigForm(){
     password: adminPassword,
     moedas: document.getElementById('cfg-checkin-moedas').value,
     xp: document.getElementById('cfg-checkin-xp').value
+  });
+  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
+  closeModal();
+}
+async function openChamadaConfigForm(){
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:360px; text-align:center;"><p style="padding:30px 0; color:var(--muted);">Carregando...</p></div></div>`;
+  const cfg = await callApi('getChamadaConfig', {});
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:360px;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Bônus da Chamada</h3>
+        <div class="m-meta" style="margin-bottom:14px;">Quanto cada aluno ganha ao ser marcado Presente numa chamada (aula 8, aula 9...).</div>
+        <div class="field"><label>MOEDAS</label><input id="cfg-chamada-moedas" type="number" min="0" value="${cfg.moedas}"></div>
+        <div class="field"><label>XP</label><input id="cfg-chamada-xp" type="number" min="0" value="${cfg.xp}"></div>
+        <button class="btn-primary" style="width:100%;" onclick="salvarChamadaConfigForm()">Salvar</button>
+      </div>
+    </div>`;
+}
+async function salvarChamadaConfigForm(){
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const result = await callApi('salvarChamadaConfig', {
+    password: adminPassword,
+    moedas: document.getElementById('cfg-chamada-moedas').value,
+    xp: document.getElementById('cfg-chamada-xp').value
   });
   if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
   closeModal();
