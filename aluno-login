@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acesso do Aluno — Lince Academy</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+    --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
+    --primary:#8B5CF6; --primary-hover:#7C3AED;
+    --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
+    --copper:#D98E3B; --copper-dim:#8A6431;
+    --grid: rgba(139, 92, 246, 0.06);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{ font-family:'Inter', system-ui, sans-serif; color:var(--ink); }
+
+  .split{ display:grid; grid-template-columns:1fr 1fr; min-height:100vh; }
+  @media (max-width:900px){ .split{ grid-template-columns:1fr; } }
+
+  /* ---- Lado esquerdo: formulário ---- */
+  .form-side{ background:var(--paper); display:flex; flex-direction:column; padding:40px 56px; }
+  @media (max-width:900px){ .form-side{ padding:32px 22px; } }
+  .brand{ display:flex; align-items:center; gap:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:var(--ink); margin-bottom:auto; text-decoration:none; }
+  .brand .dot{ width:8px; height:8px; border-radius:50%; background:var(--copper); }
+
+  .form-wrap{ max-width:400px; margin:0 auto; width:100%; padding:40px 0; }
+  .form-title{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:32px; line-height:1.15; color:var(--ink); margin:0 0 8px; }
+  .form-sub{ font-size:14.5px; color:rgba(22,35,61,0.55); margin:0 0 28px; line-height:1.5; }
+
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:rgba(22,35,61,0.5); margin-bottom:7px; }
+  .field input{
+    width:100%; padding:12px 14px; border:1.5px solid rgba(22,35,61,0.14); border-radius:10px;
+    font-family:'Inter',sans-serif; font-size:14.5px; color:var(--ink); background:#fff; outline:none; transition:border-color .18s ease;
+  }
+  .field input:focus{ border-color:var(--primary); }
+  .pass-field{ position:relative; }
+  .pass-toggle{ position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px; padding:6px; }
+  .field-error{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--red); margin-top:14px; min-height:14px; }
+
+  .btn-submit{
+    width:100%; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; color:#fff;
+    background:var(--primary); border:none; border-radius:12px; padding:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px; transition:all .18s ease; margin-top:6px;
+  }
+  .btn-submit:hover{ background:var(--primary-hover); transform:translateY(-1px); }
+  .btn-submit:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+
+  .help-line{ text-align:center; font-size:13px; color:rgba(22,35,61,0.5); margin-top:24px; line-height:1.6; }
+  .help-line a{ color:var(--primary); font-weight:700; text-decoration:none; }
+  .help-line a:hover{ text-decoration:underline; }
+
+  /* ---- Lado direito: ilustração + depoimento ---- */
+  .art-side{
+    position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      radial-gradient(circle at 30% 20%, var(--navy-3), var(--navy) 70%);
+  }
+  @media (max-width:900px){ .art-side{ display:none; } }
+
+  .art-scene{ position:relative; width:100%; max-width:460px; padding:40px; }
+  .testi-card{
+    position:absolute; top:8%; right:0; z-index:3; background:#fff; border-radius:16px; padding:20px 22px;
+    max-width:260px; box-shadow:0 20px 44px -10px rgba(0,0,0,0.45);
+    animation:floatCard 5s ease-in-out infinite;
+  }
+  @keyframes floatCard{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-8px); } }
+  .testi-quote-mark{ font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:800; color:var(--accent); line-height:1; margin-bottom:4px; }
+  .testi-text{ font-size:13.5px; color:var(--ink); line-height:1.5; margin-bottom:12px; }
+  .testi-who{ display:flex; align-items:center; gap:9px; }
+  .testi-avatar{ width:30px; height:30px; border-radius:50%; background:var(--primary); color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .testi-name{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; color:var(--ink); }
+  .testi-role{ font-size:10.5px; color:rgba(22,35,61,0.5); }
+
+  .robot-illustration{ display:block; margin-top:120px; filter:drop-shadow(0 20px 40px rgba(0,0,0,0.4)); }
+
+  .testi-dots{ display:flex; gap:6px; justify-content:center; margin-top:26px; }
+  .testi-dot{ width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.2); transition:all .3s ease; }
+  .testi-dot.active{ width:20px; border-radius:4px; background:var(--copper); }
+
+  .art-caption{ position:absolute; bottom:26px; left:40px; right:40px; text-align:center; }
+  .art-caption .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--copper); margin-bottom:8px; }
+  .art-caption h3{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:19px; color:#fff; margin:0; line-height:1.35; }
+</style>
+</head>
+<body>
+
+<div class="split">
+  <div class="form-side">
+    <a class="brand" href="index.html"><span class="dot"></span>LINCE ACADEMY</a>
+
+    <div class="form-wrap">
+      <h1 class="form-title">E aí, bora estudar? 🚀</h1>
+      <p class="form-sub">Entra com o seu ID e senha pra ver suas aulas, XP e moedas.</p>
+
+      <form id="authForm" onsubmit="return false;">
+        <div class="field">
+          <label>ID do aluno</label>
+          <input type="text" id="stu-id" placeholder="Ex: A0247" autocomplete="username" onkeydown="if(event.key==='Enter') doStudentLogin()">
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <div class="pass-field">
+            <input type="password" id="stu-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter') doStudentLogin()">
+            <button type="button" class="pass-toggle" onclick="togglePass()">👁</button>
+          </div>
+        </div>
+
+        <button class="btn-submit" id="btnSubmit" onclick="doStudentLogin()">Entrar <span>→</span></button>
+        <div class="field-error" id="formError"></div>
+      </form>
+
+      <div class="help-line">Esqueceu seu ID ou senha? Peça pra um adulto responsável falar com a coordenação, ou <a href="index.html">volte pra página inicial</a>.</div>
+    </div>
+  </div>
+
+  <div class="art-side">
+    <div class="art-scene">
+      <div class="testi-card" id="testiCard">
+        <div class="testi-quote-mark">"</div>
+        <div class="testi-text" id="testiText">Toda semana eu ganho XP montando circuito de verdade. É muito mais legal que jogo de celular!</div>
+        <div class="testi-who">
+          <div class="testi-avatar" id="testiAvatar">L</div>
+          <div>
+            <div class="testi-name" id="testiName">Lucas, 11 anos</div>
+            <div class="testi-role" id="testiRole">Turma TSAB2 — Introdução à Eletrônica</div>
+          </div>
+        </div>
+      </div>
+
+      <svg class="robot-illustration" width="220" height="220" viewBox="0 0 220 220" fill="none">
+        <circle cx="110" cy="110" r="95" fill="#241B45" opacity="0.5"/>
+        <rect x="70" y="70" width="80" height="70" rx="14" fill="#8B5CF6"/>
+        <rect x="82" y="86" width="22" height="18" rx="5" fill="#0F0A1E"/>
+        <rect x="116" y="86" width="22" height="18" rx="5" fill="#0F0A1E"/>
+        <circle cx="93" cy="95" r="4" fill="#2DD4BF"/>
+        <circle cx="127" cy="95" r="4" fill="#2DD4BF"/>
+        <rect x="90" y="118" width="40" height="8" rx="4" fill="#0F0A1E" opacity="0.5"/>
+        <rect x="102" y="46" width="16" height="26" rx="8" fill="#8B5CF6"/>
+        <circle cx="110" cy="40" r="9" fill="#D98E3B"/>
+        <rect x="40" y="95" width="26" height="12" rx="6" fill="#8B5CF6"/>
+        <rect x="154" y="95" width="26" height="12" rx="6" fill="#8B5CF6"/>
+        <rect x="80" y="140" width="18" height="30" rx="6" fill="#7C3AED"/>
+        <rect x="122" y="140" width="18" height="30" rx="6" fill="#7C3AED"/>
+      </svg>
+
+      <div class="testi-dots">
+        <span class="testi-dot active" data-i="0"></span>
+        <span class="testi-dot" data-i="1"></span>
+        <span class="testi-dot" data-i="2"></span>
+      </div>
+    </div>
+
+    <div class="art-caption">
+      <div class="eyebrow">Projeto Horizonte Carioca</div>
+      <h3>Aprendendo ciência e tecnologia todo sábado</h3>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+
+const depoimentos = [
+  { texto:'Toda semana eu ganho XP montando circuito de verdade. É muito mais legal que jogo de celular!', nome:'Lucas, 11 anos', papel:'Turma TSAB2 — Introdução à Eletrônica', inicial:'L' },
+  { texto:'Eu gosto de ver meu nome no ranking da turma. Já cheguei no nível 3!', nome:'Sofia, 9 anos', papel:'Turma TSAB1 — Introdução à Eletrônica', inicial:'S' },
+  { texto:'Aprendi a montar um circuito com LED sozinho. Meu pai nem acreditou!', nome:'Pedro, 10 anos', papel:'Turma TSAB2 — Introdução à Eletrônica', inicial:'P' }
+];
+let testiIndex = 0;
+setInterval(()=>{
+  testiIndex = (testiIndex + 1) % depoimentos.length;
+  const d = depoimentos[testiIndex];
+  document.getElementById('testiText').textContent = d.texto;
+  document.getElementById('testiName').textContent = d.nome;
+  document.getElementById('testiRole').textContent = d.papel;
+  document.getElementById('testiAvatar').textContent = d.inicial;
+  document.querySelectorAll('.testi-dot').forEach((el,i)=> el.classList.toggle('active', i===testiIndex));
+}, 5000);
+
+function togglePass(){
+  const input = document.getElementById('stu-pass');
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+}
+
+async function callApi(action, data){
+  data = data || {};
+  data.action = action;
+  try{
+    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
+    return await res.json();
+  }catch(err){
+    return { error: 'Erro de conexão. Tenta de novo em alguns segundos.' };
+  }
+}
+
+async function doStudentLogin(){
+  const id = document.getElementById('stu-id').value.trim();
+  const pass = document.getElementById('stu-pass').value.trim();
+  const errBox = document.getElementById('formError');
+  errBox.textContent = '';
+  if(!id || !pass){ errBox.textContent = 'Preenche o ID e a senha.'; return; }
+
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true; btn.innerHTML = 'Entrando...';
+  const result = await callApi('studentLogin', { id, password: pass });
+  btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
+
+  if(result.error){ errBox.textContent = result.error; return; }
+  sessionStorage.setItem('loggedStudent', JSON.stringify(result));
+  window.location.href = 'aluno.html';
+}
+
+(function checkSessaoExistente(){
+  const saved = sessionStorage.getItem('loggedStudent');
+  if(saved) window.location.href = 'aluno.html';
+})();
+</script>
+</body>
+</html>
