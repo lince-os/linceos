@@ -183,6 +183,12 @@
   .btn-outline-blue{ border:1px solid var(--blue); color:var(--blue); }
   .btn-outline-red{ border:1px solid var(--red); color:var(--red); }
   .btn-outline-red-active{ border:1px solid var(--red); background:var(--red); color:#fff; }
+  .switch{ position:relative; display:inline-block; width:46px; height:26px; flex-shrink:0; }
+  .switch input{ opacity:0; width:0; height:0; }
+  .switch-slider{ position:absolute; cursor:pointer; inset:0; background-color:#d5d9e0; transition:.25s; border-radius:26px; }
+  .switch-slider:before{ position:absolute; content:""; height:20px; width:20px; left:3px; bottom:3px; background-color:#fff; transition:.25s; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+  .switch input:checked + .switch-slider{ background-color:var(--green); }
+  .switch input:checked + .switch-slider:before{ transform:translateX(20px); }
   .btn-outline-orange{ border:1px solid var(--orange); color:var(--orange); }
 
   .subgrid2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
@@ -1372,7 +1378,7 @@ async function abrirChamadaDetalhe(chamadaId){
   const r = await callApi('getChamadaDetalhe', { chamadaId, password: adminPassword });
   if(r.error){ alert('Erro: ' + r.error); return; }
   chamadaAtualId = chamadaId;
-  chamadaAlunosCache = r.alunos || [];
+  chamadaAlunosCache = (r.alunos || []).map(a => ({ ...a, status: a.status || 'Falta' }));
   renderChamadaDetalheModal(r);
 }
 
@@ -1382,14 +1388,17 @@ function renderChamadaDetalheModal(r){
       <div class="modal" style="max-width:480px;">
         <button class="modal-close" onclick="closeModal()">✕</button>
         <h3>${r.titulo}</h3>
-        <div style="font-size:11.5px; color:var(--muted); margin-bottom:14px;">${r.turma} — ${r.data}. Aluno presente ganha moedas e XP automaticamente. Pode corrigir a qualquer momento.</div>
+        <div style="font-size:11.5px; color:var(--muted); margin-bottom:14px;">${r.turma} — ${r.data}. Ativa o aluno que esteve presente — ele ganha moedas e XP na hora. Pode corrigir a qualquer momento.</div>
         <div id="chamadaAlunosList" style="max-height:340px; overflow-y:auto;">
           ${chamadaAlunosCache.length ? chamadaAlunosCache.map(a=>`
-            <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border);">
               <span style="font-size:13px; font-weight:600;">${a.nome}</span>
-              <div style="display:flex; gap:6px;">
-                <button class="btn-sm chamada-toggle ${a.status==='Presente'?'btn-primary':'btn-outline-blue'}" onclick="marcarPresenca('${a.id}','Presente', this)">✅ Presente</button>
-                <button class="btn-sm chamada-toggle ${a.status==='Falta'?'btn-outline-red-active':'btn-outline-red'}" onclick="marcarPresenca('${a.id}','Falta', this)">❌ Falta</button>
+              <div style="display:flex; align-items:center; gap:9px;">
+                <span class="chamada-status-label" id="chamada-label-${a.id}" style="font-size:11px; font-weight:700; color:${a.status==='Presente'?'var(--green)':'var(--muted)'};">${a.status==='Presente'?'Presente':'Falta'}</span>
+                <label class="switch">
+                  <input type="checkbox" ${a.status==='Presente'?'checked':''} onchange="marcarPresenca('${a.id}', this.checked)">
+                  <span class="switch-slider"></span>
+                </label>
               </div>
             </div>`).join('') : `<div style="font-size:12px; color:var(--muted); text-align:center; padding:10px 0;">Nenhum aluno ativo nessa turma.</div>`}
         </div>
@@ -1398,14 +1407,19 @@ function renderChamadaDetalheModal(r){
     </div>`;
 }
 
-function marcarPresenca(alunoId, status){
+function marcarPresenca(alunoId, presente){
   const item = chamadaAlunosCache.find(a=>a.id===alunoId);
-  if(item) item.status = status;
-  renderChamadaDetalheModal({ titulo: document.querySelector('.modal h3').textContent, turma: chamadaTurmaAtual, data: '' , alunos: chamadaAlunosCache });
+  if(!item) return;
+  item.status = presente ? 'Presente' : 'Falta';
+  const label = document.getElementById(`chamada-label-${alunoId}`);
+  if(label){
+    label.textContent = item.status;
+    label.style.color = presente ? 'var(--green)' : 'var(--muted)';
+  }
 }
 
 async function salvarChamadaAtual(){
-  const presencas = chamadaAlunosCache.filter(a=>a.status).map(a=>({ alunoId: a.id, status: a.status }));
+  const presencas = chamadaAlunosCache.map(a=>({ alunoId: a.id, status: a.status }));
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
   const r = await callApi('salvarChamada', { chamadaId: chamadaAtualId, presencas, password: adminPassword });
   if(r.error){ alert('Erro: ' + r.error); btn.disabled=false; btn.textContent='Salvar chamada'; return; }
