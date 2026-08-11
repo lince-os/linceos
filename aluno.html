@@ -277,7 +277,7 @@
     <div class="topnav">
       <div class="nav-inner">
         <button class="menu-toggle" onclick="document.querySelector('.nav-btns').classList.toggle('active')">☰</button>
-        <div class="logo" onclick="window.location.href='projetohorizontecarioca.html'">
+        <div class="logo" onclick="window.location.href='index.html'">
           <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
         </div>
         <div class="nav-btns">
@@ -367,7 +367,7 @@ function calcularNivel(xp){
 function renderStudentGate(){
   const saved = sessionStorage.getItem('loggedStudent');
   if(!saved){
-    window.location.href = 'projetohorizontecarioca.html';
+    window.location.href = 'index.html';
     return;
   }
   loggedStudent = JSON.parse(saved);
@@ -383,7 +383,7 @@ function studentLogout(){
   }
   sessionStorage.removeItem('loggedStudent');
   loggedStudent=null;
-  window.location.href = 'projetohorizontecarioca.html';
+  window.location.href = 'index.html';
 }
 
 /* ================= PRESENÇA (HEARTBEAT) =================
