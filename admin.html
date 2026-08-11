@@ -182,6 +182,7 @@
   .ficha-campo-drag.dragging{ opacity:.4; }
   .btn-outline-blue{ border:1px solid var(--blue); color:var(--blue); }
   .btn-outline-red{ border:1px solid var(--red); color:var(--red); }
+  .btn-outline-red-active{ border:1px solid var(--red); background:var(--red); color:#fff; }
   .btn-outline-orange{ border:1px solid var(--orange); color:var(--orange); }
 
   .subgrid2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
@@ -1132,6 +1133,7 @@ function renderSectionCursos(){
               <td>${t.Turma}</td><td>${t.Curso}</td><td>${t.Total_Aulas}</td><td>${t.Horario||'—'}</td><td>${t.Local_Nome||'—'}</td>
               <td>
                 <button class="btn-sm btn-outline-blue" onclick="openTurmaEditForm('${t.Turma}')">✏️ Editar</button>
+                <button class="btn-sm" style="margin-left:6px; background:var(--orange-soft); color:var(--orange-dark); border:1px solid var(--orange);" onclick="abrirChamadasDaTurma('${t.Turma}')">📋 Chamada</button>
                 <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteTurmaConfirm('${t.Turma}')">🗑️</button>
               </td>
             </tr>`).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma turma cadastrada.</td></tr>`}</tbody>
@@ -1327,6 +1329,98 @@ async function deleteCursoConfirm(nome){
 }
 
 /* ================= TURMAS ================= */
+/* ================= CHAMADA (presença) ================= */
+let chamadaTurmaAtual = null;
+let chamadaAtualId = null;
+let chamadaAlunosCache = [];
+
+async function abrirChamadasDaTurma(turma){
+  chamadaTurmaAtual = turma;
+  const r = await callApi('listChamadasDaTurma', { turma, password: adminPassword });
+  if(r.error){ alert('Erro: ' + r.error); return; }
+  const chamadas = Array.isArray(r) ? r : [];
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:520px;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Chamadas — ${turma}</h3>
+        <div class="field"><label>NOVA CHAMADA</label><input id="nova-chamada-titulo" placeholder="Ex: Aula 8"></div>
+        <button class="btn-primary" style="width:100%; margin-bottom:16px;" onclick="criarChamadaEAbrir()">+ Criar chamada</button>
+        <div style="border-top:1px solid var(--border); padding-top:14px;">
+          ${chamadas.length ? chamadas.map(c=>`
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border);">
+              <div><b style="font-size:13px;">${c.titulo}</b><div style="font-size:11px; color:var(--muted);">${c.data}</div></div>
+              <div>
+                <button class="btn-sm btn-outline-blue" onclick="abrirChamadaDetalhe('${c.id}')">Fazer/editar</button>
+                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="excluirChamadaConfirm('${c.id}','${String(c.titulo).replace(/'/g,"")}')">🗑️</button>
+              </div>
+            </div>`).join('') : `<div style="font-size:12px; color:var(--muted); text-align:center; padding:10px 0;">Nenhuma chamada criada ainda pra essa turma.</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+async function criarChamadaEAbrir(){
+  const titulo = document.getElementById('nova-chamada-titulo').value.trim();
+  if(!titulo){ alert('Dê um título pra chamada, ex: Aula 8'); return; }
+  const r = await callApi('criarChamada', { turma: chamadaTurmaAtual, titulo, password: adminPassword });
+  if(r.error){ alert('Erro: ' + r.error); return; }
+  await abrirChamadaDetalhe(r.id);
+}
+
+async function abrirChamadaDetalhe(chamadaId){
+  const r = await callApi('getChamadaDetalhe', { chamadaId, password: adminPassword });
+  if(r.error){ alert('Erro: ' + r.error); return; }
+  chamadaAtualId = chamadaId;
+  chamadaAlunosCache = r.alunos || [];
+  renderChamadaDetalheModal(r);
+}
+
+function renderChamadaDetalheModal(r){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:480px;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>${r.titulo}</h3>
+        <div style="font-size:11.5px; color:var(--muted); margin-bottom:14px;">${r.turma} — ${r.data}. Aluno presente ganha moedas e XP automaticamente. Pode corrigir a qualquer momento.</div>
+        <div id="chamadaAlunosList" style="max-height:340px; overflow-y:auto;">
+          ${chamadaAlunosCache.length ? chamadaAlunosCache.map(a=>`
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border);">
+              <span style="font-size:13px; font-weight:600;">${a.nome}</span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-sm chamada-toggle ${a.status==='Presente'?'btn-primary':'btn-outline-blue'}" onclick="marcarPresenca('${a.id}','Presente', this)">✅ Presente</button>
+                <button class="btn-sm chamada-toggle ${a.status==='Falta'?'btn-outline-red-active':'btn-outline-red'}" onclick="marcarPresenca('${a.id}','Falta', this)">❌ Falta</button>
+              </div>
+            </div>`).join('') : `<div style="font-size:12px; color:var(--muted); text-align:center; padding:10px 0;">Nenhum aluno ativo nessa turma.</div>`}
+        </div>
+        <button class="btn-primary" style="width:100%; margin-top:16px;" onclick="salvarChamadaAtual()">Salvar chamada</button>
+      </div>
+    </div>`;
+}
+
+function marcarPresenca(alunoId, status){
+  const item = chamadaAlunosCache.find(a=>a.id===alunoId);
+  if(item) item.status = status;
+  renderChamadaDetalheModal({ titulo: document.querySelector('.modal h3').textContent, turma: chamadaTurmaAtual, data: '' , alunos: chamadaAlunosCache });
+}
+
+async function salvarChamadaAtual(){
+  const presencas = chamadaAlunosCache.filter(a=>a.status).map(a=>({ alunoId: a.id, status: a.status }));
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const r = await callApi('salvarChamada', { chamadaId: chamadaAtualId, presencas, password: adminPassword });
+  if(r.error){ alert('Erro: ' + r.error); btn.disabled=false; btn.textContent='Salvar chamada'; return; }
+  await refreshCache();
+  closeModal();
+}
+
+async function excluirChamadaConfirm(chamadaId, titulo){
+  if(!confirm(`Excluir "${titulo}"? Isso desfaz moedas/XP que já foram creditados por ela.`)) return;
+  const r = await callApi('excluirChamada', { chamadaId, password: adminPassword });
+  if(r.error){ alert('Erro: ' + r.error); return; }
+  await refreshCache();
+  await abrirChamadasDaTurma(chamadaTurmaAtual);
+}
+
 async function openTurmaForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
