@@ -277,7 +277,7 @@
     <div class="topnav">
       <div class="nav-inner">
         <button class="menu-toggle" onclick="document.querySelector('.nav-btns').classList.toggle('active')">☰</button>
-        <div class="logo" onclick="window.location.href='index.html'">
+        <div class="logo" onclick="window.location.href='projetohorizontecarioca.html'">
           <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
         </div>
         <div class="nav-btns">
@@ -410,6 +410,31 @@ window.addEventListener('pagehide', function(){
 });
 
 /* ================= TABS ================= */
+async function abrirMinhaFrequencia(){
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:420px; text-align:center;"><p style="padding:30px 0; color:rgba(233,229,218,0.5);">Carregando...</p></div></div>`;
+  const r = await callApi('getFrequenciaAluno', { id: loggedStudent.id });
+  if(r.error){ document.getElementById('modalRoot').innerHTML = `<div class="modal-bg" onclick="closeModal()"><div class="modal"><p>Erro: ${r.error}</p></div></div>`; return; }
+  const cores = { 'Presente':'var(--accent)', 'Falta':'var(--red)', 'Ainda não registrada':'rgba(233,229,218,0.35)' };
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:420px;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Minha frequência</h3>
+        <div style="display:flex; gap:10px; margin-bottom:16px;">
+          <div style="flex:1; background:var(--navy-2); border-radius:10px; padding:12px; text-align:center;"><div style="font-size:20px; font-weight:700; color:var(--accent);">${r.presencas}</div><div style="font-size:10.5px; color:rgba(233,229,218,0.5);">presenças</div></div>
+          <div style="flex:1; background:var(--navy-2); border-radius:10px; padding:12px; text-align:center;"><div style="font-size:20px; font-weight:700; color:var(--red);">${r.faltas}</div><div style="font-size:10.5px; color:rgba(233,229,218,0.5);">faltas</div></div>
+        </div>
+        <div style="max-height:280px; overflow-y:auto;">
+          ${r.detalhado.length ? r.detalhado.map(d=>`
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+              <div><b style="font-size:13px;">${d.titulo}</b><div style="font-size:10.5px; color:rgba(233,229,218,0.4);">${d.data}</div></div>
+              <span style="font-size:11.5px; font-weight:700; color:${cores[d.status]||'rgba(233,229,218,0.5)'};">${d.status}</span>
+            </div>`).join('') : `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:14px 0;">Nenhuma chamada registrada ainda.</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
 function switchTab(tab){
   activeTab = tab;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
@@ -424,6 +449,7 @@ async function renderStudentArea(){
   iniciarHeartbeat();
   const myTx = await callApi('getStudentHistory', { studentId: s.id });
   const conquistasDef = await callApi('listConquistas', {});
+  const pctTurma = s.totalAulas > 0 ? Math.round((s.aulaAtualTurma / s.totalAulas) * 100) : 0;
   const pct = s.progresso;
   const nivelInfo = calcularNivel(s.xp);
   const initials = s.nome.split(' ').map(w=>w[0]).slice(0,2).join('');
@@ -467,8 +493,12 @@ async function renderStudentArea(){
 
     <div class="progress-strip">
       <div class="ps-block">
-        <div class="ps-label"><span>${s.curso}</span><span>${s.aulas}/${s.totalAulas} aulas — ${pct}%</span></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="ps-label"><span>${s.curso}</span><span>Aula ${s.aulaAtualTurma} de ${s.totalAulas} — ${pctTurma}%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pctTurma}%"></div></div>
+      </div>
+      <div class="ps-block">
+        <div class="ps-label"><span>Sua frequência</span><span>${s.aulas} presenças <a href="#" onclick="event.preventDefault(); abrirMinhaFrequencia();" style="color:var(--accent); text-decoration:underline; margin-left:6px;">ver detalhes</a></span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:var(--accent);"></div></div>
       </div>
       <div class="ps-block">
         <div class="ps-label"><span>Nível ${nivelInfo.nivel}</span><span>${nivelInfo.proximoNome ? 'Faltam ' + nivelInfo.xpFaltante + ' XP' : 'Nível máximo 🎉'}</span></div>
