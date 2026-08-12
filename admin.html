@@ -524,7 +524,7 @@ function renderAdminAlunosTable(){
       <td>${s.id}</td><td>${s.nomeCompleto}</td>
       <td><span class="status-pill ${s.online?'active':'inactive'}"><span class="dot"></span>${s.online?'ONLINE':'OFFLINE'}</span></td>
       <td>${s.curso}</td>
-      <td>${s.aulas} presenças <span style="color:var(--muted); font-size:10.5px;">(aula ${s.aulaAtualTurma}/${s.totalAulas})</span> ${s.aulas < s.totalAulas ? `<button class="btn-sm btn-outline-blue" style="margin-left:6px;" onclick="incrementLesson('${s.id}')">+1 aula</button>` : ''}</td>
+      <td>${s.aulas} presenças <span style="color:var(--muted); font-size:10.5px;">(aula ${s.aulaAtualTurma}/${s.totalAulas})</span></td>
       <td>${s.projetos} <button class="btn-sm btn-outline-blue" style="margin-left:6px;" onclick="incrementProjeto('${s.id}')">+1</button></td>
       <td>${s.progresso}%</td>
       <td><span style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--muted);">${s.moedas}🪙 ${s.xp}⚡</span>
@@ -868,7 +868,6 @@ async function excluirMatricula(row){
   openFichaAluno(id);
 }
 
-async function incrementLesson(id){ const r = await callApi('incrementLesson', { id, password: adminPassword }); if(r.error){ alert('Erro: '+r.error); return;} await refreshCache(); renderSectionAlunos(); }
 async function incrementProjeto(id){ const r = await callApi('incrementProjeto', { id, password: adminPassword, delta: 1 }); if(r.error){ alert('Erro: '+r.error); return;} await refreshCache(); renderSectionAlunos(); }
 async function toggleStudentStatus(id){ const r = await callApi('toggleStatus', { id, password: adminPassword }); if(r.error){ alert('Erro: '+r.error); return;} await refreshCache(); renderSectionAlunos(); }
 async function resetPasswordConfirm(id, nome){
@@ -3032,3 +3031,4 @@ window.onload = renderAdminGate;
 </script>
 </body>
 </html>
+
