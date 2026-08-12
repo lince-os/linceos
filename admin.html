@@ -8,16 +8,16 @@
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
   :root{
-    --bg:#F1F4F9; --surface:#FFFFFF; --surface-2:#F7F9FC;
-    --ink:#1E293B; --muted:#8792A2; --border:#E7ECF3;
-    --blue:#2F6FED; --blue-dark:#1E54C4; --blue-soft:#E7EFFF;
-    --orange:#FF7A1A; --orange-dark:#E4640A; --orange-soft:#FFE9D9;
-    --green:#12B76A; --green-soft:#DDF9EC;
-    --red:#F04438; --red-soft:#FEE4E2;
-    --topbar:#151A2D; --sidebar:#FFFFFF;
-    --radius-lg:16px; --radius-md:12px; --radius-sm:8px;
-    --shadow: 0 1px 3px rgba(20,26,50,0.06), 0 1px 2px rgba(20,26,50,0.04);
-    --shadow-lg: 0 20px 45px -12px rgba(20,26,50,0.25);
+    --bg:#F3F4F6; --surface:#FFFFFF; --surface-2:#F8F9FB;
+    --ink:#1C2130; --muted:#7C8496; --border:#E5E7EC;
+    --blue:#3A56B8; --blue-dark:#2A3F91; --blue-soft:#EBEEF9;
+    --orange:#AD6A34; --orange-dark:#8A5427; --orange-soft:#F3EBE1;
+    --green:#227A57; --green-soft:#E4F2EB;
+    --red:#C13E3E; --red-soft:#F8E9E9;
+    --topbar:#14161F; --sidebar:#FFFFFF;
+    --radius-lg:14px; --radius-md:10px; --radius-sm:7px;
+    --shadow: 0 1px 2px rgba(20,22,31,0.05), 0 1px 1px rgba(20,22,31,0.04);
+    --shadow-lg: 0 16px 36px -14px rgba(20,22,31,0.22);
     --sbw:250px; --tbh:60px;
   }
   *{box-sizing:border-box;}
@@ -30,6 +30,8 @@
   }
   a{color:inherit; text-decoration:none;}
   .hidden{display:none !important;}
+  .ic-svg{display:inline-block; vertical-align:-3px; flex-shrink:0;}
+  .btn-sm .ic-svg{vertical-align:-3px; margin-right:3px;}
   ::-webkit-scrollbar{ height:8px; width:8px; }
   ::-webkit-scrollbar-thumb{ background:#CBD5E1; border-radius:8px; }
 
@@ -196,6 +198,41 @@
   .chamada-toggle-row:has(input:checked) .lbl-presente{ color:var(--green); }
   .btn-outline-orange{ border:1px solid var(--orange); color:var(--orange); }
 
+  /* ===== TABS ===== */
+  .tabs-bar{ display:flex; gap:4px; margin-bottom:16px; border-bottom:1px solid var(--border); }
+  .tab-btn{ background:none; border:none; padding:9px 4px; margin-right:18px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:.15s ease; }
+  .tab-btn:hover{ color:var(--ink); }
+  .tab-btn.on{ color:var(--blue); border-bottom-color:var(--blue); }
+
+  /* ===== CURSOS: grupos por categoria + cards ===== */
+  .cat-group{ margin-top:22px; }
+  .cat-group-head{ display:flex; align-items:center; gap:9px; margin-bottom:12px; }
+  .cat-group-head h3{ font-family:'Space Grotesk',sans-serif; font-size:14.5px; margin:0; }
+  .cat-dot{ width:26px; height:26px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .cat-count{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border); padding:1px 8px; border-radius:20px; }
+  .empty-hint{ font-size:12px; color:var(--muted); border:1px dashed var(--border); border-radius:var(--radius-md); padding:16px; text-align:center; }
+  .course-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
+  .course-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px 15px; cursor:pointer; transition:.15s ease; box-shadow:var(--shadow); }
+  .course-card:hover{ border-color:var(--blue); transform:translateY(-1px); box-shadow:var(--shadow-lg); }
+  .course-card-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .course-card-top h4{ font-family:'Space Grotesk',sans-serif; font-size:13.5px; font-weight:700; margin:0; line-height:1.3; }
+  .course-card .chev{ color:var(--muted); flex-shrink:0; }
+  .course-card-meta{ font-size:11px; color:var(--muted); margin-top:6px; }
+  .course-card-foot{ margin-top:12px; font-size:11px; color:var(--ink); font-family:'JetBrains Mono',monospace; display:flex; align-items:center; gap:5px; }
+
+  /* ===== CURSO: página de detalhe ===== */
+  .btn-back{ display:inline-flex; align-items:center; gap:6px; background:none; border:1px solid var(--border); color:var(--ink); font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; padding:7px 12px; border-radius:var(--radius-sm); cursor:pointer; }
+  .btn-back:hover{ background:var(--surface-2); }
+  .curso-header-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px 22px; box-shadow:var(--shadow); margin-bottom:16px; }
+  .curso-header-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .curso-header-actions{ display:flex; gap:8px; }
+  .cat-pill{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; padding:5px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:.03em; }
+  .curso-header-card h2{ font-family:'Space Grotesk',sans-serif; font-size:20px; margin:0 0 4px; }
+  .curso-header-meta{ font-size:12px; color:var(--muted); }
+  .curso-header-desc{ font-size:12.5px; color:var(--ink); margin:10px 0 0; line-height:1.5; max-width:640px; }
+  .btn-primary-sm{ display:inline-flex; align-items:center; gap:4px; background:var(--blue); color:#fff; border:none; padding:7px 12px; border-radius:var(--radius-sm); font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11.5px; cursor:pointer; }
+  .btn-primary-sm:hover{ background:var(--blue-dark); }
+
   .subgrid2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   @media (max-width:800px){ .subgrid2{ grid-template-columns:1fr; } }
 
@@ -277,6 +314,39 @@ let adminPassword = null;
 let alunosOnlinePollInterval = null;
 let currentSection = 'dashboard';
 const chartInstances = {};
+
+/* ================= ÍCONES (SVG, substitui emojis) ================= */
+const ICONS = {
+  dashboard: '<path d="M3 13h8V3H3v10Zm0 8h8v-6H3v6Zm10 0h8V11h-8v10Zm0-18v6h8V3h-8Z"/>',
+  alunos: '<path d="M12 3 2 8l10 5 8-4v6"/><path d="M6 10.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5" fill="none"/>',
+  cursos: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5A2.5 2.5 0 0 0 4 20.5V4.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" fill="none"/>',
+  instrutores: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7" fill="none"/><path d="M17 4.5c1.8.5 3 2 3 3.9s-1.2 3.4-3 3.9" fill="none"/>',
+  parceiros: '<path d="M8.5 14.5 4 19v-4.5H2V7h6.5l3 3-3 3-3-3" fill="none"/><path d="M15.5 9.5 20 5v4.5h2V17h-6.5l-3-3 3-3 3 3" fill="none"/>',
+  leads: '<path d="M3 17 9 11l4 4 8-8" fill="none"/><path d="M15 7h6v6" fill="none"/>',
+  conquistas: '<circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 21l5-2.5L17 21l-1.5-8.5" fill="none"/>',
+  recompensas: '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M8 8c-1.7 0-3-1-3-2.5S6.3 3 8 3s4 2 4 5c0-3 2.3-5 4-5s3 1 3 2.5S17.7 8 16 8" fill="none"/>',
+  site: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 4 5.8 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.8-4-9s1.5-6.5 4-9Z" fill="none"/>',
+  edit: '<path d="m14.5 3.5 2 2L6 16H4v-2L14.5 3.5Z" fill="none"/>',
+  trash: '<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11" fill="none"/>',
+  plus: '<path d="M8 2.5v11M2.5 8h11" fill="none"/>',
+  clipboard: '<rect x="4" y="3" width="12" height="14" rx="1.5"/><path d="M7 3V2h6v1M6.5 9h7M6.5 12.5h5" fill="none"/>',
+  back: '<path d="M12 4 6 10l6 6" fill="none"/>',
+  chevron: '<path d="M6 4l6 6-6 6" fill="none"/>',
+  search: '<circle cx="8.5" cy="8.5" r="5.5"/><path d="m17 17-4-4" fill="none"/>',
+  bell: '<path d="M10 3a4 4 0 0 0-4 4v3c0 1-.5 2-1.5 3h11c-1-1-1.5-2-1.5-3V7a4 4 0 0 0-4-4Z" fill="none"/><path d="M8.5 17a1.5 1.5 0 0 0 3 0"/>',
+  home: '<path d="M3 9.5 10 3l7 6.5V17H3V9.5Z" fill="none"/>',
+  logout: '<path d="M8 3H4v14h4M13 6l4 4-4 4M17 10H7" fill="none"/>',
+  burger: '<path d="M3 6h14M3 10h14M3 14h14" fill="none"/>',
+  book: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5A2.5 2.5 0 0 0 4 20.5V4.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" fill="none"/>',
+  wallet: '<rect x="2.5" y="6" width="15" height="11" rx="2"/><path d="M13 11.5h4v3h-4a1.5 1.5 0 0 1 0-3Z" fill="var(--surface)"/>',
+  gift: '<rect x="3" y="9" width="14" height="9" rx="1"/><path d="M2 6h16v3H2zM10 6v12M10 6C9 3.5 6 3 6 5.5S9 7 10 6ZM10 6c1-2.5 4-3 4-.5S11 7 10 6Z" fill="none"/>',
+  heart: '<path d="M10 17.5 3.5 11c-2-2-1.7-5 .5-6.5 2-1.4 4.3-.8 6 1 1.7-1.8 4-2.4 6-1 2.2 1.5 2.5 4.5.5 6.5L10 17.5Z"/>',
+  close: '<path d="M5 5l10 10M15 5 5 15" fill="none"/>',
+};
+function icon(name, size, cls){
+  size = size || 18;
+  return `<svg class="ic-svg${cls?' '+cls:''}" width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${ICONS[name]||''}</svg>`;
+}
 
 function destroyChart(id){ if(chartInstances[id]){ chartInstances[id].destroy(); delete chartInstances[id]; } }
 function whenChartReady(callback){
@@ -440,15 +510,15 @@ function adminLogout(){
 
 /* ================= BOOT / LAYOUT ================= */
 const MENU = [
-  { section:'dashboard',   icon:'📊', label:'Visão Geral' },
-  { section:'alunos',      icon:'🎒', label:'Alunos' },
-  { section:'cursos',      icon:'📘', label:'Cursos' },
-  { section:'instrutores', icon:'👨‍🏫', label:'Instrutores' },
-  { section:'parceiros',   icon:'🤝', label:'Parceiros' },
-  { section:'leads',       icon:'📈', label:'Leads (CRM)' },
-  { section:'conquistas',  icon:'🏆', label:'Conquistas' },
-  { section:'recompensas', icon:'🎁', label:'Recompensas' },
-  { section:'site',        icon:'🌐', label:'Conteúdo do Site' },
+  { section:'dashboard',   icon:'dashboard',   label:'Visão Geral' },
+  { section:'alunos',      icon:'alunos',      label:'Alunos' },
+  { section:'cursos',      icon:'cursos',      label:'Cursos' },
+  { section:'instrutores', icon:'instrutores', label:'Instrutores' },
+  { section:'parceiros',   icon:'parceiros',   label:'Parceiros' },
+  { section:'leads',       icon:'leads',       label:'Leads (CRM)' },
+  { section:'conquistas',  icon:'conquistas',  label:'Conquistas' },
+  { section:'recompensas', icon:'recompensas', label:'Recompensas' },
+  { section:'site',        icon:'site',        label:'Conteúdo do Site' },
 ];
 
 async function loadAllAndBuildApp(){
@@ -486,16 +556,16 @@ function buildShell(){
     </div>
     <div class="topbar" id="topbar">
       <div class="tb-left">
-        <button class="tb-burger" onclick="toggleSidebar()">☰</button>
-        <div class="tb-search"><span>🔍</span><input placeholder="Buscar..." disabled></div>
+        <button class="tb-burger" onclick="toggleSidebar()">${icon('burger',18)}</button>
+        <div class="tb-search"><span>${icon('search',16)}</span><input placeholder="Buscar..." disabled></div>
       </div>
       <div class="tb-right">
-        <div class="tb-icon" onclick="switchSection('recompensas')">🔔<span class="tb-badge" id="tbNotifBadge">0</span></div>
+        <div class="tb-icon" onclick="switchSection('recompensas')">${icon('bell',18)}<span class="tb-badge" id="tbNotifBadge">0</span></div>
         <div class="tb-user" onclick="document.getElementById('tbUserMenu').classList.toggle('show')">
           <div class="av">A</div><span>Admin</span>
           <div class="tb-user-menu" id="tbUserMenu">
-            <a href="projetohorizontecarioca.html">🏠 Voltar ao site</a>
-            <button onclick="adminLogout()">↪ Sair</button>
+            <a href="projetohorizontecarioca.html">${icon('home',15)} Voltar ao site</a>
+            <button onclick="adminLogout()">${icon('logout',15)} Sair</button>
           </div>
         </div>
       </div>
@@ -507,7 +577,7 @@ function buildShell(){
   document.getElementById('tbNotifBadge').textContent = notif;
   document.getElementById('sbMenu').innerHTML = `
     <div class="sb-label">Menu</div>
-    ${MENU.map(m=>`<div class="sb-item" id="mi-${m.section}" title="${m.label}" onclick="switchSection('${m.section}')"><span class="ic">${m.icon}</span><span>${m.label}</span>${m.section==='recompensas' && notif ? `<span class="sb-count">${notif}</span>` : ''}</div>`).join('')}
+    ${MENU.map(m=>`<div class="sb-item" id="mi-${m.section}" title="${m.label}" onclick="switchSection('${m.section}')"><span class="ic">${icon(m.icon,18)}</span><span>${m.label}</span>${m.section==='recompensas' && notif ? `<span class="sb-count">${notif}</span>` : ''}</div>`).join('')}
   `;
   if(localStorage.getItem('adminSidebarCollapsed')==='1') document.body.classList.add('sidebar-collapsed');
   document.addEventListener('click', (e)=>{
@@ -752,7 +822,7 @@ async function openCheckinConfigForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:360px;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Bônus do Check-in diário</h3>
         <div class="m-meta" style="margin-bottom:14px;">Quanto cada aluno ganha ao fazer o check-in do dia (1x por dia).</div>
         <div class="field"><label>MOEDAS</label><input id="cfg-checkin-moedas" type="number" min="0" value="${cfg.moedas}"></div>
@@ -777,7 +847,7 @@ async function openChamadaConfigForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:360px;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Bônus da Chamada</h3>
         <div class="m-meta" style="margin-bottom:14px;">Quanto cada aluno ganha ao ser marcado Presente numa chamada (aula 8, aula 9...).</div>
         <div class="field"><label>MOEDAS</label><input id="cfg-chamada-moedas" type="number" min="0" value="${cfg.moedas}"></div>
@@ -886,7 +956,7 @@ function renderFichaModal(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:720px; max-height:88vh; overflow-y:auto;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; letter-spacing:1px; color:var(--muted); margin-bottom:4px;">MATRÍCULA</div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
           <h3 style="margin:0;">${a.nomeCompleto}</h3>
@@ -1071,7 +1141,7 @@ function openRewardForm(id, nome){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Ajustar recompensas</h3>
         <div class="m-meta">${nome}</div>
         <div class="field"><label>MOEDAS</label><input id="rw-moedas" type="number" value="0"></div>
@@ -1093,7 +1163,7 @@ async function openStudentForm(prefill){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar aluno</h3>
         ${prefill.leadNota ? `<div style="background:var(--blue-soft); color:var(--blue-dark); font-size:11.5px; padding:9px 11px; border-radius:8px; margin-bottom:14px;">${prefill.leadNota}</div>` : ''}
         <div class="field"><label>NOME SOCIAL</label><input id="new-stu-social" value="${String(prefill.nome||'').replace(/"/g,'&quot;')}"></div>
@@ -1123,64 +1193,130 @@ async function createStudent(){
 }
 
 /* ================= CURSOS ================= */
+const cursosViewState = { tab: 'cursos', cursoSelecionado: null };
+const CATEGORIA_META = {
+  Pago:     { label: 'Cursos pagos',    icon: 'wallet', color: 'var(--blue)',   soft: 'var(--blue-soft)' },
+  Gratuito: { label: 'Cursos gratuitos',icon: 'gift',   color: 'var(--green)',  soft: 'var(--green-soft)' },
+  Projeto:  { label: 'Projeto Horizonte Carioca', icon: 'heart', color: 'var(--orange)', soft: 'var(--orange-soft)' },
+};
+function categoriaDoCurso(nome){
+  const det = adminCursosDetalhadoCache.find(x=>x.Curso===nome) || {};
+  return CATEGORIA_META[det.Categoria] ? det.Categoria : 'Gratuito';
+}
+function cursosTabsHtml(){
+  return `<div class="tabs-bar">
+    <button class="tab-btn ${cursosViewState.tab==='cursos'?'on':''}" onclick="cursosViewState.tab='cursos'; renderSectionCursos();">Cursos</button>
+    <button class="tab-btn ${cursosViewState.tab==='conteudo'?'on':''}" onclick="cursosViewState.tab='conteudo'; renderSectionCursos();">Conteúdo (Disciplinas &amp; Aulas)</button>
+  </div>`;
+}
 function renderSectionCursos(){
+  cursosViewState.cursoSelecionado = null;
+  if(cursosViewState.tab === 'conteudo'){ renderCursosConteudoTab(); return; }
+
+  const grupos = { Pago: [], Gratuito: [], Projeto: [] };
+  adminCursosCache.forEach(c => grupos[categoriaDoCurso(c)].push(c));
+
   document.getElementById('pageArea').innerHTML = `
     ${pageHead('cursos')}
+    ${cursosTabsHtml()}
     <div class="admin-actions">
-      <button onclick="openCursoForm()">+ Cadastrar curso</button>
-      <button onclick="openTurmaForm()">+ Adicionar turma</button>
+      <button onclick="openCursoForm()">${icon('plus',14)} Cadastrar curso</button>
+      <button class="secondary" onclick="openTurmaForm()">${icon('plus',14)} Adicionar turma</button>
     </div>
     <div class="stats-row">
       <div class="stat-card"><div class="stat-label">Total de cursos</div><div class="stat-value">${adminCursosCache.length}</div></div>
       <div class="stat-card"><div class="stat-label">Total de turmas</div><div class="stat-value">${adminTurmasCache.length}</div></div>
     </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Cursos cadastrados</h3></div>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>Curso</th><th>Tipo</th><th>Modalidade</th><th>Turmas vinculadas</th><th>Ações</th></tr></thead>
-          <tbody>${adminCursosCache.map(c=>{
-            const det = adminCursosDetalhadoCache.find(x=>x.Curso===c) || {};
-            const turmasDoCurso = adminTurmasCache.filter(t=>t.Curso===c);
-            return `
-            <tr>
-              <td>${c}</td><td>${det.Tipo || '—'}</td><td>${det.Modalidade || '—'}</td>
-              <td>${turmasDoCurso.length}
-                ${turmasDoCurso.length ? `<select style="margin-left:8px; font-size:11px; padding:3px 6px; border-radius:6px;" onchange="if(this.value) openTurmaEditForm(this.value); this.selectedIndex=0;">
-                  <option value="">Ver turmas ▾</option>
-                  ${turmasDoCurso.map(t=>`<option value="${t.Turma}">${t.Turma}</option>`).join('')}
-                </select>` : ''}
-              </td>
-              <td>
-                <button class="btn-sm btn-outline-blue" onclick="openCursoEditForm('${c.replace(/'/g,"")}')">✏️ Editar</button>
-                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteCursoConfirm('${c.replace(/'/g,"")}')">🗑️</button>
-              </td>
-            </tr>`;}).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum curso cadastrado.</td></tr>`}</tbody>
-        </table>
+    ${Object.keys(grupos).map(cat => cursosGrupoHtml(cat, grupos[cat])).join('')}
+  `;
+}
+function cursosGrupoHtml(categoria, lista){
+  const meta = CATEGORIA_META[categoria];
+  return `
+    <div class="cat-group">
+      <div class="cat-group-head">
+        <span class="cat-dot" style="background:${meta.soft}; color:${meta.color};">${icon(meta.icon,15)}</span>
+        <h3>${meta.label}</h3><span class="cat-count">${lista.length}</span>
       </div>
+      ${lista.length ? `<div class="course-grid">${lista.map(c=>courseCardHtml(c)).join('')}</div>`
+        : `<div class="empty-hint">Nenhum curso cadastrado nessa categoria ainda.</div>`}
+    </div>`;
+}
+function courseCardHtml(nome){
+  const det = adminCursosDetalhadoCache.find(x=>x.Curso===nome) || {};
+  const turmasDoCurso = adminTurmasCache.filter(t=>t.Curso===nome);
+  return `
+    <div class="course-card" onclick="renderCursoDetalhe('${nome.replace(/'/g,"\\'")}')">
+      <div class="course-card-top">
+        <h4>${nome}</h4>
+        <span class="chev">${icon('chevron',16)}</span>
+      </div>
+      <div class="course-card-meta">${det.Tipo || 'Sem tipo definido'} ${det.Modalidade ? '· '+det.Modalidade : ''}</div>
+      <div class="course-card-foot">
+        <span>${icon('cursos',14)} ${turmasDoCurso.length} turma${turmasDoCurso.length===1?'':'s'}</span>
+      </div>
+    </div>`;
+}
+function renderCursoDetalhe(nome){
+  cursosViewState.cursoSelecionado = nome;
+  const det = adminCursosDetalhadoCache.find(x=>x.Curso===nome) || {};
+  const categoria = categoriaDoCurso(nome);
+  const meta = CATEGORIA_META[categoria];
+  const turmasDoCurso = adminTurmasCache.filter(t=>t.Curso===nome);
+  const totalAulas = turmasDoCurso.reduce((s,t)=>s+(parseInt(t.Total_Aulas)||0),0);
+
+  document.getElementById('pageArea').innerHTML = `
+    <div class="page-head">
+      <button class="btn-back" onclick="renderSectionCursos()">${icon('back',15)} Cursos</button>
+      <div class="breadcrumb">Painel <b>›</b> Cursos <b>›</b> ${nome}</div>
+    </div>
+    <div class="curso-header-card">
+      <div class="curso-header-top">
+        <span class="cat-pill" style="background:${meta.soft}; color:${meta.color};">${icon(meta.icon,13)} ${categoria}</span>
+        <div class="curso-header-actions">
+          <button class="btn-sm btn-outline-blue" onclick="openCursoEditForm('${nome.replace(/'/g,"\\'")}')">${icon('edit',13)} Editar</button>
+          <button class="btn-sm btn-outline-red" onclick="deleteCursoConfirm('${nome.replace(/'/g,"\\'")}')">${icon('trash',13)}</button>
+        </div>
+      </div>
+      <h2>${nome}</h2>
+      <div class="curso-header-meta">${det.Tipo || 'Sem tipo definido'} ${det.Modalidade ? '· '+det.Modalidade : ''} ${det.Carga_Horaria ? '· '+det.Carga_Horaria : ''}</div>
+      ${det.Descricao ? `<p class="curso-header-desc">${det.Descricao}</p>` : ''}
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Turmas</div><div class="stat-value">${turmasDoCurso.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Aulas (soma das turmas)</div><div class="stat-value">${totalAulas}</div></div>
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h3>Turmas cadastradas</h3></div>
+      <div class="panel-head">
+        <h3>Turmas de ${nome}</h3>
+        <button class="btn-sm btn-primary-sm" onclick="openTurmaForm('${nome.replace(/'/g,"\\'")}')">${icon('plus',13)} Adicionar turma</button>
+      </div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Turma</th><th>Curso</th><th>Aulas</th><th>Horário</th><th>Local</th><th>Ações</th></tr></thead>
-          <tbody>${adminTurmasCache.map(t=>`
+          <thead><tr><th>Turma</th><th>Aulas</th><th>Horário</th><th>Local</th><th>Ações</th></tr></thead>
+          <tbody>${turmasDoCurso.map(t=>`
             <tr>
-              <td>${t.Turma}</td><td>${t.Curso}</td><td>${t.Total_Aulas}</td><td>${t.Horario||'—'}</td><td>${t.Local_Nome||'—'}</td>
+              <td>${t.Turma}</td><td>${t.Total_Aulas}</td><td>${t.Horario||'—'}</td><td>${t.Local_Nome||'—'}</td>
               <td>
-                <button class="btn-sm btn-outline-blue" onclick="openTurmaEditForm('${t.Turma}')">✏️ Editar</button>
-                <button class="btn-sm" style="margin-left:6px; background:var(--orange-soft); color:var(--orange-dark); border:1px solid var(--orange);" onclick="abrirChamadasDaTurma('${t.Turma}')">📋 Chamada</button>
-                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteTurmaConfirm('${t.Turma}')">🗑️</button>
+                <button class="btn-sm btn-outline-blue" onclick="openTurmaEditForm('${t.Turma}')">${icon('edit',13)} Editar</button>
+                <button class="btn-sm btn-outline-orange" onclick="abrirChamadasDaTurma('${t.Turma}')">${icon('clipboard',13)} Chamada</button>
+                <button class="btn-sm btn-outline-red" onclick="deleteTurmaConfirm('${t.Turma}')">${icon('trash',13)}</button>
               </td>
-            </tr>`).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma turma cadastrada.</td></tr>`}</tbody>
+            </tr>`).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma turma cadastrada para esse curso ainda.</td></tr>`}</tbody>
         </table>
       </div>
     </div>
-
+  `;
+}
+function renderCursosConteudoTab(){
+  document.getElementById('pageArea').innerHTML = `
+    ${pageHead('cursos')}
+    ${cursosTabsHtml()}
     <div class="admin-actions">
-      <button onclick="openDisciplinaForm()">+ Cadastrar disciplina</button>
-      <button class="secondary" onclick="openComponenteForm()">+ Cadastrar aula</button>
+      <button onclick="openDisciplinaForm()">${icon('plus',14)} Cadastrar disciplina</button>
+      <button class="secondary" onclick="openComponenteForm()">${icon('plus',14)} Cadastrar aula</button>
     </div>
     <div class="stats-row">
       <div class="stat-card"><div class="stat-label">Disciplinas cadastradas</div><div class="stat-value">${adminDisciplinasCache.length}</div></div>
@@ -1197,8 +1333,8 @@ function renderSectionCursos(){
               <td>${d.Nome}</td>
               <td><span class="status-pill clickable ${String(d.Ativo).toLowerCase()==='sim'?'active':'inactive'}" onclick="toggleDisciplina('${d.ID}')"><span class="dot"></span>${String(d.Ativo).toLowerCase()==='sim'?'ATIVO':'INATIVO'}</span></td>
               <td>
-                <button class="btn-sm btn-outline-blue" onclick="openDisciplinaEditForm('${d.ID}')">✏️</button>
-                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteDisciplinaConfirm('${d.ID}', '${String(d.Nome).replace(/'/g,"")}')">🗑️</button>
+                <button class="btn-sm btn-outline-blue" onclick="openDisciplinaEditForm('${d.ID}')">${icon('edit',13)}</button>
+                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteDisciplinaConfirm('${d.ID}', '${String(d.Nome).replace(/'/g,"")}')">${icon('trash',13)}</button>
               </td>
             </tr>`).join('') || `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma disciplina cadastrada.</td></tr>`}</tbody>
         </table>
@@ -1215,8 +1351,8 @@ function renderSectionCursos(){
               <td>${c.Nome}</td><td>${c.Disciplina}</td>
               <td><span class="status-pill clickable ${String(c.Ativo).toLowerCase()==='sim'?'active':'inactive'}" onclick="toggleComponente('${c.ID}')"><span class="dot"></span>${String(c.Ativo).toLowerCase()==='sim'?'ATIVO':'INATIVO'}</span></td>
               <td>
-                <button class="btn-sm btn-outline-blue" onclick="openComponenteEditForm('${c.ID}')">✏️</button>
-                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteComponenteConfirm('${c.ID}', '${String(c.Nome).replace(/'/g,"")}')">🗑️</button>
+                <button class="btn-sm btn-outline-blue" onclick="openComponenteEditForm('${c.ID}')">${icon('edit',13)}</button>
+                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteComponenteConfirm('${c.ID}', '${String(c.Nome).replace(/'/g,"")}')">${icon('trash',13)}</button>
               </td>
             </tr>`).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma aula cadastrada.</td></tr>`}</tbody>
         </table>
@@ -1246,6 +1382,13 @@ function cursoFormFieldsHtml(prefix, d){
   d = d || {};
   const val = (v) => String(v||'').replace(/"/g,'&quot;');
   return `
+    <div class="field"><label>CATEGORIA</label>
+      <select id="${prefix}-categoria">
+        <option value="Pago" ${d.Categoria==='Pago'?'selected':''}>Pago</option>
+        <option value="Gratuito" ${d.Categoria==='Gratuito'?'selected':''}>Gratuito</option>
+        <option value="Projeto" ${d.Categoria==='Projeto'?'selected':''}>Projeto (Horizonte Carioca)</option>
+      </select>
+    </div>
     <div class="field"><label>NOME DO CURSO</label><input id="${prefix}-nome" placeholder="Ex: Introdução à Eletrônica" value="${val(d.nome)}"></div>
     <div class="field"><label>TIPO DE CURSO</label><input id="${prefix}-tipo" placeholder="Ex: Curso Livre, Técnico, Workshop..." value="${val(d.Tipo)}"></div>
     <div class="field"><label>DESCRIÇÃO</label><textarea id="${prefix}-descricao" rows="3">${d.Descricao||''}</textarea></div>
@@ -1273,6 +1416,7 @@ function cursoFormFieldsHtml(prefix, d){
 }
 function coletarCursoFields(prefix){
   return {
+    categoria: document.getElementById(`${prefix}-categoria`).value,
     tipo: document.getElementById(`${prefix}-tipo`).value.trim(),
     descricao: document.getElementById(`${prefix}-descricao`).value.trim(),
     objetivo: document.getElementById(`${prefix}-objetivo`).value.trim(),
@@ -1288,7 +1432,7 @@ function openCursoForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:560px;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar curso</h3>
         ${cursoFormFieldsHtml('new-curso', {})}
         <button class="btn-primary" style="width:100%; margin-top:6px;" onclick="createCurso()">Salvar</button>
@@ -1306,7 +1450,7 @@ async function createCurso(){
     if(result.error){ alert('Erro: ' + result.error); return; }
     // Atualização local imediata (sem recarregar o painel inteiro, que é lento)
     adminCursosCache.push(nome);
-    adminCursosDetalhadoCache.push(Object.assign({ Curso: nome, Tipo: campos.tipo, Descricao: campos.descricao, Objetivo: campos.objetivo, Grade_Curricular: campos.gradeCurricular, Carga_Horaria: campos.cargaHoraria, Modalidade: campos.modalidade, Tempo_Duracao: campos.tempoDuracao, Publico_Alvo: campos.publicoAlvo, Pre_Requisitos: campos.preRequisitos }));
+    adminCursosDetalhadoCache.push(Object.assign({ Curso: nome, Categoria: campos.categoria, Tipo: campos.tipo, Descricao: campos.descricao, Objetivo: campos.objetivo, Grade_Curricular: campos.gradeCurricular, Carga_Horaria: campos.cargaHoraria, Modalidade: campos.modalidade, Tempo_Duracao: campos.tempoDuracao, Publico_Alvo: campos.publicoAlvo, Pre_Requisitos: campos.preRequisitos }));
     closeModal(); renderSectionCursos();
   }catch(e){
     alert('Erro inesperado ao salvar: ' + e.message);
@@ -1319,7 +1463,7 @@ function openCursoEditForm(nomeAntigo){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:560px;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar curso</h3>
         <div class="m-meta">Alterar o nome atualiza automaticamente todas as turmas que usam esse curso.</div>
         ${cursoFormFieldsHtml('edit-curso', Object.assign({}, d, { nome: nomeAntigo }))}
@@ -1341,11 +1485,12 @@ async function submitCursoEdit(nomeAntigo){
     if(idxNome > -1) adminCursosCache[idxNome] = nomeNovo;
     let det = adminCursosDetalhadoCache.find(c=>c.Curso===nomeAntigo);
     if(!det){ det = { Curso: nomeNovo }; adminCursosDetalhadoCache.push(det); }
-    det.Curso = nomeNovo; det.Tipo = campos.tipo; det.Descricao = campos.descricao; det.Objetivo = campos.objetivo;
+    det.Curso = nomeNovo; det.Categoria = campos.categoria; det.Tipo = campos.tipo; det.Descricao = campos.descricao; det.Objetivo = campos.objetivo;
     det.Grade_Curricular = campos.gradeCurricular; det.Carga_Horaria = campos.cargaHoraria; det.Modalidade = campos.modalidade;
     det.Tempo_Duracao = campos.tempoDuracao; det.Publico_Alvo = campos.publicoAlvo; det.Pre_Requisitos = campos.preRequisitos;
     if(nomeNovo !== nomeAntigo) adminTurmasCache.forEach(t=>{ if(t.Curso===nomeAntigo) t.Curso = nomeNovo; });
-    closeModal(); renderSectionCursos();
+    closeModal();
+    if(cursosViewState.cursoSelecionado){ cursosViewState.cursoSelecionado = nomeNovo; renderCursoDetalhe(nomeNovo); } else renderSectionCursos();
   }catch(e){
     alert('Erro inesperado ao salvar: ' + e.message);
   }finally{
@@ -1359,6 +1504,7 @@ async function deleteCursoConfirm(nome){
     if(result.error){ alert('Erro: ' + result.error); return; }
     adminCursosCache = adminCursosCache.filter(c=>c!==nome);
     adminCursosDetalhadoCache = adminCursosDetalhadoCache.filter(c=>c.Curso!==nome);
+    cursosViewState.cursoSelecionado = null;
     renderSectionCursos();
   }catch(e){
     alert('Erro inesperado ao excluir: ' + e.message);
@@ -1379,7 +1525,7 @@ async function abrirChamadasDaTurma(turma){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:520px;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Chamadas — ${turma}</h3>
         <div class="field"><label>NOVA CHAMADA</label><input id="nova-chamada-titulo" placeholder="Ex: Aula 8"></div>
         <button class="btn-primary" style="width:100%; margin-bottom:16px;" onclick="criarChamadaEAbrir()">+ Criar chamada</button>
@@ -1417,7 +1563,7 @@ function renderChamadaDetalheModal(r){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:480px;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>${r.titulo}</h3>
         <div style="font-size:11.5px; color:var(--muted); margin-bottom:14px;">${r.turma} — ${r.data}. Ativa o aluno que esteve presente — ele ganha moedas e XP na hora. Pode corrigir a qualquer momento.</div>
         <div id="chamadaAlunosList" style="max-height:340px; overflow-y:auto;">
@@ -1465,25 +1611,25 @@ async function excluirChamadaConfirm(chamadaId, titulo){
   await abrirChamadasDaTurma(chamadaTurmaAtual);
 }
 
-async function openTurmaForm(){
+async function openTurmaForm(cursoPreSelecionado){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
         <h3>Cadastrar turma</h3>
         <div class="field"><label>CÓDIGO DA TURMA</label><input id="new-turma-codigo" placeholder="Ex: TSAB3"></div>
-        <div class="field"><label>CURSO</label><select id="new-turma-curso">${adminCursosCache.length?adminCursosCache.map(c=>`<option>${c}</option>`).join(''):'<option value="">Cadastre um curso primeiro</option>'}</select></div>
+        <div class="field"><label>CURSO</label><select id="new-turma-curso" ${cursoPreSelecionado?'disabled':''}>${adminCursosCache.length?adminCursosCache.map(c=>`<option ${c===cursoPreSelecionado?'selected':''}>${c}</option>`).join(''):'<option value="">Cadastre um curso primeiro</option>'}</select></div>
         <div class="field"><label>TOTAL DE AULAS</label><input id="new-turma-aulas" type="number" value="12"></div>
         <div class="field"><label>HORÁRIO</label><input id="new-turma-horario" placeholder="Ex: Ter/Qui, 14h-16h"></div>
         <div class="field"><label>DATA DE INÍCIO</label><input id="new-turma-inicio" placeholder="dd/mm/aaaa"></div>
         <div class="field"><label>DATA DE TÉRMINO</label><input id="new-turma-termino" placeholder="dd/mm/aaaa"></div>
         <div class="field"><label>NOME DO LOCAL</label><input id="new-turma-local"></div>
         <div class="field"><label>ENDEREÇO DO LOCAL</label><input id="new-turma-endereco"></div>
-        <button class="btn-primary" style="width:100%;" onclick="createTurma()">Salvar</button>
+        <button class="btn-primary" style="width:100%;" onclick="createTurma('${cursoPreSelecionado?cursoPreSelecionado.replace(/'/g,""):''}')">Salvar</button>
       </div>
     </div>`;
 }
-async function createTurma(){
+async function createTurma(cursoPreSelecionado){
   const codigo = document.getElementById('new-turma-codigo').value.trim();
   if(!codigo) return;
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
@@ -1498,7 +1644,8 @@ async function createTurma(){
     password: adminPassword
   });
   if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
-  closeModal(); await refreshCache(); renderSectionCursos();
+  closeModal(); await refreshCache();
+  if(cursoPreSelecionado) renderCursoDetalhe(cursoPreSelecionado); else renderSectionCursos();
 }
 async function openTurmaEditForm(codigo){
   const t = adminTurmasCache.find(x=>x.Turma===codigo);
@@ -1506,7 +1653,7 @@ async function openTurmaEditForm(codigo){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar turma ${codigo}</h3>
         <div class="field"><label>CURSO</label><select id="edit-turma-curso">${adminCursosCache.map(c=>`<option ${c===t.Curso?'selected':''}>${c}</option>`).join('')}</select></div>
         <div class="field"><label>TOTAL DE AULAS</label><input id="edit-turma-aulas" type="number" value="${t.Total_Aulas||12}"></div>
@@ -1528,13 +1675,16 @@ async function submitTurmaEdit(codigo){
     localNome: document.getElementById('edit-turma-local').value, localEndereco: document.getElementById('edit-turma-endereco').value
   });
   if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar alterações'; return; }
-  closeModal(); await refreshCache(); renderSectionCursos();
+  closeModal(); await refreshCache(); renderCursosOuDetalhe();
 }
 async function deleteTurmaConfirm(codigo){
   if(!confirm(`Excluir a turma "${codigo}"? Só é possível se não houver alunos matriculados nela.`)) return;
   const result = await callApi('deleteTurma', { password: adminPassword, turma: codigo });
   if(result.error){ alert('Erro: ' + result.error); return; }
-  await refreshCache(); renderSectionCursos();
+  await refreshCache(); renderCursosOuDetalhe();
+}
+function renderCursosOuDetalhe(){
+  if(cursosViewState.cursoSelecionado) renderCursoDetalhe(cursosViewState.cursoSelecionado); else renderSectionCursos();
 }
 
 /* ================= INSTRUTORES ================= */
@@ -1565,7 +1715,7 @@ function openInstructorForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar instrutor</h3>
         <div class="field"><label>NOME</label><input id="new-inst-nome"></div>
         <div class="field"><label>USUÁRIO DE LOGIN</label><input id="new-inst-user"></div>
@@ -1594,7 +1744,7 @@ function openInstructorEditForm(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar instrutor</h3>
         <div class="field"><label>NOME</label><input id="edit-inst-nome" value="${String(inst.Nome||'').replace(/"/g,'&quot;')}"></div>
         <div class="field"><label>USUÁRIO DE LOGIN</label><input id="edit-inst-user" value="${String(inst.Usuario||'').replace(/"/g,'&quot;')}"></div>
@@ -1651,7 +1801,7 @@ function openPartnerForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar parceiro</h3>
         <div class="field"><label>NOME DO COMÉRCIO</label><input id="new-pt-name"></div>
         <div class="field"><label>ENDEREÇO</label><input id="new-pt-addr"></div>
@@ -1677,7 +1827,7 @@ function openPartnerEditForm(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar parceiro</h3>
         <div class="field"><label>NOME DO COMÉRCIO</label><input id="edit-pt-name" value="${String(p.Nome||'').replace(/"/g,'&quot;')}"></div>
         <div class="field"><label>ENDEREÇO</label><input id="edit-pt-addr" value="${String(p.Endereco||'').replace(/"/g,'&quot;')}"></div>
@@ -1811,7 +1961,7 @@ function renderEstagiosManagerModal(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:600px;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Gerenciar estágios do kanban</h3>
         <div style="font-size:11.5px; color:var(--muted); margin-bottom:14px;">Use as setinhas pra reordenar as colunas. Renomeie, recolore, e desmarque "Ativo" pra tirar uma coluna do kanban sem apagar os leads que estão nela.</div>
         <div id="estagiosManagerList">
@@ -1940,7 +2090,7 @@ function openLeadForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Novo lead</h3>
         <div class="field"><label>NOME</label><input id="new-lead-nome"></div>
         <div class="field"><label>WHATSAPP</label><input id="new-lead-wa" placeholder="21999999999"></div>
@@ -1984,7 +2134,7 @@ async function openLeadDetail(leadId){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>${escLead(lead.nome)}</h3>
         <div class="field"><label>ESTÁGIO</label><select id="lead-detail-estagio" onchange="moverLeadDeEstagio('${lead.id}', this.value)">
           ${leadEstagiosCache.map(e=>`<option value="${e.id}" ${e.id===lead.estagio_id?'selected':''}>${escLead(e.nome)}</option>`).join('')}
@@ -2096,7 +2246,7 @@ function openConquistaForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar conquista</h3>
         <div class="field"><label>ÍCONE (emoji)</label><input id="new-conq-icone" value="🏆"></div>
         ${iconUploadRow('new-conq-icone')}
@@ -2136,7 +2286,7 @@ function openConquistaEditForm(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar conquista</h3>
         <div class="field"><label>ÍCONE (emoji)</label><input id="edit-conq-icone" value="${c.Icone||''}"></div>
         ${iconUploadRow('edit-conq-icone')}
@@ -2181,7 +2331,7 @@ function openMaterialForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar elemento</h3>
         <div class="m-meta">Ex: Madeira, Pedra, Ferro, Ouro, Diamante — quanto maior a "Ordem", mais raro.</div>
         <div class="field"><label>NOME</label><input id="new-mat-nome" placeholder="Ex: Diamante"></div>
@@ -2207,7 +2357,7 @@ function openMaterialEditForm(nome){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar elemento</h3>
         <div class="field"><label>NOME</label><input id="edit-mat-nome" value="${String(m.Nome||'').replace(/"/g,'&quot;')}"></div>
         <div class="field"><label>ÍCONE (emoji)</label><input id="edit-mat-icone" value="${m.Icone||''}"></div>
@@ -2279,7 +2429,7 @@ function openRecompensaForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar recompensa</h3>
         <div class="field"><label>TÍTULO</label><input id="new-rec-titulo" placeholder="Ex: Adesivo especial"></div>
         <div class="field"><label>DESCRIÇÃO</label><textarea id="new-rec-desc" rows="3"></textarea></div>
@@ -2303,7 +2453,7 @@ function openRecompensaEditForm(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar recompensa</h3>
         <div class="field"><label>TÍTULO</label><input id="edit-rec-titulo" value="${String(r.Titulo||'').replace(/"/g,'&quot;')}"></div>
         <div class="field"><label>DESCRIÇÃO</label><textarea id="edit-rec-desc" rows="3">${r.Descricao||''}</textarea></div>
@@ -2339,7 +2489,7 @@ function openDisciplinaForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar disciplina</h3>
         <div class="field"><label>NOME DA DISCIPLINA</label><input id="new-disc-nome" placeholder="Ex: Eletricidade"></div>
         <div class="field"><label>DESCRIÇÃO</label><textarea id="new-disc-desc" rows="3"></textarea></div>
@@ -2362,7 +2512,7 @@ function openDisciplinaEditForm(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar disciplina</h3>
         <div class="field"><label>NOME DA DISCIPLINA</label><input id="edit-disc-nome" value="${String(d.Nome||'').replace(/"/g,'&quot;')}"></div>
         <div class="field"><label>DESCRIÇÃO</label><textarea id="edit-disc-desc" rows="3">${d.Descricao||''}</textarea></div>
@@ -2469,7 +2619,7 @@ function openComponenteForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar aula</h3>
         <div class="field"><label>DISCIPLINA</label><select id="new-comp-disciplina">${adminDisciplinasCache.map(d=>`<option value="${d.Nome}">${d.Nome}</option>`).join('') || '<option value="">Nenhuma disciplina cadastrada</option>'}</select></div>
         <div class="field"><label>NOME DA AULA</label><input id="new-comp-nome" placeholder="Ex: Conhecendo a eletricidade"></div>
@@ -2520,7 +2670,7 @@ function openComponenteEditForm(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar aula</h3>
         <div class="field"><label>DISCIPLINA</label><select id="edit-comp-disciplina">${adminDisciplinasCache.map(d=>`<option value="${d.Nome}" ${d.Nome===c.Disciplina?'selected':''}>${d.Nome}</option>`).join('')}</select></div>
         <div class="field"><label>NOME DA AULA</label><input id="edit-comp-nome" value="${String(c.Nome||'').replace(/"/g,'&quot;')}"></div>
@@ -2736,7 +2886,7 @@ async function openQuizEditFormAdmin(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:520px;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar Quiz</h3>
         <div class="m-meta">Turma(s): ${d.turma}</div>
         <div class="field"><label>TÍTULO</label><input id="admquiz-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
@@ -2790,7 +2940,7 @@ async function openTarefaEditFormAdmin(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar Desafio</h3>
         <div class="m-meta">Turma(s): ${d.turma}</div>
         <div class="field"><label>TÍTULO</label><input id="admtar-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
@@ -2911,7 +3061,7 @@ function openFormularioForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar formulário</h3>
         <div class="field"><label>TÍTULO (o que aparece pro visitante)</label><input id="new-form-titulo" placeholder="Ex: Inscrições abertas — Curso de Férias"></div>
         <button class="btn-primary" style="width:100%;" onclick="submitFormulario()">Salvar</button>
@@ -2932,7 +3082,7 @@ function openProjetoForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar projeto</h3>
         <div class="field"><label>ÍCONE (emoji)</label><input id="new-proj-icone" value="🔧"></div>
         ${iconUploadRow('new-proj-icone')}
@@ -2966,7 +3116,7 @@ function openProjetoEditForm(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar projeto</h3>
         <div class="field"><label>ÍCONE (emoji)</label><input id="edit-proj-icone" value="${p.Icone||''}"></div>
         ${iconUploadRow('edit-proj-icone')}
@@ -3005,7 +3155,7 @@ function openNovidadeForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Cadastrar novidade</h3>
         <div class="field"><label>ÍCONE (emoji)</label><input id="new-news-icone" value="📢"></div>
         ${iconUploadRow('new-news-icone')}
@@ -3034,7 +3184,7 @@ function openNovidadeEditForm(id){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar novidade</h3>
         <div class="field"><label>ÍCONE (emoji)</label><input id="edit-news-icone" value="${n.Icone||''}"></div>
         ${iconUploadRow('edit-news-icone')}
@@ -3068,7 +3218,7 @@ async function openHeroForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:520px;">
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar cabeçalho da Home</h3>
         <div id="heroFormLoading" style="font-size:12px; color:var(--muted); margin-bottom:10px;">Carregando dados atuais...</div>
         <div class="field"><label>TEXTO PEQUENO (EYEBROW)</label><input id="hero-eyebrow"></div>
