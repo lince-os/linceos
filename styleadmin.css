@@ -1,4 +1,4 @@
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
   :root{
     --bg:#F3F4F6; --surface:#FFFFFF; --surface-2:#F8F9FB;
@@ -135,6 +135,38 @@
   .status-pill.inactive{ background:var(--red-soft); color:var(--red); }
   .status-pill.clickable{ cursor:pointer; }
   .dot{ width:6px;height:6px;border-radius:50%; background:currentColor; }
+
+  .login-split{ display:grid; grid-template-columns:1fr 1fr; min-height:100vh; }
+  @media (max-width:900px){ .login-split{ grid-template-columns:1fr; } }
+  .login-form-side{ background:var(--surface); display:flex; flex-direction:column; padding:40px 56px; }
+  @media (max-width:900px){ .login-form-side{ padding:32px 22px; } }
+  .login-brand{ display:flex; align-items:center; gap:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; color:var(--ink); margin-bottom:auto; }
+  .login-brand .dot{ width:7px; height:7px; border-radius:50%; background:var(--blue); }
+  .login-form-wrap{ max-width:380px; margin:0 auto; width:100%; padding:40px 0; }
+  .login-role-tag{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--blue); background:var(--blue-soft); border:1px solid var(--border); padding:5px 11px; border-radius:20px; margin-bottom:16px; }
+  .login-title{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:28px; line-height:1.2; color:var(--ink); margin:0 0 8px; }
+  .login-sub{ font-size:13.5px; color:var(--muted); margin:0 0 26px; line-height:1.5; }
+  .login-back{ font-size:12px; color:var(--muted); margin-top:20px; display:inline-block; }
+  .login-back:hover{ color:var(--ink); }
+
+  .login-art-side{
+    position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    background:
+      linear-gradient(rgba(58,86,184,0.07) 1px, transparent 1px) 0 0/32px 32px,
+      linear-gradient(90deg, rgba(58,86,184,0.07) 1px, transparent 1px) 0 0/32px 32px,
+      radial-gradient(circle at 30% 20%, #1B2038, var(--topbar) 70%);
+  }
+  @media (max-width:900px){ .login-art-side{ display:none; } }
+  .login-art-scene{ position:relative; width:100%; max-width:420px; padding:40px; }
+  .login-stat-card{
+    position:absolute; top:6%; right:0; z-index:3; background:#fff; border-radius:14px; padding:16px 18px;
+    box-shadow:0 20px 44px -10px rgba(0,0,0,0.4); min-width:190px;
+  }
+  .login-stat-card .l{ font-family:'JetBrains Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:4px; }
+  .login-stat-card .n{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:24px; color:var(--ink); }
+  .login-art-caption{ position:absolute; bottom:26px; left:40px; right:40px; text-align:center; }
+  .login-art-caption .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--orange); margin-bottom:8px; }
+  .login-art-caption h3{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:18px; color:#fff; margin:0; line-height:1.35; }
 
   .login-wrap{ max-width:340px; margin:100px auto; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:28px 24px; box-shadow:var(--shadow-lg); }
   .login-wrap h3{ font-family:'Space Grotesk',sans-serif; font-size:18px; margin:0 0 4px; text-align:center; }
