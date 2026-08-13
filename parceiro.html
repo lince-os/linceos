@@ -209,17 +209,13 @@ function renderPartnerGate(){
       }
     } catch(e) {}
   }
-  
-  // MODO DESENVOLVIMENTO: Carrega parceiro fake se não houver sessão
-  console.warn('Sessão não encontrada. Carregando modo de teste.');
-  loggedPartner = { id: 'P001', nome: 'Parceiro de Teste', desconto: 10 };
-  renderPartnerDashboard();
+  window.location.href = 'parceiro-login.html';
 }
 
 function partnerLogout(){
   sessionStorage.removeItem('loggedPartner');
   loggedPartner=null;
-  window.location.href = 'projetohorizontecarioca.html';
+  window.location.href = 'parceiro-login.html';
 }
 
 function renderPartnerDashboard(){
