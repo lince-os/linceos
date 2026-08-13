@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Aluno — Curso para Adultos</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+      :root{
+        --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+        --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
+        --primary:#8B5CF6; --primary-hover:#7C3AED;
+        --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
+        --copper:#D98E3B; --copper-dim:#8A6431; --teal:#2DD4BF;
+        --grid: rgba(139, 92, 246, 0.05);
+        --card-border: rgba(255,255,255,0.07);
+        --card-shadow: 0 8px 28px -8px rgba(0,0,0,0.5);
+        --radius-lg: 20px; --radius-md: 14px; --radius-sm: 9px;
+      }
+      *{box-sizing:border-box;}
+      html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%;}
+      body{
+        background:
+          linear-gradient(var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+          linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+          var(--navy);
+        font-family:'Inter', system-ui, sans-serif;
+        color: var(--cloud);
+        min-height:100vh;
+      }
+      a{color:inherit;}
+      .hidden{display:none !important;}
+      .ic-svg{display:inline-block; vertical-align:-3px; flex-shrink:0;}
+
+      /* ===== Topnav (mantido) ===== */
+      .topnav{ position:sticky; top:0; z-index:60; background:rgba(15, 10, 30, 0.92); backdrop-filter:blur(10px); border-bottom:1px solid var(--card-border); padding:12px 20px; }
+      .nav-inner{ max-width:1100px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+      .logo{ display:flex; align-items:center; cursor:pointer; }
+      .logo img{ height:44px; width:auto; display:block; }
+      .nav-btns{ display:flex; gap:12px; align-items:center; }
+      .nav-btn{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px; padding:9px 18px; border-radius:20px; cursor:pointer; background:transparent; border:1px solid transparent; color:rgba(233,229,218,0.75); transition:all .25s ease; text-decoration: none; }
+      .nav-btn:hover{ color:var(--primary); }
+      .btn-login{ border: 1.5px solid rgba(255,255,255,0.2); background: transparent; color: #fff; border-radius: 20px; padding: 8px 24px; font-weight: 600; font-size: 13.5px; transition: all 0.2s ease; cursor: pointer; }
+      .btn-login:hover{ border-color: var(--primary); background: rgba(139, 92, 246, 0.1); }
+      .menu-toggle{ display:none; background:none; border:none; color:var(--cloud); font-size:24px; cursor:pointer; padding:5px; }
+      @media (max-width:768px) {
+        .nav-inner { flex-direction: row; justify-content: space-between; }
+        .logo { position: absolute; left: 50%; transform: translateX(-50%); }
+        .menu-toggle { display: block; z-index: 60; }
+        .nav-btns { position: fixed; top: 0; right: -100%; width: 280px; height: 100vh; background: var(--navy-2); flex-direction: column; padding: 80px 20px; transition: right 0.3s ease; box-shadow: -10px 0 30px rgba(0,0,0,0.5); justify-content: flex-start; align-items: stretch; }
+        .nav-btns.active { right: 0; }
+        .nav-btn { text-align: center; padding: 14px; border-radius: 12px; font-size: 15px; }
+        .btn-login { text-align: center; margin-top: 10px; padding: 14px; border-radius: 12px; }
+      }
+
+      .view{ max-width:1000px; margin:0 auto; padding:20px 16px 80px; }
+
+      /* ===== Header resumido (sempre visível) ===== */
+      .student-header{
+        background:linear-gradient(135deg, var(--navy-2), var(--navy-3));
+        border:1px solid var(--card-border); border-radius:var(--radius-lg);
+        padding:20px; margin-bottom:16px; box-shadow: var(--card-shadow);
+        display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+      }
+      .avatar-upload-wrap{ position:relative; flex-shrink:0; }
+      .avatar-lg{ width:96px;height:96px;border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--primary-hover)); color:#fff; display:flex;align-items:center;justify-content:center; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:32px; cursor:pointer; }
+      .avatar-photo{ object-fit:cover; }
+      .avatar-edit-btn{ position:absolute; bottom:2px; right:2px; width:28px; height:28px; border-radius:50%; background:var(--copper); border:3px solid var(--navy-2); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; color:var(--navy); }
+      .sh-info{ flex:1; min-width:180px; }
+      .sh-info h2{ font-family:'Space Grotesk',sans-serif; margin:0 0 3px; font-size:19px; color:#fff; }
+      .sh-line{ font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(233,229,218,0.5); }
+      .status-pill{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:600; padding:4px 9px; border-radius:20px; }
+      .status-pill.active{ background:rgba(76,175,125,0.15); color:#4caf7d; }
+      .status-pill.inactive{ background:rgba(217,112,107,0.15); color:#d9706b; }
+      .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; }
+      .sh-status-row{ margin-top:8px; display:flex; align-items:center; justify-content:flex-start; gap:8px; flex-wrap:wrap; width:100%; }
+      @media (max-width:600px){ .sh-status-row{ justify-content:center; } }
+      .sh-actions{ display:flex; gap:6px; margin-left:auto; }
+      .sh-actions button{ background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(233,229,218,0.6); font-family:'JetBrains Mono',monospace; font-size:10.5px; padding:6px 10px; border-radius:7px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+      .sh-actions button:hover{ border-color:var(--primary); color:#fff; }
+      @media (max-width:600px){
+        .student-header{ flex-direction:column; align-items:center; text-align:center; justify-content:center; }
+        .sh-info{ width:100%; }
+        .sh-actions{ margin-left:0; width:100%; justify-content:center; }
+      }
+
+      /* ===== Barra de progresso/nível compacta ===== */
+      .progress-strip{ background:var(--navy-2); border:1px solid var(--card-border); border-radius:var(--radius-md); padding:14px 16px; margin-bottom:18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+      .progress-strip .ps-block{ flex:1; min-width:180px; }
+      .ps-label{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; margin-bottom:5px; display:flex; justify-content:space-between; }
+      .bar-track{ height:8px; background:rgba(255,255,255,0.08); border-radius:6px; overflow:hidden; }
+      .bar-fill{ height:100%; background:linear-gradient(90deg,var(--teal),var(--copper)); border-radius:6px; transition:width .5s ease; }
+
+      /* ===== Tabs ===== */
+      .tabs-bar{ position:sticky; top:69px; z-index:40; display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; padding:8px 4px; margin-bottom:14px; background:var(--navy); -webkit-overflow-scrolling:touch; width:100%; scrollbar-width:none; }
+      .tabs-bar::-webkit-scrollbar{ display:none; }
+      .tab-btn{ flex-shrink:0; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px; padding:9px 16px; border-radius:20px; cursor:pointer; background:var(--navy-2); border:1px solid var(--card-border); color:rgba(233,229,218,0.6); transition:all .2s ease; white-space:nowrap; display:flex; align-items:center; gap:6px; user-select:none; }
+      .tab-btn:hover{ color:#fff; }
+      .tab-btn.on{ background:var(--primary); color:#fff; border-color:var(--primary); box-shadow:0 4px 12px rgba(139,92,246,0.35); }
+      .tab-panel{ display:none; animation: fadeIn .25s ease; }
+      .tab-panel.on{ display:block; }
+      @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+      /* ===== Cards genéricos ===== */
+      .card{ background:var(--navy-2); border:1px solid var(--card-border); border-radius:var(--radius-md); padding:18px; margin-bottom:16px; }
+      .card h3{ font-family:'Space Grotesk',sans-serif; font-size:14.5px; margin:0 0 12px; color:#fff; display:flex; align-items:center; gap:8px; }
+      .icon-img{ width:1.4em; height:1.4em; object-fit:contain; vertical-align:-0.25em; display:inline-block; }
+
+      .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+      @media (max-width:640px){ .grid3{ grid-template-columns:repeat(2,1fr); } }
+      .proj-card{ background:var(--navy-3); border:1px solid var(--card-border); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:6px; }
+      .proj-card .icon{ width:36px;height:36px;border-radius:10px; background:rgba(45,212,191,0.1); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:17px; }
+      .proj-card h3{ font-family:'Space Grotesk',sans-serif; font-size:13px; margin:0; color:#fff; }
+      .proj-card p{ font-size:11.5px; color:rgba(233,229,218,0.6); line-height:1.5; margin:0; }
+
+      .cert-box{ background:var(--paper); color:var(--ink); border-radius:12px; padding:24px; text-align:center; border:3px double var(--copper); }
+      .cert-box .c-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; color:var(--copper-dim); text-transform:uppercase; }
+      .cert-box h4{ font-family:'Space Grotesk',sans-serif; font-size:20px; margin:8px 0 4px; }
+      .cert-box .c-course{ font-size:13px; color:rgba(22,35,61,0.6); margin-bottom:14px; }
+      .cert-box button{ background:var(--navy); color:#fff; border:none; padding:9px 18px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer; }
+      .cert-locked{ text-align:center; padding:26px 10px; color:rgba(233,229,218,0.4); font-size:13px; }
+
+      table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+      th{ text-align:left; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.04em; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.08); }
+      td{ padding:9px 6px; border-bottom:1px solid rgba(255,255,255,0.05); }
+
+      .field{ display:flex; flex-direction:column; gap:5px; }
+      .field label{ font-size:11.5px; color:rgba(233,229,218,0.55); font-family:'JetBrains Mono',monospace; }
+      .field input, .field select{ background:var(--navy-3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:9px 10px; color:var(--cloud); font-family:'Inter',sans-serif; font-size:13px; }
+      .field input:focus, .field select:focus{ outline:1.5px solid var(--copper); }
+      .btn-primary{ background:var(--primary); color:#fff; border:none; padding:12px 30px; border-radius:30px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; cursor:pointer; margin-top:14px; transition: all 0.2s ease; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
+      .btn-primary:hover{ background:var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4); }
+
+      .pass-field{ position:relative; }
+      .pass-field input{ width:100%; padding-right:38px; }
+      .pass-toggle{ position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px; color: rgba(233,229,218,0.45); }
+
+      .modal-bg{ position:fixed; inset:0; background:rgba(10,15,26,0.72); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; overflow-y:auto; }
+      .modal{ background:#fff; color:var(--ink); border-radius:24px; max-width:480px; width:95%; max-height:88vh; overflow-y:auto; padding:32px; position:relative; margin:auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+      .modal-close{ position:absolute; top:16px; right:16px; cursor:pointer; font-size:22px; color:#fff; background:var(--primary); width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:none; }
+      .modal h3{ font-family:'Space Grotesk',sans-serif; margin:4px 0 12px; font-size:18px; color:var(--navy); }
+      .modal .field label{ color:rgba(22,35,61,0.5); }
+      .modal .field input, .modal .field select, .modal .field textarea{ background:#fff; border:1px solid rgba(22,35,61,0.15); color:var(--ink); box-sizing:border-box; width:100%; max-width:100%; }
+      .modal .m-meta{ font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(22,35,61,0.5); margin-bottom:12px; }
+      .quiz-question{ margin-bottom:16px; padding-bottom:14px; border-bottom:1px dashed rgba(22,35,61,0.12); }
+      .qq-text{ font-size:13.5px; font-weight:600; margin-bottom:8px; }
+      .qq-option{ display:flex; align-items:center; gap:8px; padding:7px 0; font-size:13px; cursor:pointer; }
+      .qq-option input{ flex-shrink:0; }
+
+      /* ===== Sala de aulas: cards ===== */
+      .sala-aulas-section{ margin-bottom:26px; }
+      .sala-aulas-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+      .sala-aulas-head .ic{ width:34px; height:34px; border-radius:10px; background:rgba(45,212,191,0.12); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+      .sala-aulas-head h3{ font-family:'Space Grotesk',sans-serif; font-size:16px; margin:0; color:#fff; }
+      .aula-cards-row{ display:flex; gap:14px; overflow-x:auto; padding:4px 4px 4px; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scrollbar-width:none; -ms-overflow-style:none; }
+      .aula-cards-row::-webkit-scrollbar{ display:none; }
+      .aula-card-desc{ font-size:11px; opacity:0.6; line-height:1.4; margin-top:4px; }
+      .aula-dots{ display:flex; justify-content:center; align-items:center; gap:6px; margin:6px 0 14px; }
+      .aula-dot{ width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.22); cursor:pointer; transition:all .2s ease; border:none; padding:0; }
+      .aula-dot.active{ width:16px; border-radius:4px; background:var(--copper, #e08b3f); }
+      .aula-cards-row::-webkit-scrollbar{ height:6px; }
+      .aula-cards-row::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.15); border-radius:4px; }
+      .aula-card{ flex:0 0 220px; scroll-snap-align:start; background:var(--navy-3); border:1px solid var(--card-border); border-radius:var(--radius-md); overflow:hidden; display:flex; flex-direction:column; box-shadow:var(--card-shadow); }
+      .aula-card img{ width:100%; height:120px; object-fit:cover; display:block; }
+      .aula-card-ph{ width:100%; height:120px; display:flex; align-items:center; justify-content:center; font-size:30px; background:rgba(255,255,255,0.04); }
+      .aula-card-body{ padding:12px 14px 4px; flex:1; }
+      .aula-card-title{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; color:#fff; line-height:1.35; }
+      .aula-card-desc{ font-size:11px; color:rgba(233,229,218,0.5); margin-top:6px; line-height:1.5; }
+      .aula-card.overview{ flex-basis:250px; background:linear-gradient(135deg, var(--navy-2), var(--navy-3)); }
+      .aula-card-btn{ margin:10px 14px 14px; background:var(--primary); color:#fff; border:none; padding:10px; border-radius:10px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; cursor:pointer; transition:.2s; }
+      .aula-card-btn:hover{ background:var(--primary-hover); }
+
+      /* ===== Sala de aulas: modal 100% tela ===== */
+      .aula-modal-bg{ position:fixed; inset:0; z-index:200; background:#fff; display:flex; flex-direction:column; overflow:hidden; }
+      body.aula-modal-open{ overflow:hidden; }
+      .aula-modal-close{ position:absolute; top:18px; right:18px; z-index:5; width:38px; height:38px; border-radius:50%; background:var(--ink); color:#fff; border:none; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+      .aula-modal-close:hover{ background:var(--red); }
+      .aula-modal-inner{ flex:1; display:grid; grid-template-columns:1fr 1fr; gap:22px; overflow-y:auto; padding:64px 40px 20px; max-width:1200px; margin:0 auto; width:100%; }
+      .aula-slide-img{ border-radius:20px; overflow:hidden; background:var(--navy-2); display:flex; align-items:center; justify-content:center; min-height:280px; }
+      .aula-slide-img img{ width:100%; height:100%; object-fit:cover; display:block; }
+      .aula-slide-ph, .aula-slide-quiz-visual{ width:100%; height:100%; min-height:280px; display:flex; align-items:center; justify-content:center; font-size:64px; color:rgba(255,255,255,0.5); }
+      .aula-slide-content{ background:var(--surface-2, #F1F4F9); border-radius:20px; padding:32px; overflow-y:auto; }
+      .aula-slide-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.1em; color:var(--copper-dim, #8A6431); text-transform:uppercase; margin-bottom:8px; }
+      .aula-slide-content h2{ font-family:'Space Grotesk',sans-serif; font-size:24px; color:var(--ink); margin:0 0 14px; }
+      .aula-slide-content h4{ font-family:'Space Grotesk',sans-serif; font-size:12.5px; color:#0F9D8A; text-transform:uppercase; letter-spacing:.05em; margin:16px 0 6px; }
+      .aula-slide-content p{ font-size:14px; line-height:1.75; color:#475569; margin:0; white-space:pre-wrap; }
+      .aula-slide-reward{ font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--copper-dim, #8A6431); margin-top:14px; }
+      .aula-modal-nav{ display:flex; align-items:center; justify-content:center; gap:20px; padding:16px; border-top:1px solid #E7ECF3; }
+      .aula-nav-btn{ width:40px; height:40px; border-radius:50%; background:#F1F4F9; border:1px solid #E7ECF3; color:var(--ink); font-size:19px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+      .aula-nav-btn:disabled{ opacity:0.25; cursor:not-allowed; }
+      .aula-nav-btn:not(:disabled):hover{ background:var(--primary); border-color:var(--primary); color:#fff; }
+      .aula-modal-dots{ display:flex; gap:7px; flex-wrap:wrap; justify-content:center; max-width:60vw; }
+      .aula-dot{ width:8px; height:8px; border-radius:50%; background:#D8DEE8; cursor:pointer; flex-shrink:0; }
+      .aula-dot.on{ background:var(--copper, #D98E3B); width:22px; border-radius:5px; }
+      @media (max-width:760px){
+        .aula-modal-inner{ grid-template-columns:1fr; padding:60px 16px 16px; gap:14px; }
+        .aula-slide-img, .aula-slide-ph, .aula-slide-quiz-visual{ min-height:200px; }
+        .aula-slide-content{ padding:22px; }
+        .aula-slide-content h2{ font-size:20px; }
+        .aula-modal-dots{ max-width:80vw; }
+      }
+    </style>
+</head>
+<body>
+    <div class="topnav">
+      <div class="nav-inner">
+        <button class="menu-toggle" onclick="document.querySelector('.nav-btns').classList.toggle('active')">☰</button>
+        <div class="logo" onclick="window.location.href='projetohorizontecarioca.html'">
+          <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
+        </div>
+        <div class="nav-btns">
+          <a class="nav-btn" href="index.html">Início</a>
+          <a class="nav-btn" href="projetohorizontecarioca.html">Projeto Horizonte Carioca</a>
+          <button class="btn-login" onclick="studentLogout()"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;"><path d="M8 3H4.5v13H8M12.5 6l3.5 3.5-3.5 3.5M16 9.5H7" fill="none"/></svg>Sair</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-student">
+      <div id="studentGate"></div>
+    </div>
+    <div id="modalRoot"></div>
+
+    <script>
+/* ================= DATA MODEL (inalterado) ================= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+const SITE_URL = 'https://linceos.linceacad.workers.dev';
+
+let loggedStudent = null;
+let currentStudent = null;
+let activeTab = 'geral';
+
+const ICONS = {
+  overview: '<circle cx="10" cy="10" r="8"/><path d="M6.5 10.3l2.3 2.3 4.7-5" fill="none"/>',
+  book: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H16v14H6.5A2.5 2.5 0 0 0 4 18.5V4.5Z"/><path d="M4 15.5A2.5 2.5 0 0 1 6.5 13H16" fill="none"/>',
+  history: '<circle cx="10" cy="10" r="7.5"/><path d="M10 6v4l3 2" fill="none"/>',
+  award: '<circle cx="10" cy="7.5" r="4.5"/><path d="M7 11.5 6 17l4-2 4 2-1-5.5" fill="none"/>',
+  edit: '<path d="m13 3.5 2.5 2.5L6 16H3.5v-2.5L13 3.5Z" fill="none"/>',
+  lock: '<rect x="4.5" y="8.5" width="10" height="7.5" rx="1.5"/><path d="M6.5 8.5V6a3 3 0 0 1 6 0v2.5" fill="none"/>',
+  logout: '<path d="M8 3H4.5v13H8M12.5 6l3.5 3.5-3.5 3.5M16 9.5H7" fill="none"/>',
+  camera: '<rect x="2.5" y="6" width="15" height="10.5" rx="2"/><circle cx="10" cy="11.3" r="3.2" fill="none"/><path d="M7 6l1-2h4l1 2" fill="none"/>',
+  close: '<path d="M5 5l10 10M15 5 5 15" fill="none"/>',
+};
+function icon(name, size, cls){
+  size = size || 16;
+  return `<svg class="ic-svg${cls?' '+cls:''}" width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${ICONS[name]||''}</svg>`;
+}
+
+async function callApi(action, data, tentativa){
+  data = data || {};
+  data.action = action;
+  tentativa = tentativa || 1;
+  try{
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data)
+    });
+    return await res.json();
+  }catch(err){
+    if(tentativa < 2){
+      await new Promise(r=>setTimeout(r, 700));
+      return callApi(action, data, tentativa + 1);
+    }
+    console.error('Erro na chamada da API:', err);
+    return { error: 'Não foi possível conectar ao servidor (' + err.message + ').' };
+  }
+}
+
+function togglePass(id, btn){
+  const input = document.getElementById(id);
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  btn.textContent = showing ? '👁' : '🙈';
+}
+
+
+
+function renderStudentGate(){
+  const saved = sessionStorage.getItem('loggedStudent');
+  if(!saved){
+    window.location.href = 'aluno-adulto-login.html';
+    return;
+  }
+  loggedStudent = JSON.parse(saved);
+  renderStudentArea();
+}
+
+function studentLogout(){
+  pararHeartbeat();
+  if(loggedStudent && loggedStudent.id){
+    try{
+      navigator.sendBeacon(API_URL, new Blob([JSON.stringify({ action:'studentLogout', id: loggedStudent.id })], { type:'text/plain;charset=utf-8' }));
+    }catch(e){ /* best-effort */ }
+  }
+  sessionStorage.removeItem('loggedStudent');
+  loggedStudent=null;
+  window.location.href = 'aluno-adulto-login.html';
+}
+
+/* ================= PRESENÇA (HEARTBEAT) =================
+   Avisa o backend a cada 45s que a página continua aberta, para manter
+   o status "online" nos painéis de admin/instrutor. Se parar de avisar,
+   o status expira sozinho no servidor (não precisa fazer nada aqui). */
+let heartbeatInterval = null;
+function iniciarHeartbeat(){
+  if(heartbeatInterval || !loggedStudent) return;
+  callApi('heartbeat', { id: loggedStudent.id });
+  heartbeatInterval = setInterval(()=>{
+    if(loggedStudent) callApi('heartbeat', { id: loggedStudent.id });
+  }, 45000);
+}
+function pararHeartbeat(){
+  if(heartbeatInterval){ clearInterval(heartbeatInterval); heartbeatInterval = null; }
+}
+window.addEventListener('pagehide', function(){
+  if(loggedStudent && loggedStudent.id){
+    try{
+      navigator.sendBeacon(API_URL, new Blob([JSON.stringify({ action:'studentLogout', id: loggedStudent.id })], { type:'text/plain;charset=utf-8' }));
+    }catch(e){ /* best-effort */ }
+  }
+});
+
+/* ================= TABS ================= */
+async function abrirMinhaFrequencia(){
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:420px; text-align:center;"><p style="padding:30px 0; color:rgba(233,229,218,0.5);">Carregando...</p></div></div>`;
+  const r = await callApi('getFrequenciaAluno', { id: loggedStudent.id });
+  if(r.error){ document.getElementById('modalRoot').innerHTML = `<div class="modal-bg" onclick="closeModal()"><div class="modal"><p>Erro: ${r.error}</p></div></div>`; return; }
+  const cores = { 'Presente':'var(--accent)', 'Falta':'var(--red)', 'Ainda não registrada':'rgba(233,229,218,0.35)' };
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:420px;">
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+        <h3>Minha frequência</h3>
+        <div style="display:flex; gap:10px; margin-bottom:16px;">
+          <div style="flex:1; background:var(--navy-2); border-radius:10px; padding:12px; text-align:center;"><div style="font-size:20px; font-weight:700; color:var(--accent);">${r.presencas}</div><div style="font-size:10.5px; color:rgba(233,229,218,0.5);">presenças</div></div>
+          <div style="flex:1; background:var(--navy-2); border-radius:10px; padding:12px; text-align:center;"><div style="font-size:20px; font-weight:700; color:var(--red);">${r.faltas}</div><div style="font-size:10.5px; color:rgba(233,229,218,0.5);">faltas</div></div>
+        </div>
+        <div style="max-height:280px; overflow-y:auto;">
+          ${r.detalhado.length ? r.detalhado.map(d=>`
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+              <div><b style="font-size:13px;">${d.titulo}</b><div style="font-size:10.5px; color:rgba(233,229,218,0.4);">${d.data}</div></div>
+              <span style="font-size:11.5px; font-weight:700; color:${cores[d.status]||'rgba(233,229,218,0.5)'};">${d.status}</span>
+            </div>`).join('') : `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:14px 0;">Nenhuma chamada registrada ainda.</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+function switchTab(tab){
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('on', p.id==='tab-'+tab));
+}
+
+/* ================= RENDER PRINCIPAL ================= */
+async function renderStudentArea(){
+  document.getElementById('studentGate').innerHTML = `<div style="text-align:center; padding:60px 0; color:rgba(233,229,218,0.4);">Carregando...</div>`;
+  const s = await callApi('verifyStudent', { id: loggedStudent.id });
+  if(s.error){ document.getElementById('studentGate').innerHTML = `<div class="card">Erro ao carregar dados: ${s.error}</div>`; return; }
+  iniciarHeartbeat();
+  const myTx = await callApi('getStudentHistory', { studentId: s.id });
+  const pctTurma = s.totalAulas > 0 ? Math.round((s.aulaAtualTurma / s.totalAulas) * 100) : 0;
+  const pct = s.progresso;
+  const initials = s.nome.split(' ').map(w=>w[0]).slice(0,2).join('');
+
+  document.getElementById('studentGate').innerHTML = `
+    <div class="student-header">
+      <div class="avatar-upload-wrap">
+        ${s.fotoUrl ? `<img class="avatar-lg avatar-photo" src="${s.fotoUrl}" onclick="openAvatarZoom('${s.fotoUrl}')">` : `<div class="avatar-lg">${initials}</div>`}
+        <button class="avatar-edit-btn" onclick="openPhotoChoiceModal('${s.id}')" title="Trocar foto">${icon('camera',14)}</button>
+        <input type="file" id="photoInputCamera" accept="image/*" capture="user" style="display:none;" onchange="handlePhotoUpload(event, '${s.id}')">
+        <input type="file" id="photoInputGallery" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event, '${s.id}')">
+      </div>
+      <div class="sh-info">
+        <h2>${s.nome}</h2>
+        <div class="sh-line">ID ${s.id} · ${s.curso}${s.turma ? ' · Turma ' + s.turma : ''}</div>
+        <div class="sh-status-row">
+          <span class="status-pill active"><span class="dot"></span>ONLINE</span>
+        </div>
+      </div>
+      <div class="sh-actions">
+        <button onclick="openEditProfileForm()">${icon('edit',13)} Perfil</button>
+        <button onclick="openChangePasswordForm()">${icon('lock',13)} Senha</button>
+      </div>
+    </div>
+    <div id="photoUploadStatus" style="font-size:11.5px; color:rgba(233,229,218,0.5); margin:-10px 0 14px; text-align:center;"></div>
+
+    <div class="progress-strip">
+      <div class="ps-block">
+        <div class="ps-label"><span>${s.curso}</span><span>Aula ${s.aulaAtualTurma} de ${s.totalAulas} — ${pctTurma}%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pctTurma}%"></div></div>
+      </div>
+      <div class="ps-block">
+        <div class="ps-label"><span>Sua frequência</span><span>${s.aulas} presenças <a href="#" onclick="event.preventDefault(); abrirMinhaFrequencia();" style="color:var(--accent); text-decoration:underline; margin-left:6px;">ver detalhes</a></span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:var(--accent);"></div></div>
+      </div>
+    </div>
+
+    <div class="tabs-bar">
+      <div class="tab-btn on" data-tab="geral" onclick="switchTab('geral')">${icon('overview',14)} Visão geral</div>
+      <div class="tab-btn" data-tab="aulas" onclick="switchTab('aulas')">${icon('book',14)} Sala de aulas</div>
+      <div class="tab-btn" data-tab="historico" onclick="switchTab('historico')">${icon('history',14)} Histórico</div>
+    </div>
+
+    <div class="tab-panel on" id="tab-geral">
+      <div class="card">
+        <h3>${icon('award',15)} Certificado</h3>
+        ${s.certificadoLiberado ? `
+          <div class="cert-box">
+            <div class="c-eyebrow">Certificado de conclusão</div>
+            <h4>${s.nome}</h4>
+            <div class="c-course">concluiu o curso de ${s.curso}</div>
+            <button onclick="window.print()">Baixar certificado</button>
+          </div>` : `<div class="cert-locked">${icon('lock',15)} Disponível ao concluir as ${s.totalAulas} aulas do curso (faltam ${s.totalAulas - s.aulas}).</div>`}
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-aulas">
+      <div id="aulasDisciplinasContainer">
+        <div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:20px 0;">Carregando...</div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-historico">
+      <div class="card">
+        <h3>${icon('history',15)} Histórico de compras com desconto</h3>
+        ${(!myTx.length) ? `<div style="font-size:12.5px; color:rgba(233,229,218,0.4);">Nenhuma compra registrada ainda.</div>` : `
+          <table>
+            <thead><tr><th>Parceiro</th><th>Data</th><th>Valor final</th><th>Desconto</th></tr></thead>
+            <tbody>${myTx.map(t=>`<tr><td>${t.Nome_Parceiro}</td><td>${t.Data} ${t.Hora}</td><td>R$ ${Number(t.Valor_Final).toFixed(2)}</td><td>${t.Desconto_Pct}%</td></tr>`).join('')}</tbody>
+          </table>`}
+      </div>
+    </div>
+  `;
+  currentStudent = s;
+  loadDisciplinas();
+}
+
+/* ================= SALA DE AULAS: cards + modal 100% tela ================= */
+let aulasDataCache = [];
+let aulaModalSlides = [];
+let aulaModalIndex = 0;
+
+async function loadDisciplinas(){
+  const box = document.getElementById('aulasDisciplinasContainer');
+  if(!box) return;
+  box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:20px 0;">Carregando...</div>`;
+  const list = await callApi('listDisciplinasPublic', {});
+  if(!Array.isArray(list) || list.length===0){
+    box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:20px 0;">Nenhuma aula disponível ainda.</div>`;
+    return;
+  }
+  aulasDataCache = list.map(d=>({ disciplina:d, componentes:[] }));
+  box.innerHTML = list.map((d,i)=>`
+    <div class="sala-aulas-section">
+      <div class="sala-aulas-head"><div class="ic">🎓</div><h3>${d.Nome}</h3></div>
+      <div class="aula-cards-row" id="aulaCardsRow-${i}">
+        <div class="aula-card overview">
+          ${d.Imagem_URL ? `<img src="${d.Imagem_URL}">` : `<div class="aula-card-ph">📘</div>`}
+          <div class="aula-card-body">
+            <div class="aula-card-title">${d.Nome}</div>
+            ${d.Descricao ? `<div class="aula-card-desc">${d.Descricao.slice(0,90)}</div>` : ''}
+          </div>
+          <button class="aula-card-btn" onclick="openAulaModal(${i},null)">Saiba mais sobre o curso</button>
+        </div>
+        <div class="aula-loading-ph" style="font-size:11px; color:rgba(233,229,218,0.35); padding:20px; flex-shrink:0;">Carregando aulas...</div>
+      </div>
+      <div class="aula-dots" id="aulaDots-${i}"></div>
+    </div>`).join('');
+  list.forEach((d,i)=>loadComponentesDaDisciplina(d,i));
+}
+
+async function loadComponentesDaDisciplina(d, i){
+  const comps = await callApi('listComponentesPublic', { disciplina: d.Nome });
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  if(!row) return;
+  aulasDataCache[i].componentes = Array.isArray(comps) ? comps : [];
+  row.querySelectorAll('.aula-card:not(.overview)').forEach(e=>e.remove());
+  const loading = row.querySelector('.aula-loading-ph');
+  if(loading) loading.remove();
+  if(!Array.isArray(comps) || comps.length===0){
+    row.insertAdjacentHTML('beforeend', `<div style="font-size:11px; color:rgba(233,229,218,0.35); padding:20px; flex-shrink:0;">Nenhuma aula cadastrada ainda.</div>`);
+    initAulaDots(i);
+    return;
+  }
+  comps.forEach((c,ci)=>{
+    row.insertAdjacentHTML('beforeend', `
+      <div class="aula-card">
+        ${c.Imagem_URL ? `<img src="${c.Imagem_URL}">` : `<div class="aula-card-ph">🔧</div>`}
+        <div class="aula-card-body">
+          <div class="aula-card-title">${c.Nome}</div>
+          ${c.Descricao ? `<div class="aula-card-desc">${String(c.Descricao).slice(0,90)}</div>` : ''}
+        </div>
+        <button class="aula-card-btn" onclick="openAulaModal(${i}, '${c.ID}')">Acessa aula</button>
+      </div>`);
+  });
+  initAulaDots(i);
+}
+
+function initAulaDots(i){
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  const dotsBox = document.getElementById(`aulaDots-${i}`);
+  if(!row || !dotsBox) return;
+  const cards = Array.from(row.querySelectorAll('.aula-card'));
+  if(cards.length <= 1){ dotsBox.innerHTML = ''; return; }
+  dotsBox.innerHTML = cards.map((_,ci)=>`<button class="aula-dot" data-idx="${ci}" onclick="scrollAulaCard(${i},${ci})" aria-label="Ir para o card ${ci+1}"></button>`).join('');
+  updateAulaDotsActive(i);
+  row.onscroll = () => {
+    clearTimeout(row._dotTimer);
+    row._dotTimer = setTimeout(()=>updateAulaDotsActive(i), 100);
+  };
+}
+function scrollAulaCard(i, ci){
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  const card = row ? row.querySelectorAll('.aula-card')[ci] : null;
+  if(card) card.scrollIntoView({ behavior:'smooth', inline:'start', block:'nearest' });
+}
+function updateAulaDotsActive(i){
+  const row = document.getElementById(`aulaCardsRow-${i}`);
+  const dotsBox = document.getElementById(`aulaDots-${i}`);
+  if(!row || !dotsBox) return;
+  const cards = Array.from(row.querySelectorAll('.aula-card'));
+  let closest = 0, closestDist = Infinity;
+  cards.forEach((c,ci)=>{
+    const dist = Math.abs(c.offsetLeft - row.scrollLeft);
+    if(dist < closestDist){ closestDist = dist; closest = ci; }
+  });
+  dotsBox.querySelectorAll('.aula-dot').forEach((dot,ci)=> dot.classList.toggle('active', ci===closest));
+}
+
+async function openAulaModal(discIndex, componentId){
+  const data = aulasDataCache[discIndex];
+  if(!data) return;
+
+  if(!componentId){
+    const d = data.disciplina;
+    aulaModalSlides = [{ type:'overview', nome:d.Nome, imagem:d.Imagem_URL, video:d.Video_URL, texto:d.Descricao }];
+  } else {
+    const c = (data.componentes || []).find(x=>x.ID===componentId);
+    if(!c) return;
+    const slides = (Array.isArray(c.slides) && c.slides.length) ? c.slides : [{ descricao:c.Descricao||'', detalhes:c.Detalhes||'', imagemUrl:c.Imagem_URL||'' }];
+    aulaModalSlides = slides.map((sl,idx)=>({ type:'componente', nome: sl.titulo || c.Nome, imagem: sl.imagemUrl || c.Imagem_URL, video: sl.videoUrl || '', descricao: sl.descricao, labelSobre: sl.labelSobre, detalhes: sl.detalhes, labelDetalhes: sl.labelDetalhes, parte: idx+1, totalPartes: slides.length }));
+  }
+  aulaModalIndex = 0;
+  renderAulaModal();
+}
+
+function renderAulaModal(){
+  document.body.classList.add('aula-modal-open');
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="aula-modal-bg">
+      <button class="aula-modal-close" onclick="closeAulaModal()">✕</button>
+      <div class="aula-modal-inner" id="aulaModalInner"></div>
+      <div class="aula-modal-nav">
+        <button class="aula-nav-btn" onclick="aulaModalPrev()">‹</button>
+        <div class="aula-modal-dots" id="aulaModalDots"></div>
+        <button class="aula-nav-btn" onclick="aulaModalNext()">›</button>
+      </div>
+    </div>`;
+  renderAulaModalSlide();
+}
+
+function renderAulaMidia(s, iconePlaceholder){
+  if(s.video){
+    const url = String(s.video).trim();
+    const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/);
+    if(yt){
+      return `<div style="position:relative; width:100%; height:100%;">
+        <iframe src="https://www.youtube.com/embed/${yt[1]}" style="width:100%; height:100%; border:0; display:block;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        <a href="https://www.youtube.com/watch?v=${yt[1]}" target="_blank" rel="noopener" style="position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.75); color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11px; padding:7px 12px; border-radius:20px; text-decoration:none; display:flex; align-items:center; gap:5px;">▶ Abrir no YouTube</a>
+      </div>`;
+    }
+    if(url.indexOf('drive.google.com') > -1){
+      let embedUrl = url;
+      if(url.indexOf('/preview') === -1){
+        const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if(m) embedUrl = 'https://drive.google.com/file/d/' + m[1] + '/preview';
+      }
+      return `<div style="position:relative; width:100%; height:100%;">
+        <iframe src="${embedUrl}" style="width:100%; height:100%; border:0; display:block;" allow="autoplay" allowfullscreen></iframe>
+        <a href="${url}" target="_blank" rel="noopener" style="position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.75); color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11px; padding:7px 12px; border-radius:20px; text-decoration:none;">↗ Abrir vídeo</a>
+      </div>`;
+    }
+    return `<video src="${url}" controls style="width:100%; height:100%; object-fit:contain; background:#000;"></video>`;
+  }
+  if(s.imagem) return `<img src="${s.imagem}">`;
+  return `<div class="aula-slide-ph">${iconePlaceholder}</div>`;
+}
+function renderAulaModalSlide(){
+  const s = aulaModalSlides[aulaModalIndex];
+  const inner = document.getElementById('aulaModalInner');
+  if(!inner || !s) return;
+  if(s.type==='overview'){
+    inner.innerHTML = `
+      <div class="aula-slide-img">${renderAulaMidia(s, '📘')}</div>
+      <div class="aula-slide-content">
+        <div class="aula-slide-eyebrow">Visão geral</div>
+        <h2>${s.nome}</h2>
+        <p style="white-space:pre-wrap;">${s.texto || 'Ainda não há uma descrição detalhada para esta aula.'}</p>
+      </div>`;
+  } else {
+    inner.innerHTML = `
+      <div class="aula-slide-img">${renderAulaMidia(s, '🔧')}</div>
+      <div class="aula-slide-content">
+        <div class="aula-slide-eyebrow">Aula${s.totalPartes>1 ? ' · parte ' + s.parte + '/' + s.totalPartes : ''}</div>
+        <h2>${s.nome}</h2>
+        ${s.descricao ? `<h4>${s.labelSobre || 'Sobre'}</h4><p>${s.descricao}</p>` : ''}
+        ${s.detalhes ? `<h4>${s.labelDetalhes || 'Detalhes'}</h4><p style="white-space:pre-wrap;">${s.detalhes}</p>` : ''}
+        ${(!s.descricao && !s.detalhes) ? `<p style="opacity:0.5;">Este slide ainda não tem conteúdo cadastrado.</p>` : ''}
+      </div>`;
+  }
+  const dots = document.getElementById('aulaModalDots');
+  if(dots) dots.innerHTML = aulaModalSlides.map((_,i)=>`<div class="aula-dot ${i===aulaModalIndex?'on':''}" onclick="aulaModalGoTo(${i})"></div>`).join('');
+  const btns = document.querySelectorAll('.aula-nav-btn');
+  if(btns.length===2){ btns[0].disabled = aulaModalIndex===0; btns[1].disabled = aulaModalIndex===aulaModalSlides.length-1; }
+}
+function aulaModalPrev(){ if(aulaModalIndex>0){ aulaModalIndex--; renderAulaModalSlide(); } }
+function aulaModalNext(){ if(aulaModalIndex<aulaModalSlides.length-1){ aulaModalIndex++; renderAulaModalSlide(); } }
+function aulaModalGoTo(i){ aulaModalIndex=i; renderAulaModalSlide(); }
+function closeAulaModal(){
+  document.getElementById('modalRoot').innerHTML='';
+  document.body.classList.remove('aula-modal-open');
+}
+
+/* ================= UPLOAD DE FOTO ================= */
+function openAvatarZoom(url){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div style="position:relative; max-width:90vw; max-height:90vh;">
+        <button onclick="closeModal()" style="position:absolute; top:-14px; right:-14px; width:34px; height:34px; border-radius:50%; background:var(--copper); border:3px solid var(--navy-2); color:#1a1200; font-size:15px; font-weight:700; cursor:pointer;">✕</button>
+        <img src="${url}" style="max-width:90vw; max-height:90vh; border-radius:16px; display:block;">
+      </div>
+    </div>`;
+}
+function abrirModalMensagem(titulo, texto){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:360px; text-align:center;">
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+        <h3 style="margin:0 0 10px;">${titulo}</h3>
+        <p style="color:rgba(22,35,61,0.7); font-size:13.5px; line-height:1.6; margin:0 0 6px;">${texto}</p>
+      </div>
+    </div>`;
+}
+function openPhotoChoiceModal(studentId){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:340px; text-align:center;">
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+        <h3>Alterar foto</h3>
+        <button class="btn-primary" style="width:100%; margin-bottom:10px;" onclick="closeModal(); document.getElementById('photoInputCamera').click();">📷 Tirar foto</button>
+        <button class="btn-primary" style="width:100%; background:rgba(255,255,255,0.08);" onclick="closeModal(); document.getElementById('photoInputGallery').click();">🖼️ Escolher da galeria</button>
+      </div>
+    </div>`;
+}
+async function handlePhotoUpload(event, studentId){
+  const file = event.target.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById('photoUploadStatus');
+  if(statusEl) statusEl.textContent = 'Enviando foto...';
+
+  const dataUrl = await new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 300;
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.max(size/img.width, size/img.height);
+        const w = img.width*scale, h = img.height*scale;
+        ctx.drawImage(img, (size-w)/2, (size-h)/2, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  const result = await callApi('uploadPhoto', { id: studentId, imageBase64: dataUrl, mimeType: 'image/jpeg' });
+  if(result.error){ if(statusEl) statusEl.textContent = 'Erro ao enviar foto: ' + result.error; return; }
+  renderStudentArea();
+}
+
+/* ================= PERFIL / SENHA (inalterado) ================= */
+/* ================= FICHA DE MATRÍCULA (PAINEL DO ALUNO) — só Dados + Responsáveis ================= */
+let fichaSelfAtual = null;
+let fichaSelfTabAtiva = 'dados';
+async function openEditProfileForm(){
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:520px; text-align:center;"><p style="padding:30px 0; color:rgba(22,35,61,0.5);">Carregando...</p></div></div>`;
+  const result = await callApi('getFichaAlunoSelf', { id: currentStudent.id });
+  if(result.error){ alert('Erro: '+result.error); closeModal(); return; }
+  fichaSelfAtual = result;
+  fichaSelfTabAtiva = 'dados';
+  renderFichaSelfModal();
+}
+function renderFichaSelfModal(){
+  if(!fichaSelfAtual) return;
+  const a = fichaSelfAtual.aluno;
+  const tabs = [['dados','Dados'],['responsaveis','Responsáveis']];
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" style="padding:0;" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:100%; width:100%; height:100%; max-height:100%; border-radius:0; margin:0; box-sizing:border-box; overflow-x:hidden; overflow-y:auto;">
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; letter-spacing:1px; color:rgba(22,35,61,0.45); margin-bottom:4px;">MATRÍCULA</div>
+        <h3 style="margin:0 0 4px; color:var(--ink);">${a.nomeCompleto}</h3>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(22,35,61,0.5); margin-bottom:14px;">ID ${a.id} · ${a.curso}${a.turma?' · Turma '+a.turma:''}</div>
+        <div style="display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;">
+          ${tabs.map(([k,l])=>`<button style="font-size:12px; font-weight:700; font-family:'Space Grotesk',sans-serif; padding:8px 16px; border-radius:20px; cursor:pointer; ${fichaSelfTabAtiva===k?'background:var(--primary); color:#fff; border:none;':'background:none; color:rgba(22,35,61,0.55); border:1px solid rgba(22,35,61,0.15);'}" onclick="fichaSelfTabAtiva='${k}'; renderFichaSelfModal();">${l}</button>`).join('')}
+        </div>
+        <div id="fichaSelfTabContent" style="max-width:100%; overflow-x:hidden;">${renderFichaSelfTabConteudo()}</div>
+      </div>
+    </div>`;
+}
+function fichaSelfCampoHtml(key, a){
+  const idade = calcularIdade(a.dataNascimento);
+  const campos = {
+    nomeSocial: `<div class="field" style="margin-bottom:10px;"><label>NOME SOCIAL</label><input id="fas-nomeSocial" value="${String(a.nome||'').replace(/"/g,'&quot;')}"></div>`,
+    nomeCompleto: `<div class="field" style="margin-bottom:10px;"><label>NOME COMPLETO</label><input id="fas-nomeCompleto" value="${String(a.nomeCompleto||'').replace(/"/g,'&quot;')}"></div>`,
+    nascimento: `<div style="display:flex; gap:10px; min-width:0;">
+        <div class="field" style="flex:2; margin-bottom:10px; min-width:0;"><label>DATA DE NASCIMENTO</label><input id="fas-nasc" type="date" value="${converterParaInputDate(a.dataNascimento)}" onchange="atualizarIdadeDisplaySelf()" style="width:100%; box-sizing:border-box;"></div>
+        <div class="field" style="flex:1; margin-bottom:10px; min-width:0;"><label>IDADE</label><input id="fas-idade" value="${idade!==null?idade+' anos':''}" disabled style="width:100%; box-sizing:border-box;"></div>
+      </div>`,
+    telefone: `<div class="field" style="margin-bottom:10px;"><label>TELEFONE/WHATSAPP</label><input id="fas-tel" value="${a.telefone||''}"></div>`,
+    email: `<div class="field" style="margin-bottom:10px;"><label>E-MAIL</label><input id="fas-email" value="${a.email||''}"></div>`,
+    endereco: `<div class="field" style="margin-bottom:10px;"><label>ENDEREÇO</label><input id="fas-endereco" value="${a.endereco||''}"></div>`,
+    serie: `<div class="field" style="margin-bottom:10px;"><label>SÉRIE ESCOLAR</label><input id="fas-serie" value="${a.serieEscolar||''}"></div>`,
+    tipoEscola: `<div class="field" style="margin-bottom:10px;"><label>ESCOLA</label><select id="fas-tipoEscola"><option value="" ${!a.tipoEscola?'selected':''}>—</option><option ${a.tipoEscola==='Pública'?'selected':''}>Pública</option><option ${a.tipoEscola==='Particular'?'selected':''}>Particular</option></select></div>`,
+    situacao: `<div class="field" style="margin-bottom:10px;"><label>SITUAÇÃO ESCOLAR</label><select id="fas-situacao"><option value="" ${!a.situacaoEscolar?'selected':''}>—</option><option ${a.situacaoEscolar==='Cursando'?'selected':''}>Cursando</option><option ${a.situacaoEscolar==='Concluído'?'selected':''}>Concluído</option></select></div>`,
+    observacoes: `<div class="field" style="margin-bottom:10px;"><label>OBSERVAÇÕES</label><textarea id="fas-obs" rows="3">${a.observacoes||''}</textarea></div>`
+  };
+  return campos[key] || '';
+}
+function renderFichaSelfTabConteudo(){
+  const a = fichaSelfAtual.aluno;
+  if(fichaSelfTabAtiva==='dados'){
+    const padrao = ['nomeSocial','nomeCompleto','nascimento','telefone','email','endereco','serie','tipoEscola','situacao','observacoes'];
+    const ordem = (Array.isArray(fichaSelfAtual.camposOrdem) && fichaSelfAtual.camposOrdem.length===padrao.length) ? fichaSelfAtual.camposOrdem : padrao;
+    return ordem.map(k=>fichaSelfCampoHtml(k, a)).join('') +
+      `<div class="field" style="margin-bottom:10px;">
+        <label>DOCUMENTO DO ALUNO</label>
+        ${a.documentoUrl ? `<div style="margin-bottom:6px; font-size:12px;"><a href="${a.documentoUrl}" target="_blank" style="color:var(--teal);">📎 ${a.documentoNome||'Ver arquivo'}</a></div>` : ''}
+        <input type="file" onchange="uploadDocumentoAlunoFichaSelf(event)">
+        <div id="fas-doc-status" style="font-size:11px; color:rgba(22,35,61,0.5); margin-top:4px;"></div>
+      </div>` +
+      `<button class="btn-primary" style="width:100%; margin-top:4px;" onclick="salvarFichaDadosSelf()">Salvar dados</button>`;
+  }
+  if(fichaSelfTabAtiva==='responsaveis'){
+    return `
+      <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+        <thead><tr style="text-align:left; color:rgba(22,35,61,0.5); font-size:10.5px;"><th style="padding:6px 8px;">Nome</th><th style="padding:6px 8px;">Parentesco</th><th style="padding:6px 8px;">Telefone</th><th style="padding:6px 8px;">Documento</th><th></th></tr></thead>
+        <tbody>${fichaSelfAtual.responsaveis.length ? fichaSelfAtual.responsaveis.map(r=>`
+          <tr style="border-top:1px solid rgba(255,255,255,0.08);">
+            <td style="padding:6px 8px;">${r.nome}</td><td style="padding:6px 8px;">${r.parentesco||''}</td><td style="padding:6px 8px;">${r.telefone||''}</td>
+            <td style="padding:6px 8px;">
+              ${r.documentoUrl ? `<a href="${r.documentoUrl}" target="_blank" style="color:var(--teal); font-size:11px; display:block; margin-bottom:4px;">📎 Ver</a>` : ''}
+              <input type="file" style="font-size:10px; width:100px;" onchange="uploadDocumentoResponsavelFichaSelf(event, ${r.row})">
+            </td>
+            <td style="padding:6px 8px;"><button class="btn-sm" style="background:none; border:1px solid rgba(22,35,61,0.15); color:rgba(22,35,61,0.6); border-radius:6px; padding:4px 8px; cursor:pointer;" onclick="excluirResponsavelSelf(${r.row})">🗑</button></td>
+          </tr>`).join('') : `<tr><td colspan="5" style="text-align:center; color:rgba(22,35,61,0.45); padding:12px;">Nenhum responsável cadastrado — ok para alunos maiores de 18 anos.</td></tr>`}</tbody>
+      </table></div>
+      <h4 style="margin:16px 0 8px; font-size:13px;">Adicionar responsável</h4>
+      <div class="field" style="margin-bottom:10px;"><label>NOME</label><input id="fas-resp-nome"></div>
+      <div class="field" style="margin-bottom:10px;"><label>PARENTESCO</label><input id="fas-resp-parentesco" placeholder="Mãe, Pai, Tutor..."></div>
+      <div class="field" style="margin-bottom:10px;"><label>TELEFONE</label><input id="fas-resp-tel"></div>
+      <div class="field" style="margin-bottom:10px;"><label>EMAIL</label><input id="fas-resp-email"></div>
+      <button class="btn-primary" style="width:100%;" onclick="adicionarResponsavelSelf()">Adicionar</button>
+    `;
+  }
+  return '';
+}
+function calcularIdade(dataBR){
+  if(!dataBR) return null;
+  const partes = String(dataBR).split('/');
+  if(partes.length !== 3) return null;
+  const d = Number(partes[0]), m = Number(partes[1]), y = Number(partes[2]);
+  if(!d || !m || !y) return null;
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - y;
+  const aniversarioEsteAno = new Date(hoje.getFullYear(), m-1, d);
+  if(hoje < aniversarioEsteAno) idade--;
+  return idade;
+}
+function atualizarIdadeDisplaySelf(){
+  const nascInput = document.getElementById('fas-nasc');
+  const idadeInput = document.getElementById('fas-idade');
+  if(!nascInput || !idadeInput) return;
+  const idade = calcularIdade(converterDateParaBR(nascInput.value));
+  idadeInput.value = idade !== null ? idade + ' anos' : '';
+}
+function converterDateParaBR(dataInput){
+  if(!dataInput) return '';
+  const [y,m,d] = dataInput.split('-');
+  return `${d}/${m}/${y}`;
+}
+async function salvarFichaDadosSelf(){
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const payload = {
+    id: currentStudent.id,
+    nomeSocial: document.getElementById('fas-nomeSocial').value.trim(),
+    nomeCompleto: document.getElementById('fas-nomeCompleto').value.trim(),
+    dataNascimento: converterDateParaBR(document.getElementById('fas-nasc').value),
+    telefone: document.getElementById('fas-tel').value.trim(),
+    email: document.getElementById('fas-email').value.trim(),
+    endereco: document.getElementById('fas-endereco').value.trim(),
+    serieEscolar: document.getElementById('fas-serie').value.trim(),
+    tipoEscola: document.getElementById('fas-tipoEscola').value,
+    situacaoEscolar: document.getElementById('fas-situacao').value,
+    observacoes: document.getElementById('fas-obs').value.trim()
+  };
+  const result = await callApi('atualizarFichaAlunoSelf', payload);
+  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar dados'; return; }
+  closeModal();
+  renderStudentArea();
+}
+async function adicionarResponsavelSelf(){
+  const nome = document.getElementById('fas-resp-nome').value.trim();
+  if(!nome){ alert('Informe o nome do responsável.'); return; }
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Adicionando...';
+  const result = await callApi('addResponsavelSelf', {
+    alunoId: currentStudent.id, nome,
+    parentesco: document.getElementById('fas-resp-parentesco').value.trim(),
+    telefone: document.getElementById('fas-resp-tel').value.trim(),
+    email: document.getElementById('fas-resp-email').value.trim()
+  });
+  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Adicionar'; return; }
+  openEditProfileForm();
+}
+async function excluirResponsavelSelf(row){
+  if(!confirm('Remover este responsável?')) return;
+  const result = await callApi('deleteResponsavelSelf', { row });
+  if(result.error){ alert('Erro: '+result.error); return; }
+  openEditProfileForm();
+}
+function lerArquivoBase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+async function uploadDocumentoAlunoFichaSelf(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById('fas-doc-status');
+  if(statusEl) statusEl.textContent = 'Enviando...';
+  try{
+    const base64 = await lerArquivoBase64(file);
+    const result = await callApi('uploadDocumento', { alunoId: currentStudent.id, base64, mimeType: file.type, fileName: file.name, tipo: 'aluno' });
+    if(result.error){ alert('Erro: '+result.error); if(statusEl) statusEl.textContent=''; return; }
+    fichaSelfAtual.aluno.documentoUrl = result.url;
+    fichaSelfAtual.aluno.documentoNome = result.fileName;
+    document.getElementById('fichaSelfTabContent').innerHTML = renderFichaSelfTabConteudo();
+  }catch(e){ alert('Erro ao enviar arquivo.'); if(statusEl) statusEl.textContent=''; }
+}
+async function uploadDocumentoResponsavelFichaSelf(event, row){
+  const file = event.target.files[0];
+  if(!file) return;
+  try{
+    const base64 = await lerArquivoBase64(file);
+    const result = await callApi('uploadDocumento', { row, base64, mimeType: file.type, fileName: file.name, tipo: 'responsavel' });
+    if(result.error){ alert('Erro: '+result.error); return; }
+    openEditProfileForm();
+  }catch(e){ alert('Erro ao enviar arquivo.'); }
+}
+function converterParaInputDate(dataBR){
+  if(!dataBR) return '';
+  const [d,m,y] = dataBR.split('/');
+  if(!d||!m||!y) return '';
+  return `${y}-${m}-${d}`;
+}
+
+function openChangePasswordForm(){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+        <h3>Trocar senha</h3>
+        <div class="field" style="margin-bottom:10px;"><label>SENHA ATUAL</label><div class="pass-field"><input id="change-pass-atual" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-atual', this)">👁</button></div></div>
+        <div class="field" style="margin-bottom:10px;"><label>NOVA SENHA (mínimo 4 caracteres)</label><div class="pass-field"><input id="change-pass-nova" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-nova', this)">👁</button></div></div>
+        <div class="field" style="margin-bottom:10px;"><label>CONFIRME A NOVA SENHA</label><div class="pass-field"><input id="change-pass-confirma" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-confirma', this)">👁</button></div></div>
+        <button class="btn-primary" style="width:100%;" onclick="submitChangePassword()">Salvar nova senha</button>
+        <div id="changePassError" style="color:var(--red); font-size:12px; margin-top:8px; display:none;"></div>
+      </div>
+    </div>`;
+}
+async function submitChangePassword(){
+  const atual = document.getElementById('change-pass-atual').value;
+  const nova = document.getElementById('change-pass-nova').value;
+  const confirma = document.getElementById('change-pass-confirma').value;
+  const errBox = document.getElementById('changePassError');
+  errBox.style.display = 'none';
+  if(nova !== confirma){ errBox.textContent = 'As senhas novas não coincidem.'; errBox.style.display='block'; return; }
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  const result = await callApi('alterarSenhaAluno', { studentId: currentStudent.id, senhaAtual: atual, senhaNova: nova });
+  if(result.error){ btn.disabled=false; btn.textContent='Salvar nova senha'; errBox.textContent = result.error; errBox.style.display='block'; return; }
+  closeModal();
+  alert('Senha alterada com sucesso!');
+}
+
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; document.body.classList.remove('aula-modal-open'); }
+
+window.onload = renderStudentGate;
+    </script>
+</body>
+</html>
