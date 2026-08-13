@@ -272,11 +272,11 @@
                 <div class="ic">🎒</div>
                 <span>Aluno</span>
               </div>
-              <div class="login-opt" onclick="openInstructorLoginForm()">
+              <div class="login-opt" onclick="window.location.href='instrutor-login.html'">
                 <div class="ic">👨‍🏫</div>
                 <span>Instrutor</span>
               </div>
-              <div class="login-opt" onclick="openPartnerLoginForm()">
+              <div class="login-opt" onclick="window.location.href='parceiro-login.html'">
                 <div class="ic">🤝</div>
                 <span>Parceiro</span>
               </div>
@@ -286,13 +286,6 @@
     }
 
     function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
-
-    function togglePass(id, btn){
-      const input = document.getElementById(id);
-      const showing = input.type === 'text';
-      input.type = showing ? 'password' : 'text';
-      btn.textContent = showing ? '👁' : '🙈';
-    }
 
     async function callApi(action, data, tentativa){
       data = data || {};
@@ -312,106 +305,6 @@
         }
         return { error: 'Erro de conexão.' };
       }
-    }
-
-    function openStudentLoginForm(){
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-          <div class="modal">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3 style="text-align:center;">Acesso do Aluno</h3>
-            <div class="field"><label>ID DO ALUNO</label><input id="stu-id" placeholder="Ex: A0247"></div>
-            <div class="field"><label>SENHA</label><div class="pass-field"><input id="stu-pass" type="password"><button type="button" class="pass-toggle" onclick="togglePass('stu-pass', this)">👁</button></div></div>
-            <button class="btn-primary-modal" onclick="doStudentLogin()">Entrar</button>
-            <div class="login-error" id="stuLoginError">ID ou senha incorretos.</div>
-          </div>
-        </div>`;
-    }
-
-    async function doStudentLogin(){
-      const id = document.getElementById('stu-id').value.trim();
-      const pass = document.getElementById('stu-pass').value.trim();
-      if(!id || !pass) return;
-      const btn = event.target;
-      btn.disabled = true; btn.textContent = 'Entrando...';
-      const result = await callApi('studentLogin', { id, password: pass });
-      btn.disabled = false; btn.textContent = 'Entrar';
-      if(result.error){
-        const err = document.getElementById('stuLoginError');
-        err.textContent = result.error;
-        err.style.display = 'block';
-        return;
-      }
-      sessionStorage.setItem('loggedStudent', JSON.stringify(result));
-      window.location.href = 'aluno.html';
-    }
-
-    function openInstructorLoginForm(){
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-          <div class="modal">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3 style="text-align:center;">Acesso do Instrutor</h3>
-            <div class="field"><label>USUÁRIO</label><input id="inst-user" placeholder="Ex: professor1"></div>
-            <div class="field"><label>SENHA</label><div class="pass-field"><input id="inst-pass" type="password"><button type="button" class="pass-toggle" onclick="togglePass('inst-pass', this)">👁</button></div></div>
-            <button class="btn-primary-modal" onclick="doInstructorLogin()">Entrar</button>
-            <div class="login-error" id="instLoginError">Usuário ou senha incorretos.</div>
-          </div>
-        </div>`;
-    }
-
-    async function doInstructorLogin(){
-      const userEl = document.getElementById('inst-user');
-      const passEl = document.getElementById('inst-pass');
-      const errEl = document.getElementById('instLoginError');
-      const username = userEl.value.trim();
-      const pass = passEl.value.trim();
-      if(!username || !pass) return;
-      const btn = event.target;
-      btn.disabled = true; btn.textContent = 'Entrando...';
-      const result = await callApi('instructorLogin', { username, password: pass });
-      btn.disabled = false; btn.textContent = 'Entrar';
-      if(result.error){
-        errEl.textContent = result.error;
-        errEl.style.display = 'block';
-        return;
-      }
-      sessionStorage.setItem('loggedInstructor', JSON.stringify(result));
-      window.location.href = 'instrutor.html';
-    }
-
-    function openPartnerLoginForm(){
-      document.getElementById('modalRoot').innerHTML = `
-        <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-          <div class="modal">
-            <button class="modal-close" onclick="closeModal()">✕</button>
-            <h3 style="text-align:center;">Acesso do Parceiro</h3>
-            <div class="field"><label>USUÁRIO</label><input id="pt-user" placeholder="Ex: padaria"></div>
-            <div class="field"><label>SENHA</label><div class="pass-field"><input id="pt-pass" type="password"><button type="button" class="pass-toggle" onclick="togglePass('pt-pass', this)">👁</button></div></div>
-            <button class="btn-primary-modal" onclick="doPartnerLogin()">Entrar</button>
-            <div class="login-error" id="ptLoginError">Usuário ou senha incorretos.</div>
-          </div>
-        </div>`;
-    }
-
-    async function doPartnerLogin(){
-      const userEl = document.getElementById('pt-user');
-      const passEl = document.getElementById('pt-pass');
-      const errEl = document.getElementById('ptLoginError');
-      const username = userEl.value.trim();
-      const pass = passEl.value.trim();
-      if(!username || !pass) return;
-      const btn = event.target;
-      btn.disabled = true; btn.textContent = 'Entrando...';
-      const result = await callApi('partnerLogin', { username, password: pass });
-      btn.disabled = false; btn.textContent = 'Entrar';
-      if(result.error){
-        errEl.textContent = result.error;
-        errEl.style.display = 'block';
-        return;
-      }
-      sessionStorage.setItem('loggedPartner', JSON.stringify(result));
-      window.location.href = 'parceiro.html';
     }
   </script>
 </body>
