@@ -97,8 +97,8 @@
     <a class="brand" href="index.html"><span class="dot"></span>LINCE ACADEMY</a>
 
     <div class="form-wrap">
-      <h1 class="form-title">E aí, bora estudar? 🚀</h1>
-      <p class="form-sub">Entra com o seu ID e senha pra ver suas aulas, XP e moedas.</p>
+      <h1 class="form-title">Acesse sua turma</h1>
+      <p class="form-sub">Entra com o seu ID e senha pra ver suas aulas e seu progresso.</p>
 
       <form id="authForm" onsubmit="return false;">
         <div class="field">
@@ -117,7 +117,7 @@
         <div class="field-error" id="formError"></div>
       </form>
 
-      <div class="help-line">Esqueceu seu ID ou senha? Peça pra um adulto responsável falar com a coordenação, ou <a href="index.html">volte pra página inicial</a>.</div>
+      <div class="help-line">Esqueceu seu ID ou senha? Fala com a coordenação, ou <a href="index.html">volte pra página inicial</a>.</div>
     </div>
   </div>
 
@@ -215,12 +215,16 @@ async function doStudentLogin(){
 
   if(result.error){ errBox.textContent = result.error; return; }
   sessionStorage.setItem('loggedStudent', JSON.stringify(result));
-  window.location.href = 'aluno.html';
+  window.location.href = result.publico === 'Adulto' ? 'aluno-adulto.html' : 'aluno.html';
 }
 
 (function checkSessaoExistente(){
   const saved = sessionStorage.getItem('loggedStudent');
-  if(saved) window.location.href = 'aluno.html';
+  if(!saved) return;
+  try{
+    const s = JSON.parse(saved);
+    window.location.href = s.publico === 'Adulto' ? 'aluno-adulto.html' : 'aluno.html';
+  }catch(e){ sessionStorage.removeItem('loggedStudent'); }
 })();
 </script>
 </body>
