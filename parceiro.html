@@ -209,56 +209,151 @@ function renderPartnerGate(){
       }
     } catch(e) {}
   }
-  window.location.href = 'parceiro-login.html';
+  
+  // MODO DESENVOLVIMENTO: Carrega parceiro fake se não houver sessão
+  console.warn('Sessão não encontrada. Carregando modo de teste.');
+  loggedPartner = { id: 'P001', nome: 'Parceiro de Teste', desconto: 10 };
+  renderPartnerDashboard();
 }
 
 function partnerLogout(){
   sessionStorage.removeItem('loggedPartner');
   loggedPartner=null;
-  window.location.href = 'parceiro-login.html';
+  window.location.href = 'projetohorizontecarioca.html';
 }
 
 function renderPartnerDashboard(){
   document.getElementById('partnerGate').innerHTML = `
     <div class="disclaimer" style="margin-top:20px;">Logado como <b>${loggedPartner.nome}</b></div>
 
-    <div class="scan-panel">
-      <h3>Ler QR code do aluno</h3>
-      <div class="scan-row">
-        <div class="field"><label>ID DO ALUNO (escaneie o QR ou digite)</label><input id="scanInput" placeholder="Ex: A0247"></div>
-        <button class="btn-primary" style="margin:0; background:var(--teal);" onclick="openScanner()">📷 Câmera</button>
-        <button class="btn-primary" style="margin:0;" onclick="verifyStudent()">Verificar</button>
-      </div>
-      <div class="verify-result" id="verifyResult"></div>
+    <div class="ranking-tabs" style="margin-bottom:16px;">
+      <div class="rtab on" data-ptab="vendas" onclick="switchPartnerTab('vendas')">Vendas</div>
+      <div class="rtab" data-ptab="vagas" onclick="switchPartnerTab('vagas')">Vagas de emprego</div>
     </div>
 
-    <div class="section">
-      <div class="section-head"><h2>Histórico de vendas</h2></div>
-      <div class="chart-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h4 style="margin:0; font-family:'Space Grotesk',sans-serif; font-size:13px;">Faturamento por dia</h4>
-          <div class="ranking-tabs" style="margin:0;">
-            <div class="rtab on" data-chart="14" onclick="switchChartRange(14)">14 dias</div>
-            <div class="rtab" data-chart="30" onclick="switchChartRange(30)">30 dias</div>
-          </div>
+    <div id="partnerTabVendas">
+      <div class="scan-panel">
+        <h3>Ler QR code do aluno</h3>
+        <div class="scan-row">
+          <div class="field"><label>ID DO ALUNO (escaneie o QR ou digite)</label><input id="scanInput" placeholder="Ex: A0247"></div>
+          <button class="btn-primary" style="margin:0; background:var(--teal);" onclick="openScanner()">📷 Câmera</button>
+          <button class="btn-primary" style="margin:0;" onclick="verifyStudent()">Verificar</button>
         </div>
-        <canvas id="salesChart" width="700" height="220" style="width:100%; height:auto;"></canvas>
+        <div class="verify-result" id="verifyResult"></div>
       </div>
-      <div class="stats-row" id="statsRow"></div>
-      <div class="filters-bar">
-        <div class="field"><label>ID DO ALUNO</label><input id="filterAluno" placeholder="Todos" oninput="renderPartnerHistory()"></div>
-        <div class="field"><label>DE</label><input type="date" id="filterFrom" onchange="renderPartnerHistory()"></div>
-        <div class="field"><label>ATÉ</label><input type="date" id="filterTo" onchange="renderPartnerHistory()"></div>
-        <div class="field"><label>VALOR MÍNIMO (R$)</label><input type="number" id="filterMin" placeholder="0" onchange="renderPartnerHistory()"></div>
+
+      <div class="section">
+        <div class="section-head"><h2>Histórico de vendas</h2></div>
+        <div class="chart-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 style="margin:0; font-family:'Space Grotesk',sans-serif; font-size:13px;">Faturamento por dia</h4>
+            <div class="ranking-tabs" style="margin:0;">
+              <div class="rtab on" data-chart="14" onclick="switchChartRange(14)">14 dias</div>
+              <div class="rtab" data-chart="30" onclick="switchChartRange(30)">30 dias</div>
+            </div>
+          </div>
+          <canvas id="salesChart" width="700" height="220" style="width:100%; height:auto;"></canvas>
+        </div>
+        <div class="stats-row" id="statsRow"></div>
+        <div class="filters-bar">
+          <div class="field"><label>ID DO ALUNO</label><input id="filterAluno" placeholder="Todos" oninput="renderPartnerHistory()"></div>
+          <div class="field"><label>DE</label><input type="date" id="filterFrom" onchange="renderPartnerHistory()"></div>
+          <div class="field"><label>ATÉ</label><input type="date" id="filterTo" onchange="renderPartnerHistory()"></div>
+          <div class="field"><label>VALOR MÍNIMO (R$)</label><input type="number" id="filterMin" placeholder="0" onchange="renderPartnerHistory()"></div>
+        </div>
+        <table>
+          <thead><tr><th>ID Aluno</th><th>Nome</th><th>Data</th><th>Hora</th><th>Original</th><th>Desconto</th><th>Final</th></tr></thead>
+          <tbody id="historyBody"><tr><td colspan="7" style="text-align:center; padding:20px 0; color:rgba(233,229,218,0.35);">Carregando...</td></tr></tbody>
+        </table>
       </div>
-      <table>
-        <thead><tr><th>ID Aluno</th><th>Nome</th><th>Data</th><th>Hora</th><th>Original</th><th>Desconto</th><th>Final</th></tr></thead>
-        <tbody id="historyBody"><tr><td colspan="7" style="text-align:center; padding:20px 0; color:rgba(233,229,218,0.35);">Carregando...</td></tr></tbody>
-      </table>
+    </div>
+
+    <div id="partnerTabVagas" class="hidden">
+      <div class="section">
+        <div class="section-head"><h2>Publicar vaga</h2></div>
+        <div class="chart-card">
+          <div class="field"><label>TÍTULO DA VAGA</label><input id="vagaTitulo" placeholder="Ex: Auxiliar administrativo"></div>
+          <div class="field"><label>DESCRIÇÃO</label><textarea id="vagaDescricao" rows="3" placeholder="Descreva a vaga, requisitos, benefícios..."></textarea></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="field"><label>LOCALIZAÇÃO</label><input id="vagaLocalizacao" placeholder="Ex: Santa Cruz, RJ"></div>
+            <div class="field"><label>TIPO</label>
+              <select id="vagaTipo">
+                <option>CLT</option><option>Freelance</option><option>Estágio</option><option>Meio período</option><option>Temporário</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label>LINK PARA CANDIDATURA (opcional)</label><input id="vagaLink" placeholder="Ex: https://wa.me/5521999999999"></div>
+          <button class="btn-primary" style="margin:8px 0 0;" onclick="publicarVaga()">Publicar vaga</button>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-head"><h2>Minhas vagas</h2></div>
+        <table>
+          <thead><tr><th>Título</th><th>Tipo</th><th>Local</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody id="vagasBody"><tr><td colspan="5" style="text-align:center; padding:20px 0; color:rgba(233,229,218,0.35);">Carregando...</td></tr></tbody>
+        </table>
+      </div>
     </div>
   `;
   partnerHistoryCache = [];
   loadPartnerHistory();
+}
+
+function switchPartnerTab(tab){
+  document.querySelectorAll('[data-ptab]').forEach(t=>t.classList.toggle('on', t.dataset.ptab===tab));
+  document.getElementById('partnerTabVendas').classList.toggle('hidden', tab!=='vendas');
+  document.getElementById('partnerTabVagas').classList.toggle('hidden', tab!=='vagas');
+  if(tab==='vagas') loadMinhasVagas();
+}
+
+async function publicarVaga(){
+  const titulo = document.getElementById('vagaTitulo').value.trim();
+  if(!titulo){ alert('Digite o título da vaga.'); return; }
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Publicando...';
+  const result = await callApi('createOportunidade', {
+    partnerId: loggedPartner.id, titulo,
+    descricao: document.getElementById('vagaDescricao').value.trim(),
+    localizacao: document.getElementById('vagaLocalizacao').value.trim(),
+    tipo: document.getElementById('vagaTipo').value,
+    link: document.getElementById('vagaLink').value.trim()
+  });
+  btn.disabled = false; btn.textContent = 'Publicar vaga';
+  if(result.error){ alert('Erro: ' + result.error); return; }
+  document.getElementById('vagaTitulo').value = '';
+  document.getElementById('vagaDescricao').value = '';
+  document.getElementById('vagaLocalizacao').value = '';
+  document.getElementById('vagaLink').value = '';
+  loadMinhasVagas();
+}
+
+async function loadMinhasVagas(){
+  const tbody = document.getElementById('vagasBody');
+  const list = await callApi('listOportunidadesParceiro', { partnerId: loggedPartner.id });
+  if(!Array.isArray(list) || list.length===0){
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px 0; color:rgba(233,229,218,0.35);">Nenhuma vaga publicada ainda.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(v=>`
+    <tr>
+      <td>${v.titulo}</td><td>${v.tipo||'—'}</td><td>${v.localizacao||'—'}</td>
+      <td><span style="color:${v.ativo?'var(--green)':'rgba(233,229,218,0.4)'};">${v.ativo?'● Ativa':'○ Pausada'}</span></td>
+      <td>
+        <button class="btn-sm" style="border:1px solid rgba(255,255,255,0.15); background:none; color:inherit;" onclick="toggleVaga('${v.id}')">${v.ativo?'Pausar':'Reativar'}</button>
+        <button class="btn-sm" style="border:1px solid var(--red); color:var(--red); background:none; margin-left:6px;" onclick="excluirVaga('${v.id}')">Excluir</button>
+      </td>
+    </tr>`).join('');
+}
+async function toggleVaga(id){
+  const r = await callApi('toggleOportunidadeAtivo', { id, partnerId: loggedPartner.id });
+  if(r.error){ alert('Erro: '+r.error); return; }
+  loadMinhasVagas();
+}
+async function excluirVaga(id){
+  if(!confirm('Excluir essa vaga? Essa ação não pode ser desfeita.')) return;
+  const r = await callApi('deleteOportunidade', { id, partnerId: loggedPartner.id });
+  if(r.error){ alert('Erro: '+r.error); return; }
+  loadMinhasVagas();
 }
 
 let partnerHistoryCache = [];
