@@ -739,7 +739,7 @@ async function loadDisciplinas(){
   const box = document.getElementById('aulasDisciplinasContainer');
   if(!box) return;
   box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:20px 0;">Carregando...</div>`;
-  const list = await callApi('listDisciplinasPublic', {});
+  const list = await callApi('listDisciplinasPublic', { curso: currentStudent ? currentStudent.curso : '' });
   if(!Array.isArray(list) || list.length===0){
     box.innerHTML = `<div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:20px 0;">Nenhuma aula disponível ainda.</div>`;
     return;
