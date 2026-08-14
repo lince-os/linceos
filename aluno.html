@@ -367,10 +367,14 @@ function calcularNivel(xp){
 function renderStudentGate(){
   const saved = sessionStorage.getItem('loggedStudent');
   if(!saved){
-    window.location.href = 'index.html';
+    window.location.href = 'aluno-login.html';
     return;
   }
   loggedStudent = JSON.parse(saved);
+  if(loggedStudent.publico === 'Adulto'){
+    window.location.href = 'aluno-adulto.html';
+    return;
+  }
   renderStudentArea();
 }
 
@@ -383,7 +387,7 @@ function studentLogout(){
   }
   sessionStorage.removeItem('loggedStudent');
   loggedStudent=null;
-  window.location.href = 'index.html';
+  window.location.href = 'aluno-login.html';
 }
 
 /* ================= PRESENÇA (HEARTBEAT) =================
@@ -446,6 +450,11 @@ async function renderStudentArea(){
   document.getElementById('studentGate').innerHTML = `<div style="text-align:center; padding:60px 0; color:rgba(233,229,218,0.4);">Carregando...</div>`;
   const s = await callApi('verifyStudent', { id: loggedStudent.id });
   if(s.error){ document.getElementById('studentGate').innerHTML = `<div class="card">Erro ao carregar dados: ${s.error}</div>`; return; }
+  if(s.publico === 'Adulto'){
+    sessionStorage.setItem('loggedStudent', JSON.stringify(s));
+    window.location.href = 'aluno-adulto.html';
+    return;
+  }
   iniciarHeartbeat();
   const myTx = await callApi('getStudentHistory', { studentId: s.id });
   const conquistasDef = await callApi('listConquistas', {});
