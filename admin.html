@@ -1125,12 +1125,20 @@ function cursoFormFieldsHtml(prefix, d){
   d = d || {};
   const val = (v) => String(v||'').replace(/"/g,'&quot;');
   return `
-    <div class="field"><label>CATEGORIA</label>
-      <select id="${prefix}-categoria">
-        <option value="Pago" ${d.Categoria==='Pago'?'selected':''}>Pago</option>
-        <option value="Gratuito" ${d.Categoria==='Gratuito'?'selected':''}>Gratuito</option>
-        <option value="Projeto" ${d.Categoria==='Projeto'?'selected':''}>Projeto (Horizonte Carioca)</option>
-      </select>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field"><label>CATEGORIA</label>
+        <select id="${prefix}-categoria">
+          <option value="Pago" ${d.Categoria==='Pago'?'selected':''}>Pago</option>
+          <option value="Gratuito" ${d.Categoria==='Gratuito'?'selected':''}>Gratuito</option>
+          <option value="Projeto" ${d.Categoria==='Projeto'?'selected':''}>Projeto (Horizonte Carioca)</option>
+        </select>
+      </div>
+      <div class="field"><label>PÚBLICO</label>
+        <select id="${prefix}-audiencia">
+          <option value="Infantil" ${d.Publico!=='Adulto'?'selected':''}>Infantil (com gamificação)</option>
+          <option value="Adulto" ${d.Publico==='Adulto'?'selected':''}>Adulto (painel profissional)</option>
+        </select>
+      </div>
     </div>
     <div class="field"><label>NOME DO CURSO</label><input id="${prefix}-nome" placeholder="Ex: Introdução à Eletrônica" value="${val(d.nome)}"></div>
     <div class="field"><label>TIPO DE CURSO</label><input id="${prefix}-tipo" placeholder="Ex: Curso Livre, Técnico, Workshop..." value="${val(d.Tipo)}"></div>
@@ -1153,13 +1161,14 @@ function cursoFormFieldsHtml(prefix, d){
     ${cursoSectionLabel('Duração e Requisitos')}
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
       <div class="field"><label>TEMPO DE DURAÇÃO</label><input id="${prefix}-duracao" placeholder="Ex: 3 meses" value="${val(d.Tempo_Duracao)}"></div>
-      <div class="field"><label>PÚBLICO-ALVO</label><input id="${prefix}-publico" placeholder="Ex: 8 a 12 anos" value="${val(d.Publico_Alvo)}"></div>
+      <div class="field"><label>PÚBLICO-ALVO (faixa etária/perfil)</label><input id="${prefix}-publico" placeholder="Ex: 8 a 12 anos" value="${val(d.Publico_Alvo)}"></div>
     </div>
     <div class="field"><label>PRÉ-REQUISITOS</label><textarea id="${prefix}-prereq" rows="2" placeholder="Ex: Nenhum">${d.Pre_Requisitos||''}</textarea></div>`;
 }
 function coletarCursoFields(prefix){
   return {
     categoria: document.getElementById(`${prefix}-categoria`).value,
+    publico: document.getElementById(`${prefix}-audiencia`).value,
     tipo: document.getElementById(`${prefix}-tipo`).value.trim(),
     descricao: document.getElementById(`${prefix}-descricao`).value.trim(),
     objetivo: document.getElementById(`${prefix}-objetivo`).value.trim(),
@@ -1193,7 +1202,7 @@ async function createCurso(){
     if(result.error){ alert('Erro: ' + result.error); return; }
     // Atualização local imediata (sem recarregar o painel inteiro, que é lento)
     adminCursosCache.push(nome);
-    adminCursosDetalhadoCache.push(Object.assign({ Curso: nome, Categoria: campos.categoria, Tipo: campos.tipo, Descricao: campos.descricao, Objetivo: campos.objetivo, Grade_Curricular: campos.gradeCurricular, Carga_Horaria: campos.cargaHoraria, Modalidade: campos.modalidade, Tempo_Duracao: campos.tempoDuracao, Publico_Alvo: campos.publicoAlvo, Pre_Requisitos: campos.preRequisitos }));
+    adminCursosDetalhadoCache.push(Object.assign({ Curso: nome, Categoria: campos.categoria, Publico: campos.publico, Tipo: campos.tipo, Descricao: campos.descricao, Objetivo: campos.objetivo, Grade_Curricular: campos.gradeCurricular, Carga_Horaria: campos.cargaHoraria, Modalidade: campos.modalidade, Tempo_Duracao: campos.tempoDuracao, Publico_Alvo: campos.publicoAlvo, Pre_Requisitos: campos.preRequisitos }));
     closeModal(); renderSectionCursos();
   }catch(e){
     alert('Erro inesperado ao salvar: ' + e.message);
@@ -1228,7 +1237,7 @@ async function submitCursoEdit(nomeAntigo){
     if(idxNome > -1) adminCursosCache[idxNome] = nomeNovo;
     let det = adminCursosDetalhadoCache.find(c=>c.Curso===nomeAntigo);
     if(!det){ det = { Curso: nomeNovo }; adminCursosDetalhadoCache.push(det); }
-    det.Curso = nomeNovo; det.Categoria = campos.categoria; det.Tipo = campos.tipo; det.Descricao = campos.descricao; det.Objetivo = campos.objetivo;
+    det.Curso = nomeNovo; det.Categoria = campos.categoria; det.Publico = campos.publico; det.Tipo = campos.tipo; det.Descricao = campos.descricao; det.Objetivo = campos.objetivo;
     det.Grade_Curricular = campos.gradeCurricular; det.Carga_Horaria = campos.cargaHoraria; det.Modalidade = campos.modalidade;
     det.Tempo_Duracao = campos.tempoDuracao; det.Publico_Alvo = campos.publicoAlvo; det.Pre_Requisitos = campos.preRequisitos;
     if(nomeNovo !== nomeAntigo) adminTurmasCache.forEach(t=>{ if(t.Curso===nomeAntigo) t.Curso = nomeNovo; });
