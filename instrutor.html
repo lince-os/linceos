@@ -67,7 +67,11 @@ let adminStudentsCache = [];
 let pendentesRespostasCache = [];
 let avaliadasRespostasCache = [];
 let instructorTurmasCache = [];
-let respostasAbaAtiva = 'pendente';
+let instructorCursosCache = [];
+let instructorDisciplinasCache = [];
+let instructorComponentesCache = [];
+const cursosViewState = { cursoSelecionado: null };
+
 let quizQuestionCount = 0;
 let tarefaImagemUrl = '';
 let desafiosCadastradosCache = [];
@@ -89,6 +93,8 @@ const ICONS = {
   chevdown: '<path d="M5 7.5 10 12.5 15 7.5" fill="none"/>',
   burger: '<path d="M3 6h14M3 10h14M3 14h14" fill="none"/>',
   gift: '<rect x="3" y="9" width="14" height="9" rx="1"/><path d="M2 6h16v3H2zM10 6v12M10 6C9 3.5 6 3 6 5.5S9 7 10 6ZM10 6c1-2.5 4-3 4-.5S11 7 10 6Z" fill="none"/>',
+  back: '<path d="M12 4 6 10l6 6" fill="none"/>',
+  chevron: '<path d="M6 4l6 6-6 6" fill="none"/>',
 };
 function icon(name, size, cls){
   size = size || 16;
@@ -165,6 +171,9 @@ async function carregarDadosInstrutor() {
   pendentesRespostasCache = Array.isArray(data.respostasPendentes) ? data.respostasPendentes : [];
   avaliadasRespostasCache = Array.isArray(data.respostasAvaliadas) ? data.respostasAvaliadas : [];
   instructorTurmasCache = (Array.isArray(data.turmas) ? data.turmas : []).filter(t => currentOverview.turmas.includes(t.Turma));
+  instructorCursosCache = Array.isArray(data.cursos) ? data.cursos : [];
+  instructorDisciplinasCache = Array.isArray(data.disciplinas) ? data.disciplinas : [];
+  instructorComponentesCache = Array.isArray(data.componentes) ? data.componentes : [];
   return true;
 }
 
@@ -179,7 +188,7 @@ const MENU = [
   { section:'home', icon:'home', label:'Visão Geral' },
   { section:'chamada', icon:'clipboard', label:'Chamada' },
   { section:'alunos', icon:'alunos', label:'Meus Alunos' },
-  { section:'conteudo', icon:'book', label:'Quizzes & Desafios' },
+  { section:'cursos', icon:'book', label:'Cursos' },
   { section:'avaliacoes', icon:'award', label:'Avaliações' },
 ];
 function buildShell(){
@@ -225,7 +234,7 @@ function switchSection(section){
   if(section==='home') renderHome();
   else if(section==='chamada') renderChamadaSection();
   else if(section==='alunos') renderAlunosSection();
-  else if(section==='conteudo') renderConteudoSection();
+  else if(section==='cursos') renderCursosSection();
   else if(section==='avaliacoes') renderAvaliacoesSection();
 }
 
@@ -243,7 +252,7 @@ function renderHome(){
       <div class="panel-head"><h3>Atalhos</h3></div>
       <div class="admin-actions" style="margin:0;">
         <button onclick="switchSection('chamada')">${icon('clipboard',14)} Fazer chamada</button>
-        <button class="secondary" onclick="switchSection('conteudo')">${icon('plus',14)} Cadastrar quiz/desafio</button>
+        <button class="secondary" onclick="avaliacoesAbaAtiva='conteudo'; switchSection('avaliacoes')">${icon('plus',14)} Cadastrar quiz/desafio</button>
         <button class="secondary" onclick="switchSection('avaliacoes')">${icon('award',14)} Avaliar respostas ${pendentesRespostasCache.length ? `<span class="notif-dot" style="margin-left:5px;"></span>` : ''}</button>
       </div>
     </div>
@@ -251,6 +260,335 @@ function renderHome(){
 }
 function pageHeadTitle(title){
   return `<div class="section-head"><h2>${title}</h2></div>`;
+}
+
+/* ================= CURSOS (vinculados ao instrutor) ================= */
+const CATEGORIA_META = {
+  Pago:     { label: 'Cursos pagos',    icon: 'award', color: 'var(--blue)',   soft: 'var(--blue-soft)' },
+  Gratuito: { label: 'Cursos gratuitos',icon: 'gift',  color: 'var(--green)',  soft: 'var(--green-soft)' },
+  Projeto:  { label: 'Projeto Horizonte Carioca', icon: 'home', color: 'var(--orange)', soft: 'var(--orange-soft)' },
+};
+function categoriaDoCursoInstrutor(nome){
+  const det = instructorCursosCache.find(x=>x.Curso===nome) || {};
+  return CATEGORIA_META[det.Categoria] ? det.Categoria : 'Gratuito';
+}
+function renderCursosSection(){
+  cursosViewState.cursoSelecionado = null;
+  const nomesCursos = instructorCursosCache.map(c=>c.Curso);
+  const grupos = { Pago: [], Gratuito: [], Projeto: [] };
+  nomesCursos.forEach(c => grupos[categoriaDoCursoInstrutor(c)].push(c));
+
+  document.getElementById('pageArea').innerHTML = `
+    ${pageHeadTitle('Cursos')}
+    ${nomesCursos.length===0 ? `<div class="empty-hint">Você ainda não está vinculado a nenhum curso — fale com a coordenação.</div>` : ''}
+    ${Object.keys(grupos).map(cat => cursosGrupoHtmlInstrutor(cat, grupos[cat])).join('')}
+  `;
+}
+function cursosGrupoHtmlInstrutor(categoria, lista){
+  if(!lista.length) return '';
+  const meta = CATEGORIA_META[categoria];
+  return `
+    <div class="cat-group">
+      <div class="cat-group-head">
+        <span class="cat-dot" style="background:${meta.soft}; color:${meta.color};">${icon(meta.icon,15)}</span>
+        <h3>${meta.label}</h3><span class="cat-count">${lista.length}</span>
+      </div>
+      <div class="course-grid">${lista.map(c=>courseCardHtmlInstrutor(c)).join('')}</div>
+    </div>`;
+}
+function courseCardHtmlInstrutor(nome){
+  const det = instructorCursosCache.find(x=>x.Curso===nome) || {};
+  const turmasDoCurso = instructorTurmasCache.filter(t=>t.Curso===nome);
+  return `
+    <div class="course-card" onclick="renderCursoDetalheInstrutor('${nome.replace(/'/g,"\\'")}')">
+      <div class="course-card-top">
+        <h4>${nome}</h4>
+        <span class="chev">${icon('chevron',16)}</span>
+      </div>
+      <div class="course-card-meta">${det.Tipo || 'Sem tipo definido'} ${det.Modalidade ? '· '+det.Modalidade : ''}</div>
+      <div class="course-card-foot">
+        <span>${icon('clipboard',14)} ${turmasDoCurso.length} turma${turmasDoCurso.length===1?'':'s'} sua${turmasDoCurso.length===1?'':'s'}</span>
+      </div>
+    </div>`;
+}
+function renderCursoDetalheInstrutor(nome){
+  cursosViewState.cursoSelecionado = nome;
+  const det = instructorCursosCache.find(x=>x.Curso===nome) || {};
+  const categoria = categoriaDoCursoInstrutor(nome);
+  const meta = CATEGORIA_META[categoria];
+  const turmasDoCurso = instructorTurmasCache.filter(t=>t.Curso===nome);
+
+  document.getElementById('pageArea').innerHTML = `
+    <button class="btn-back" onclick="switchSection('cursos')">${icon('back',15)} Cursos</button>
+    <div class="curso-header-card">
+      <div class="curso-header-top">
+        <span class="cat-pill" style="background:${meta.soft}; color:${meta.color};">${icon(meta.icon,13)} ${categoria}</span>
+      </div>
+      <h2>${nome}</h2>
+      <div class="curso-header-meta">${det.Tipo || 'Sem tipo definido'} ${det.Modalidade ? '· '+det.Modalidade : ''} ${det.Carga_Horaria ? '· '+det.Carga_Horaria : ''}</div>
+      ${det.Descricao ? `<p class="curso-header-desc">${det.Descricao}</p>` : ''}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Suas turmas em ${nome}</h3></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Turma</th><th>Aulas</th><th>Horário</th><th>Local</th><th>Ações</th></tr></thead>
+          <tbody>${turmasDoCurso.map(t=>`
+            <tr>
+              <td>${t.Turma}</td><td>${t.Total_Aulas}</td><td>${t.Horario||'—'}</td><td>${t.Local_Nome||'—'}</td>
+              <td><button class="btn-sm btn-outline-orange" onclick="abrirChamadasDaTurma('${t.Turma}')">${icon('clipboard',13)} Chamada</button></td>
+            </tr>`).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma turma sua vinculada a esse curso.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+
+    ${cursoConteudoHtmlInstrutor(nome)}
+  `;
+}
+function cursoConteudoHtmlInstrutor(nome){
+  const disciplinasDoCurso = instructorDisciplinasCache.filter(d=>d.Curso===nome);
+  const nomesDisciplinas = disciplinasDoCurso.map(d=>d.Nome);
+  const componentesDoCurso = instructorComponentesCache.filter(c=>nomesDisciplinas.includes(c.Disciplina));
+  return `
+    <div class="ranking-tabs" style="margin-top:8px;">
+      <span class="rtab on" style="cursor:default;">${icon('book',14)} Conteúdo do curso</span>
+    </div>
+    <div class="admin-actions">
+      <button onclick="openDisciplinaFormInstrutor('${nome.replace(/'/g,"\\'")}')">${icon('plus',14)} Cadastrar disciplina</button>
+      <button class="secondary" onclick="openComponenteFormInstrutor('${nome.replace(/'/g,"\\'")}')">${icon('plus',14)} Cadastrar aula</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Disciplinas deste curso</div><div class="stat-value">${disciplinasDoCurso.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Aulas deste curso</div><div class="stat-value">${componentesDoCurso.length}</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Disciplinas</h3></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Imagem</th><th>Nome</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody>${disciplinasDoCurso.map(d=>`
+            <tr>
+              <td>${d.Imagem_URL ? `<img src="${d.Imagem_URL}" style="width:32px; height:32px; object-fit:cover; border-radius:6px;">` : '—'}</td>
+              <td>${d.Nome}</td>
+              <td><span class="status-pill clickable ${String(d.Ativo).toLowerCase()==='sim'?'active':'inactive'}" onclick="toggleDisciplinaInstrutor('${d.ID}')"><span class="dot"></span>${String(d.Ativo).toLowerCase()==='sim'?'ATIVO':'INATIVO'}</span></td>
+              <td>
+                <button class="btn-sm btn-outline-blue" onclick="openDisciplinaEditFormInstrutor('${d.ID}')">${icon('edit',13)}</button>
+                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteDisciplinaConfirmInstrutor('${d.ID}', '${String(d.Nome).replace(/'/g,"")}')">${icon('trash',13)}</button>
+              </td>
+            </tr>`).join('') || `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma disciplina cadastrada para esse curso ainda.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Aulas</h3></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Imagem</th><th>Nome</th><th>Disciplina</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody>${componentesDoCurso.map(c=>`
+            <tr>
+              <td>${c.Imagem_URL ? `<img src="${c.Imagem_URL}" style="width:32px; height:32px; object-fit:cover; border-radius:6px;">` : '—'}</td>
+              <td>${c.Nome}</td><td>${c.Disciplina}</td>
+              <td><span class="status-pill clickable ${String(c.Ativo).toLowerCase()==='sim'?'active':'inactive'}" onclick="toggleComponenteInstrutor('${c.ID}')"><span class="dot"></span>${String(c.Ativo).toLowerCase()==='sim'?'ATIVO':'INATIVO'}</span></td>
+              <td>
+                <button class="btn-sm btn-outline-blue" onclick="openComponenteEditFormInstrutor('${c.ID}')">${icon('edit',13)}</button>
+                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteComponenteConfirmInstrutor('${c.ID}', '${String(c.Nome).replace(/'/g,"")}')">${icon('trash',13)}</button>
+              </td>
+            </tr>`).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma aula cadastrada para esse curso ainda.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function renderCursosOuDetalheInstrutor(){
+  if(cursosViewState.cursoSelecionado) renderCursoDetalheInstrutor(cursosViewState.cursoSelecionado);
+  else renderCursosSection();
+}
+
+/* ===== Upload de mídia (imagem/vídeo) para disciplinas e aulas ===== */
+async function handleMidiaUploadInstrutor(event, targetInputId, statusElId, tipo){
+  const file = event.target.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById(statusElId);
+  const limiteMB = tipo === 'video' ? 45 : 8;
+  if(file.size > limiteMB * 1024 * 1024){
+    if(statusEl) statusEl.textContent = `Arquivo muito grande (máx. ${limiteMB}MB). Use um link em vez de enviar o arquivo.`;
+    return;
+  }
+  if(statusEl) statusEl.textContent = 'Enviando...';
+  const dataUrl = await new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  const action = tipo === 'video' ? 'uploadVideoConteudo' : 'uploadImagemConteudo';
+  const payload = { instructorId: loggedInstructor.id, mimeType: file.type || (tipo === 'video' ? 'video/mp4' : 'image/jpeg') };
+  if(tipo === 'video') payload.videoBase64 = dataUrl; else payload.imageBase64 = dataUrl;
+  try{
+    const result = await callApi(action, payload);
+    if(result.error){ if(statusEl) statusEl.textContent = 'Erro: ' + result.error; return; }
+    document.getElementById(targetInputId).value = result.url;
+    if(statusEl) statusEl.textContent = '✓ ' + (tipo === 'video' ? 'Vídeo' : 'Imagem') + ' enviado(a)';
+  }catch(e){
+    if(statusEl) statusEl.textContent = 'Erro inesperado: ' + e.message;
+  }
+}
+function midiaFieldsHtmlInstrutor(prefix, data){
+  data = data || {};
+  return `
+    <div class="field"><label>IMAGEM (URL, opcional)</label><input id="${prefix}-img" value="${String(data.imagemUrl||'').replace(/"/g,'&quot;')}"></div>
+    <div style="margin:-4px 0 10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <input type="file" accept="image/*" style="font-size:11px;" onchange="handleMidiaUploadInstrutor(event,'${prefix}-img','${prefix}-img-status','imagem')">
+      <span id="${prefix}-img-status" style="font-size:10.5px; color:var(--muted);">ou envie uma foto do dispositivo</span>
+    </div>
+    <div class="field"><label>VÍDEO (link do YouTube ou URL, opcional)</label><input id="${prefix}-vid" placeholder="https://youtube.com/watch?v=..." value="${String(data.videoUrl||'').replace(/"/g,'&quot;')}"></div>
+    <div style="margin:-4px 0 10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <input type="file" accept="video/*" style="font-size:11px;" onchange="handleMidiaUploadInstrutor(event,'${prefix}-vid','${prefix}-vid-status','video')">
+      <span id="${prefix}-vid-status" style="font-size:10.5px; color:var(--muted);">ou envie um vídeo do dispositivo (máx. 45MB)</span>
+    </div>`;
+}
+
+/* ===== Disciplinas (instrutor) ===== */
+function openDisciplinaFormInstrutor(cursoAtual){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
+        <h3>Cadastrar disciplina</h3>
+        <div class="field"><label>CURSO</label><input value="${String(cursoAtual||'').replace(/"/g,'&quot;')}" disabled style="background:var(--surface-2); color:var(--muted);"></div>
+        <div class="field"><label>NOME DA DISCIPLINA</label><input id="new-disc-nome" placeholder="Ex: Eletricidade"></div>
+        <div class="field"><label>DESCRIÇÃO</label><textarea id="new-disc-desc" rows="3"></textarea></div>
+        ${midiaFieldsHtmlInstrutor('new-disc', {})}
+        <button class="btn-primary" style="width:100%;" onclick="createDisciplinaInstrutor('${String(cursoAtual||'').replace(/'/g,"\\'")}')">Salvar</button>
+      </div>
+    </div>`;
+}
+async function createDisciplinaInstrutor(cursoAtual){
+  const nome = document.getElementById('new-disc-nome').value.trim();
+  if(!nome) return;
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const result = await callApi('createDisciplina', { instructorId: loggedInstructor.id, nome, curso: cursoAtual, descricao: document.getElementById('new-disc-desc').value, imagemUrl: document.getElementById('new-disc-img').value, videoUrl: document.getElementById('new-disc-vid').value });
+  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
+  closeModal(); await carregarDadosInstrutor(); renderCursosOuDetalheInstrutor();
+}
+function openDisciplinaEditFormInstrutor(id){
+  const d = instructorDisciplinasCache.find(x=>x.ID===id);
+  if(!d) return;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
+        <h3>Editar disciplina</h3>
+        <div class="field"><label>CURSO</label><input value="${String(d.Curso||'').replace(/"/g,'&quot;')}" disabled style="background:var(--surface-2); color:var(--muted);"></div>
+        <div class="field"><label>NOME DA DISCIPLINA</label><input id="edit-disc-nome" value="${String(d.Nome||'').replace(/"/g,'&quot;')}"></div>
+        <div class="field"><label>DESCRIÇÃO</label><textarea id="edit-disc-desc" rows="3">${d.Descricao||''}</textarea></div>
+        ${midiaFieldsHtmlInstrutor('edit-disc', { imagemUrl: d.Imagem_URL, videoUrl: d.Video_URL })}
+        <button class="btn-primary" style="width:100%;" onclick="submitDisciplinaEditInstrutor('${id}')">Salvar alterações</button>
+      </div>
+    </div>`;
+}
+async function submitDisciplinaEditInstrutor(id){
+  const nome = document.getElementById('edit-disc-nome').value.trim();
+  if(!nome) return;
+  const d = instructorDisciplinasCache.find(x=>x.ID===id);
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const result = await callApi('updateDisciplina', { instructorId: loggedInstructor.id, id, nome, curso: d ? d.Curso : '', descricao: document.getElementById('edit-disc-desc').value, imagemUrl: document.getElementById('edit-disc-img').value, videoUrl: document.getElementById('edit-disc-vid').value });
+  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar alterações'; return; }
+  closeModal(); await carregarDadosInstrutor(); renderCursosOuDetalheInstrutor();
+}
+async function toggleDisciplinaInstrutor(id){
+  const r = await callApi('toggleDisciplinaAtivo', { instructorId: loggedInstructor.id, id });
+  if(r.error){ alert('Erro: '+r.error); return; }
+  await carregarDadosInstrutor(); renderCursosOuDetalheInstrutor();
+}
+async function deleteDisciplinaConfirmInstrutor(id, nome){
+  if(!confirm(`Excluir a disciplina "${nome}"? Só é possível se não houver aulas vinculadas.`)) return;
+  const result = await callApi('deleteDisciplina', { instructorId: loggedInstructor.id, id });
+  if(result.error){ alert('Erro: ' + result.error); return; }
+  await carregarDadosInstrutor(); renderCursosOuDetalheInstrutor();
+}
+
+/* ===== Aulas / Componentes (instrutor) ===== */
+function openComponenteFormInstrutor(cursoAtual){
+  const disciplinasDoCurso = instructorDisciplinasCache.filter(d=>d.Curso===cursoAtual);
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
+        <h3>Cadastrar aula</h3>
+        <div class="field"><label>DISCIPLINA</label><select id="new-comp-disciplina">${disciplinasDoCurso.map(d=>`<option value="${d.Nome}">${d.Nome}</option>`).join('') || '<option value="">Cadastre uma disciplina deste curso primeiro</option>'}</select></div>
+        <div class="field"><label>NOME DA AULA</label><input id="new-comp-nome" placeholder="Ex: Conhecendo a eletricidade"></div>
+        <div class="field"><label>DESCRIÇÃO</label><textarea id="new-comp-desc" rows="3"></textarea></div>
+        <div class="field"><label>DETALHES (conteúdo completo da aula)</label><textarea id="new-comp-det" rows="4"></textarea></div>
+        ${midiaFieldsHtmlInstrutor('new-comp', {})}
+        <button class="btn-primary" style="width:100%;" onclick="createComponenteInstrutor()">Salvar</button>
+      </div>
+    </div>`;
+}
+async function createComponenteInstrutor(){
+  const nome = document.getElementById('new-comp-nome').value.trim();
+  const disciplina = document.getElementById('new-comp-disciplina').value;
+  if(!nome || !disciplina) return;
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const slides = [{
+    descricao: document.getElementById('new-comp-desc').value,
+    detalhes: document.getElementById('new-comp-det').value,
+    imagemUrl: document.getElementById('new-comp-img').value,
+    videoUrl: document.getElementById('new-comp-vid').value
+  }];
+  const result = await callApi('createComponente', { instructorId: loggedInstructor.id, nome, disciplina, slides });
+  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
+  closeModal(); await carregarDadosInstrutor(); renderCursosOuDetalheInstrutor();
+}
+function openComponenteEditFormInstrutor(id){
+  const c = instructorComponentesCache.find(x=>x.ID===id);
+  if(!c) return;
+  let slideAtual = { descricao: c.Descricao||'', detalhes: c.Detalhes||'', imagemUrl: c.Imagem_URL||'', videoUrl: '' };
+  try{
+    const slides = c.Slides_JSON ? JSON.parse(c.Slides_JSON) : [];
+    if(Array.isArray(slides) && slides.length) slideAtual = Object.assign(slideAtual, slides[0]);
+  }catch(e){ /* mantém o padrão */ }
+  const discAtual = instructorDisciplinasCache.find(d=>d.Nome===c.Disciplina);
+  const disciplinasDoCurso = discAtual ? instructorDisciplinasCache.filter(d=>d.Curso===discAtual.Curso) : instructorDisciplinasCache;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
+        <h3>Editar aula</h3>
+        <div class="field"><label>DISCIPLINA</label><select id="edit-comp-disciplina">${disciplinasDoCurso.map(d=>`<option value="${d.Nome}" ${d.Nome===c.Disciplina?'selected':''}>${d.Nome}</option>`).join('')}</select></div>
+        <div class="field"><label>NOME DA AULA</label><input id="edit-comp-nome" value="${String(c.Nome||'').replace(/"/g,'&quot;')}"></div>
+        <div class="field"><label>DESCRIÇÃO</label><textarea id="edit-comp-desc" rows="3">${slideAtual.descricao||''}</textarea></div>
+        <div class="field"><label>DETALHES (conteúdo completo da aula)</label><textarea id="edit-comp-det" rows="4">${slideAtual.detalhes||''}</textarea></div>
+        ${midiaFieldsHtmlInstrutor('edit-comp', { imagemUrl: slideAtual.imagemUrl, videoUrl: slideAtual.videoUrl })}
+        <button class="btn-primary" style="width:100%;" onclick="submitComponenteEditInstrutor('${id}')">Salvar alterações</button>
+      </div>
+    </div>`;
+}
+async function submitComponenteEditInstrutor(id){
+  const nome = document.getElementById('edit-comp-nome').value.trim();
+  const disciplina = document.getElementById('edit-comp-disciplina').value;
+  if(!nome || !disciplina) return;
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const slides = [{
+    descricao: document.getElementById('edit-comp-desc').value,
+    detalhes: document.getElementById('edit-comp-det').value,
+    imagemUrl: document.getElementById('edit-comp-img').value,
+    videoUrl: document.getElementById('edit-comp-vid').value
+  }];
+  const result = await callApi('updateComponente', { instructorId: loggedInstructor.id, id, nome, disciplina, slides });
+  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar alterações'; return; }
+  closeModal(); await carregarDadosInstrutor(); renderCursosOuDetalheInstrutor();
+}
+async function toggleComponenteInstrutor(id){
+  const r = await callApi('toggleComponenteAtivo', { instructorId: loggedInstructor.id, id });
+  if(r.error){ alert('Erro: '+r.error); return; }
+  await carregarDadosInstrutor(); renderCursosOuDetalheInstrutor();
+}
+async function deleteComponenteConfirmInstrutor(id, nome){
+  if(!confirm(`Excluir a aula "${nome}"? Essa ação não pode ser desfeita.`)) return;
+  const result = await callApi('deleteComponente', { instructorId: loggedInstructor.id, id });
+  if(result.error){ alert('Erro: ' + result.error); return; }
+  await carregarDadosInstrutor(); renderCursosOuDetalheInstrutor();
 }
 
 /* ================= CHAMADA (presença) ================= */
@@ -490,50 +828,6 @@ async function submitReward(id) {
 }
 
 /* ================= QUIZZES & DESAFIOS (cadastro + lista) ================= */
-function renderConteudoSection(){
-  document.getElementById('pageArea').innerHTML = `
-    ${pageHeadTitle('Quizzes & Desafios')}
-    <div class="panel">
-      <div class="panel-head"><h3>Cadastrar conteúdo gamificado</h3></div>
-      <div class="form-grid three" style="margin-bottom:12px;">
-        <div class="field">
-          <label>LOCAL</label>
-          <select id="inst-local-select" onchange="onInstLocalChange()"><option value="">Aguardando dados...</option></select>
-        </div>
-        <div class="field">
-          <label>CURSO</label>
-          <select id="inst-curso-select" onchange="onInstCursoChange()"><option value="">Selecione o local primeiro</option></select>
-        </div>
-        <div class="field">
-          <label>TURMA</label>
-          <select id="inst-turma-select"><option value="">Selecione o curso primeiro</option></select>
-        </div>
-      </div>
-      <div class="admin-actions" style="margin-bottom:0;">
-        <button onclick="openQuizForm()">${icon('plus',14)} Cadastrar Quiz</button>
-        <button class="secondary" onclick="openTarefaForm()">${icon('plus',14)} Cadastrar Desafio</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="section-head"><h2>Quizzes &amp; Desafios cadastrados</h2></div>
-      <div class="filters-bar">
-        <div class="field"><label>BUSCAR TÍTULO</label><input id="filtroDesafioNome" placeholder="Digite um título" oninput="renderDesafiosCadastradosTable()"></div>
-        <div class="field"><label>TIPO</label><select id="filtroDesafioTipo" onchange="renderDesafiosCadastradosTable()"><option value="">Todos</option><option value="Quiz">Quiz</option><option value="Tarefa">Desafio</option></select></div>
-        <div class="field"><label>TURMA</label><select id="filtroDesafioTurma" onchange="renderDesafiosCadastradosTable()"><option value="">Todas</option></select></div>
-      </div>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>Título</th><th>Tipo</th><th>Turma(s)</th><th>Fase</th><th>🪙/⚡</th><th>Status</th><th>Ações</th></tr></thead>
-          <tbody id="desafiosCadastradosBody"><tr><td colspan="7" style="text-align:center; padding:16px 0; color:var(--muted);">Carregando...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  `;
-  populateInstLocalSelect();
-  loadDesafiosCadastrados();
-}
-
 function populateInstLocalSelect() {
   const sel = document.getElementById('inst-local-select');
   if (!sel) return;
@@ -945,14 +1239,68 @@ async function submitEditTarefa(id){
 }
 
 /* ================= AVALIAÇÃO DE DESAFIOS ================= */
+let avaliacoesAbaAtiva = 'pendente';
 function renderAvaliacoesSection(){
   document.getElementById('pageArea').innerHTML = `
     ${pageHeadTitle('Avaliações')}
     <div class="panel">
       <div class="ranking-tabs">
-        <div class="rtab ${respostasAbaAtiva==='pendente'?'on':''}" onclick="switchRespostasTab('pendente')">Para avaliar</div>
-        <div class="rtab ${respostasAbaAtiva==='avaliado'?'on':''}" onclick="switchRespostasTab('avaliado')">Avaliados</div>
+        <div class="rtab ${avaliacoesAbaAtiva==='pendente'?'on':''}" data-atab="pendente" onclick="switchAvaliacoesTab('pendente')">Para avaliar</div>
+        <div class="rtab ${avaliacoesAbaAtiva==='avaliado'?'on':''}" data-atab="avaliado" onclick="switchAvaliacoesTab('avaliado')">Avaliados</div>
+        <div class="rtab ${avaliacoesAbaAtiva==='conteudo'?'on':''}" data-atab="conteudo" onclick="switchAvaliacoesTab('conteudo')">Quizzes &amp; Desafios</div>
       </div>
+      <div id="avaliacoesTabContent"></div>
+    </div>
+  `;
+  renderAvaliacoesTabContent();
+}
+function switchAvaliacoesTab(tipo) {
+  avaliacoesAbaAtiva = tipo;
+  document.querySelectorAll('.ranking-tabs .rtab[data-atab]').forEach(t => t.classList.toggle('on', t.dataset.atab === tipo));
+  renderAvaliacoesTabContent();
+}
+function renderAvaliacoesTabContent(){
+  const box = document.getElementById('avaliacoesTabContent');
+  if (!box) return;
+  if (avaliacoesAbaAtiva === 'conteudo') {
+    box.innerHTML = `
+      <div class="panel-head" style="margin-top:4px;"><h3>Cadastrar conteúdo gamificado</h3></div>
+      <div class="form-grid three" style="margin-bottom:12px;">
+        <div class="field">
+          <label>LOCAL</label>
+          <select id="inst-local-select" onchange="onInstLocalChange()"><option value="">Aguardando dados...</option></select>
+        </div>
+        <div class="field">
+          <label>CURSO</label>
+          <select id="inst-curso-select" onchange="onInstCursoChange()"><option value="">Selecione o local primeiro</option></select>
+        </div>
+        <div class="field">
+          <label>TURMA</label>
+          <select id="inst-turma-select"><option value="">Selecione o curso primeiro</option></select>
+        </div>
+      </div>
+      <div class="admin-actions" style="margin-bottom:20px;">
+        <button onclick="openQuizForm()">${icon('plus',14)} Cadastrar Quiz</button>
+        <button class="secondary" onclick="openTarefaForm()">${icon('plus',14)} Cadastrar Desafio</button>
+      </div>
+
+      <div class="section-head"><h2>Quizzes &amp; Desafios cadastrados</h2></div>
+      <div class="filters-bar">
+        <div class="field"><label>BUSCAR TÍTULO</label><input id="filtroDesafioNome" placeholder="Digite um título" oninput="renderDesafiosCadastradosTable()"></div>
+        <div class="field"><label>TIPO</label><select id="filtroDesafioTipo" onchange="renderDesafiosCadastradosTable()"><option value="">Todos</option><option value="Quiz">Quiz</option><option value="Tarefa">Desafio</option></select></div>
+        <div class="field"><label>TURMA</label><select id="filtroDesafioTurma" onchange="renderDesafiosCadastradosTable()"><option value="">Todas</option></select></div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Título</th><th>Tipo</th><th>Turma(s)</th><th>Fase</th><th>🪙/⚡</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody id="desafiosCadastradosBody"><tr><td colspan="7" style="text-align:center; padding:16px 0; color:var(--muted);">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    `;
+    populateInstLocalSelect();
+    loadDesafiosCadastrados();
+  } else {
+    box.innerHTML = `
       <div id="respostasSection">
         <div class="filters-bar">
           <div class="field"><label>BUSCAR ALUNO</label><input id="filtroRespNome" placeholder="Digite um nome" oninput="renderRespostasList()"></div>
@@ -962,21 +1310,13 @@ function renderAvaliacoesSection(){
         </div>
         <div class="respostas-grid" id="respostasBody"></div>
       </div>
-    </div>
-  `;
-  renderRespostasSection();
-}
-
-function switchRespostasTab(tipo) {
-  respostasAbaAtiva = tipo;
-  document.querySelectorAll('.ranking-tabs .rtab').forEach((t,i) => {
-    t.classList.toggle('on', (tipo === 'pendente' && i===0) || (tipo === 'avaliado' && i===1));
-  });
-  renderRespostasList();
+    `;
+    renderRespostasSection();
+  }
 }
 
 function renderRespostasSection() {
-  const cache = respostasAbaAtiva === 'pendente' ? pendentesRespostasCache : avaliadasRespostasCache;
+  const cache = avaliacoesAbaAtiva === 'pendente' ? pendentesRespostasCache : avaliadasRespostasCache;
   const cursoSel = document.getElementById('filtroRespCurso');
   const turmaSel = document.getElementById('filtroRespTurma');
   const localSel = document.getElementById('filtroRespLocal');
@@ -1000,7 +1340,7 @@ function renderRespostasSection() {
 function renderRespostasList() {
   const box = document.getElementById('respostasBody');
   if (!box) return;
-  const cache = respostasAbaAtiva === 'pendente' ? pendentesRespostasCache : avaliadasRespostasCache;
+  const cache = avaliacoesAbaAtiva === 'pendente' ? pendentesRespostasCache : avaliadasRespostasCache;
 
   const nomeF = (document.getElementById('filtroRespNome').value || '').trim().toLowerCase();
   const cursoF = document.getElementById('filtroRespCurso').value;
@@ -1031,7 +1371,7 @@ function renderRespostasList() {
       ${r.texto ? `<p style="font-size:12.5px; color:var(--ink); white-space:pre-wrap;">${r.texto}</p>` : ''}
       ${r.imagemUrl ? `<img src="${r.imagemUrl}" class="resposta-thumb" onclick="openImageLightbox('${r.imagemUrl}')">` : ''}
       <div style="font-size:10.5px; color:var(--muted); margin-top:6px;">${r.dataEnvio}</div>
-      ${respostasAbaAtiva === 'pendente' ? `
+      ${avaliacoesAbaAtiva === 'pendente' ? `
         <div class="form-grid" style="margin-top:10px;">
           <div class="field"><label>🪙 MOEDAS</label><input id="aval-moedas-${i}" type="number" value="${r.moedasSugeridas}"></div>
           <div class="field"><label>⚡ XP</label><input id="aval-xp-${i}" type="number" value="${r.xpSugerido}"></div>
