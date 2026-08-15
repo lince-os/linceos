@@ -286,26 +286,6 @@
     }
 
     function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
-
-    async function callApi(action, data, tentativa){
-      data = data || {};
-      data.action = action;
-      tentativa = tentativa || 1;
-      try{
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(data)
-        });
-        return await res.json();
-      }catch(err){
-        if(tentativa < 2){
-          await new Promise(r=>setTimeout(r, 700));
-          return callApi(action, data, tentativa + 1);
-        }
-        return { error: 'Erro de conexão.' };
-      }
-    }
   </script>
 </body>
 </html>
