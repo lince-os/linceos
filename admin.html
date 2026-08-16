@@ -84,6 +84,7 @@ const ICONS = {
   heart: '<path d="M10 17.5 3.5 11c-2-2-1.7-5 .5-6.5 2-1.4 4.3-.8 6 1 1.7-1.8 4-2.4 6-1 2.2 1.5 2.5 4.5.5 6.5L10 17.5Z"/>',
   close: '<path d="M5 5l10 10M15 5 5 15" fill="none"/>',
   chevdown: '<path d="M5 7.5 10 12.5 15 7.5" fill="none"/>',
+  history: '<circle cx="10" cy="10" r="7.5"/><path d="M10 6v4l3 2" fill="none"/>',
 };
 function icon(name, size, cls){
   size = size || 18;
@@ -2178,7 +2179,32 @@ function renderSectionRecompensas(){
         </table>
       </div>
     </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Histórico completo de resgates</h3><button class="btn-sm" style="border:1px solid var(--border); color:var(--muted); background:none;" onclick="carregarTodosResgates()">${icon('history',13)} Carregar</button></div>
+      <div class="m-meta" style="margin-bottom:10px;">Mostra resgates de qualquer status (inclusive entregues) — útil pra conferir se algum resgate ficou com status inesperado e por isso não apareceu como pendente.</div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Aluno</th><th>Turma</th><th>Recompensa</th><th>Custo</th><th>Data resgate</th><th>Status</th><th>Data entrega</th></tr></thead>
+          <tbody id="todosResgatesBody"><tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px 0;">Clique em "Carregar" para ver o histórico completo.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
   `;
+}
+async function carregarTodosResgates(){
+  const tbody = document.getElementById('todosResgatesBody');
+  tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px 0;">Carregando...</td></tr>`;
+  const list = await callApi('listTodosResgatesAdmin', { password: adminPassword });
+  if(!Array.isArray(list)){
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--red); padding:16px 0;">${list && list.error ? list.error : 'Erro ao carregar.'}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(r=>`
+    <tr>
+      <td>${r.alunoNome}</td><td>${r.turma}</td><td>${r.recompensa}</td><td>🪙 ${r.custo}</td><td>${r.data}</td>
+      <td><span class="status-pill ${r.status.toLowerCase()==='entregue'?'active':(r.status.toLowerCase()==='pendente'?'inactive':'')}" style="${r.status.toLowerCase()!=='entregue' && r.status.toLowerCase()!=='pendente' ? 'background:var(--red-soft); color:var(--red);' : ''}"><span class="dot"></span>${r.status}</span></td>
+      <td>${r.dataEntrega || '—'}</td>
+    </tr>`).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum resgate registrado ainda.</td></tr>`;
 }
 function openRecompensaForm(){
   document.getElementById('modalRoot').innerHTML = `
