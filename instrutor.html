@@ -351,8 +351,8 @@ function cursoConteudoHtmlInstrutor(nome){
   const nomesDisciplinas = disciplinasDoCurso.map(d=>d.Nome);
   const componentesDoCurso = instructorComponentesCache.filter(c=>nomesDisciplinas.includes(c.Disciplina));
   return `
-    <div class="ranking-tabs" style="margin-top:8px;">
-      <span class="rtab on" style="cursor:default;">${icon('book',14)} Conteúdo do curso</span>
+    <div class="tabs-bar" style="margin-top:8px;">
+      <span class="tab-btn on" style="cursor:default;">${icon('book',14)} Conteúdo do curso</span>
     </div>
     <div class="admin-actions">
       <button onclick="openDisciplinaFormInstrutor('${nome.replace(/'/g,"\\'")}')">${icon('plus',14)} Cadastrar disciplina</button>
