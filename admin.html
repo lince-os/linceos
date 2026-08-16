@@ -83,6 +83,7 @@ const ICONS = {
   gift: '<rect x="3" y="9" width="14" height="9" rx="1"/><path d="M2 6h16v3H2zM10 6v12M10 6C9 3.5 6 3 6 5.5S9 7 10 6ZM10 6c1-2.5 4-3 4-.5S11 7 10 6Z" fill="none"/>',
   heart: '<path d="M10 17.5 3.5 11c-2-2-1.7-5 .5-6.5 2-1.4 4.3-.8 6 1 1.7-1.8 4-2.4 6-1 2.2 1.5 2.5 4.5.5 6.5L10 17.5Z"/>',
   close: '<path d="M5 5l10 10M15 5 5 15" fill="none"/>',
+  chevdown: '<path d="M5 7.5 10 12.5 15 7.5" fill="none"/>',
 };
 function icon(name, size, cls){
   size = size || 18;
@@ -292,18 +293,20 @@ function buildShell(){
   document.body.innerHTML = `
     <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar(false)"></div>
     <div class="sidebar" id="sidebar">
-      <div class="sb-logo"><img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy"><button class="sb-collapse-btn" onclick="toggleSidebarCollapse()" title="Recolher/expandir menu">«</button></div>
+      <div class="sb-logo"><span class="sb-logo-ic">${icon('home',17)}</span><span class="sb-logo-text">DASHBOARD</span><button class="sb-collapse-btn" onclick="toggleSidebarCollapse()" title="Recolher/expandir menu">«</button></div>
       <div class="sb-menu" id="sbMenu"></div>
     </div>
     <div class="topbar" id="topbar">
       <div class="tb-left">
         <button class="tb-burger" onclick="toggleSidebar()">${icon('burger',18)}</button>
-        <div class="tb-search"><span>${icon('search',16)}</span><input placeholder="Buscar..." disabled></div>
+        <img class="tb-brand" src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
       </div>
       <div class="tb-right">
         <div class="tb-icon" onclick="switchSection('recompensas')">${icon('bell',18)}<span class="tb-badge" id="tbNotifBadge">0</span></div>
         <div class="tb-user" onclick="document.getElementById('tbUserMenu').classList.toggle('show')">
-          <div class="av">A</div><span>Admin</span>
+          <div class="av">A</div>
+          <div class="tb-welcome"><span class="hi">Bem-vindo(a)</span><span class="name">Admin</span></div>
+          <span class="chev">${icon('chevdown',13)}</span>
           <div class="tb-user-menu" id="tbUserMenu">
             <a href="projetohorizontecarioca.html">${icon('home',15)} Voltar ao site</a>
             <button onclick="adminLogout()">${icon('logout',15)} Sair</button>
