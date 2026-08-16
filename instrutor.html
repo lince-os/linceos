@@ -7,9 +7,13 @@
 <link rel="stylesheet" href="styleadmin.css">
 <style>
   .boot-loading{ display:flex; align-items:center; justify-content:center; min-height:100vh; color:var(--muted); font-size:13px; }
-  .tb-welcome{ display:flex; flex-direction:column; gap:1px; }
-  .tb-welcome .hi{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(255,255,255,0.45); text-transform:uppercase; letter-spacing:.04em; }
-  .tb-welcome .name{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13.5px; color:#fff; }
+  .sb-logo-ic{ color:var(--blue); display:flex; align-items:center; }
+  .sb-logo-text{ font-family:'JetBrains Mono',monospace; font-weight:700; font-size:12.5px; letter-spacing:.1em; color:var(--ink); }
+  body.sidebar-collapsed .sb-logo-text{ display:none; }
+  .tb-brand{ height:26px; display:block; }
+  .tb-welcome{ display:flex; flex-direction:column; gap:1px; margin-right:2px; }
+  .tb-welcome .hi{ font-family:'JetBrains Mono',monospace; font-size:9px; color:rgba(255,255,255,0.45); text-transform:uppercase; letter-spacing:.04em; }
+  .tb-welcome .name{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; color:#fff; line-height:1.25; }
 
   .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px; }
   .section-head h2{ font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:700; margin:0; color:var(--ink); }
@@ -195,7 +199,7 @@ function buildShell(){
   document.body.innerHTML = `
     <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar(false)"></div>
     <div class="sidebar" id="sidebar">
-      <div class="sb-logo"><img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy"></div>
+      <div class="sb-logo"><span class="sb-logo-ic">${icon('home',17)}</span><span class="sb-logo-text">DASHBOARD</span></div>
       <div class="sb-menu" id="sbMenu">
         ${MENU.map(m=>`<div class="sb-item" id="mi-${m.section}" title="${m.label}" onclick="switchSection('${m.section}')"><span class="ic">${icon(m.icon,18)}</span><span>${m.label}</span>${m.section==='avaliacoes' && pendentesRespostasCache.length ? `<span class="sb-count">${pendentesRespostasCache.length}</span>` : ''}</div>`).join('')}
       </div>
@@ -203,12 +207,12 @@ function buildShell(){
     <div class="topbar" id="topbar">
       <div class="tb-left">
         <button class="tb-burger" onclick="toggleSidebar()">${icon('burger',18)}</button>
-        <div class="tb-welcome"><span class="hi">Bem-vindo(a)</span><span class="name">${loggedInstructor.nome}</span></div>
+        <img class="tb-brand" src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
       </div>
       <div class="tb-right">
         <div class="tb-user" onclick="document.getElementById('tbUserMenu').classList.toggle('show')">
           <div class="av">${loggedInstructor.nome.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()}</div>
-          <span>${loggedInstructor.nome}</span>
+          <div class="tb-welcome"><span class="hi">Bem-vindo(a)</span><span class="name">${loggedInstructor.nome}</span></div>
           <span class="chev">${icon('chevdown',13)}</span>
           <div class="tb-user-menu" id="tbUserMenu">
             <a href="projetohorizontecarioca.html">${icon('home',15)} Voltar ao site</a>
