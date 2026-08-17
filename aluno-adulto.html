@@ -9,12 +9,6 @@
   /* ===== Página inicial de carregamento ===== */
   .boot-loading{ display:flex; align-items:center; justify-content:center; min-height:100vh; color:var(--muted); font-size:13px; }
 
-  /* ===== Topbar: texto de boas-vindas no lugar da busca ===== */
-  .tb-welcome{ display:flex; flex-direction:column; gap:1px; }
-  .tb-welcome .hi{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(255,255,255,0.45); text-transform:uppercase; letter-spacing:.04em; }
-  .tb-welcome .name{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13.5px; color:#fff; }
-  .tb-user .chev{ color:rgba(255,255,255,0.5); }
-
   /* ===== Cabeçalho de página + avatar ===== */
   .profile-header{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px; margin-bottom:16px; box-shadow:var(--shadow); display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
   .avatar-upload-wrap{ position:relative; flex-shrink:0; }
@@ -263,7 +257,7 @@ function buildShell(){
   document.body.innerHTML = `
     <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar(false)"></div>
     <div class="sidebar" id="sidebar">
-      <div class="sb-logo"><img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy"></div>
+      <div class="sb-logo"><span class="sb-logo-ic">${icon('home',17)}</span><span class="sb-logo-text">DASHBOARD</span></div>
       <div class="sb-menu" id="sbMenu">
         ${MENU.map(m=>`<div class="sb-item" id="mi-${m.section}" title="${m.label}" onclick="switchSection('${m.section}')"><span class="ic">${icon(m.icon,18)}</span><span>${m.label}</span></div>`).join('')}
       </div>
@@ -271,13 +265,13 @@ function buildShell(){
     <div class="topbar" id="topbar">
       <div class="tb-left">
         <button class="tb-burger" onclick="toggleSidebar()">${icon('burger',18)}</button>
-        <div class="tb-welcome"><span class="hi">Bem-vindo(a)</span><span class="name">${currentStudent.nome}</span></div>
+        <img class="tb-brand" src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
       </div>
       <div class="tb-right">
         <div class="tb-user" onclick="document.getElementById('tbUserMenu').classList.toggle('show')">
-          <span class="chev">${icon('chevdown',13)}</span>
-          <span>${currentStudent.nomeCompleto || currentStudent.nome}</span>
           <div class="av" id="tbAvatar">${currentStudent.fotoUrl ? `<img src="${currentStudent.fotoUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">` : initials}</div>
+          <div class="tb-welcome"><span class="hi">Bem-vindo(a)</span><span class="name">${currentStudent.nome}</span></div>
+          <span class="chev">${icon('chevdown',13)}</span>
           <div class="tb-user-menu" id="tbUserMenu">
             <a href="projetohorizontecarioca.html">${icon('home',15)} Voltar ao site</a>
             <button onclick="switchSection('perfil'); document.getElementById('tbUserMenu').classList.remove('show');">${icon('user',15)} Meu perfil</button>
