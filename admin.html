@@ -2181,11 +2181,10 @@ function renderSectionRecompensas(){
     </div>
     <div class="panel">
       <div class="panel-head"><h3>Histórico completo de resgates</h3><button class="btn-sm" style="border:1px solid var(--border); color:var(--muted); background:none;" onclick="carregarTodosResgates()">${icon('history',13)} Carregar</button></div>
-      <div class="m-meta" style="margin-bottom:10px;">Mostra resgates de qualquer status (inclusive entregues) — útil pra conferir se algum resgate ficou com status inesperado e por isso não apareceu como pendente.</div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Aluno</th><th>Turma</th><th>Recompensa</th><th>Custo</th><th>Data resgate</th><th>Status</th><th>Data entrega</th></tr></thead>
-          <tbody id="todosResgatesBody"><tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px 0;">Clique em "Carregar" para ver o histórico completo.</td></tr></tbody>
+          <thead><tr><th>Aluno</th><th>Turma</th><th>Recompensa</th><th>Custo</th><th>Data resgate</th><th>Status</th><th>Data entrega</th><th>Ações</th></tr></thead>
+          <tbody id="todosResgatesBody"><tr><td colspan="8" style="text-align:center; color:var(--muted); padding:16px 0;">Clique em "Carregar" para ver o histórico completo.</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -2193,10 +2192,10 @@ function renderSectionRecompensas(){
 }
 async function carregarTodosResgates(){
   const tbody = document.getElementById('todosResgatesBody');
-  tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px 0;">Carregando...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:16px 0;">Carregando...</td></tr>`;
   const list = await callApi('listTodosResgatesAdmin', { password: adminPassword });
   if(!Array.isArray(list)){
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--red); padding:16px 0;">${list && list.error ? list.error : 'Erro ao carregar.'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--red); padding:16px 0;">${list && list.error ? list.error : 'Erro ao carregar.'}</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(r=>`
@@ -2204,7 +2203,14 @@ async function carregarTodosResgates(){
       <td>${r.alunoNome}</td><td>${r.turma}</td><td>${r.recompensa}</td><td>🪙 ${r.custo}</td><td>${r.data}</td>
       <td><span class="status-pill ${r.status.toLowerCase()==='entregue'?'active':(r.status.toLowerCase()==='pendente'?'inactive':'')}" style="${r.status.toLowerCase()!=='entregue' && r.status.toLowerCase()!=='pendente' ? 'background:var(--red-soft); color:var(--red);' : ''}"><span class="dot"></span>${r.status}</span></td>
       <td>${r.dataEntrega || '—'}</td>
-    </tr>`).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum resgate registrado ainda.</td></tr>`;
+      <td><button class="btn-sm btn-outline-red" onclick="excluirResgateAdmin(${r.linha}, '${String(r.alunoNome).replace(/'/g,"")}')">${icon('trash',13)}</button></td>
+    </tr>`).join('') || `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum resgate registrado ainda.</td></tr>`;
+}
+async function excluirResgateAdmin(linha, nome){
+  if(!confirm(`Excluir esse resgate de "${nome}"? Use isso pra limpar registros de teste ou corrompidos. Essa ação não pode ser desfeita.`)) return;
+  const result = await callApi('deleteResgateAdmin', { password: adminPassword, linha });
+  if(result.error){ alert('Erro: ' + result.error); return; }
+  carregarTodosResgates();
 }
 function openRecompensaForm(){
   document.getElementById('modalRoot').innerHTML = `
