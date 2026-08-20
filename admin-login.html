@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acesso Administrativo — Lince Academy</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+    --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
+    --primary:#8B5CF6; --primary-hover:#7C3AED;
+    --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
+    --copper:#D98E3B; --copper-dim:#8A6431;
+    --grid: rgba(139, 92, 246, 0.06);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{ font-family:'Inter', system-ui, sans-serif; color:var(--ink); }
+
+  .split{ display:grid; grid-template-columns:1fr 1fr; min-height:100vh; }
+  @media (max-width:900px){ .split{ grid-template-columns:1fr; } }
+
+  /* ---- Lado esquerdo: formulário ---- */
+  .form-side{ background:var(--paper); display:flex; flex-direction:column; padding:40px 56px; }
+  @media (max-width:900px){ .form-side{ padding:32px 22px; } }
+  .brand{ display:flex; align-items:center; gap:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:var(--ink); margin-bottom:auto; text-decoration:none; }
+  .brand .dot{ width:8px; height:8px; border-radius:50%; background:var(--copper); }
+
+  .form-wrap{ max-width:400px; margin:0 auto; width:100%; padding:40px 0; }
+  .role-tag{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--primary); background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.25); padding:5px 11px; border-radius:20px; margin-bottom:16px; }
+  .form-title{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:32px; line-height:1.15; color:var(--ink); margin:0 0 8px; }
+  .form-sub{ font-size:14.5px; color:rgba(22,35,61,0.55); margin:0 0 28px; line-height:1.5; }
+
+  .btn-google{
+    width:100%; display:flex; align-items:center; justify-content:center; gap:10px;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; color:var(--ink);
+    background:#fff; border:1.5px solid rgba(22,35,61,0.14); border-radius:12px; padding:13px;
+    cursor:pointer; transition:all .18s ease;
+  }
+  .btn-google:hover{ border-color:var(--ink); transform:translateY(-1px); }
+  .btn-google svg{ flex-shrink:0; }
+
+  .divider{ display:flex; align-items:center; gap:12px; margin:22px 0; }
+  .divider::before, .divider::after{ content:''; flex:1; height:1px; background:rgba(22,35,61,0.12); }
+  .divider span{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:rgba(22,35,61,0.4); }
+
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:rgba(22,35,61,0.5); margin-bottom:7px; }
+  .field input{
+    width:100%; padding:12px 14px; border:1.5px solid rgba(22,35,61,0.14); border-radius:10px;
+    font-family:'Inter',sans-serif; font-size:14.5px; color:var(--ink); background:#fff; outline:none; transition:border-color .18s ease;
+  }
+  .field input:focus{ border-color:var(--primary); }
+  .pass-field{ position:relative; }
+  .pass-toggle{ position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; padding:6px; color:rgba(22,35,61,0.45); display:flex; }
+  .field-error{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--red); margin-top:14px; min-height:14px; }
+
+  .btn-submit{
+    width:100%; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; color:#fff;
+    background:var(--primary); border:none; border-radius:12px; padding:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px; transition:all .18s ease; margin-top:6px;
+  }
+  .btn-submit:hover{ background:var(--primary-hover); transform:translateY(-1px); }
+  .btn-submit:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+
+  .help-line{ text-align:center; font-size:13px; color:rgba(22,35,61,0.5); margin-top:24px; line-height:1.6; }
+  .help-line a{ color:var(--primary); font-weight:700; text-decoration:none; cursor:pointer; }
+  .help-line a:hover{ text-decoration:underline; }
+
+  /* ---- Lado direito: ilustração ---- */
+  .art-side{
+    position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      radial-gradient(circle at 30% 20%, var(--navy-3), var(--navy) 70%);
+  }
+  @media (max-width:900px){ .art-side{ display:none; } }
+
+  .art-scene{ position:relative; width:100%; max-width:460px; padding:40px; }
+  .testi-card{
+    position:absolute; top:8%; right:0; z-index:3; background:#fff; border-radius:16px; padding:20px 22px;
+    max-width:270px; box-shadow:0 20px 44px -10px rgba(0,0,0,0.45);
+  }
+  .testi-quote-mark{ font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:800; color:var(--accent); line-height:1; margin-bottom:4px; }
+  .testi-text{ font-size:13.5px; color:var(--ink); line-height:1.5; margin-bottom:12px; }
+  .testi-who{ display:flex; align-items:center; gap:9px; }
+  .testi-avatar{ width:30px; height:30px; border-radius:50%; background:var(--primary); color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .testi-name{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; color:var(--ink); }
+  .testi-role{ font-size:10.5px; color:rgba(22,35,61,0.5); }
+
+  .stat-strip{ display:flex; gap:10px; margin-top:120px; }
+  .stat-chip{ background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:14px 16px; flex:1; }
+  .stat-chip .n{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:22px; color:#fff; }
+  .stat-chip .l{ font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.05em; text-transform:uppercase; color:rgba(233,229,218,0.5); margin-top:2px; }
+
+  .board-illustration{ display:block; margin-top:28px; filter:drop-shadow(0 20px 40px rgba(0,0,0,0.4)); }
+
+  .art-caption{ position:absolute; bottom:26px; left:40px; right:40px; text-align:center; }
+  .art-caption .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--copper); margin-bottom:8px; }
+  .art-caption h3{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:19px; color:#fff; margin:0; line-height:1.35; }
+</style>
+</head>
+<body>
+
+<div class="split">
+  <div class="form-side">
+    <a class="brand" href="index.html"><span class="dot"></span>LINCE ACADEMY</a>
+
+    <div class="form-wrap">
+      <span class="role-tag">🛠️ Painel administrativo</span>
+      <h1 class="form-title">Acesso restrito</h1>
+      <p class="form-sub">Entra com sua conta Google ou e-mail e senha para gerenciar o Lince Academy.</p>
+
+      <button class="btn-google" onclick="loginComGoogle()" id="btnGoogle">
+        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.56 2.7-3.86 2.7-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.16.28-1.7V4.97H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.03l2.99-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97l2.99 2.33C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
+        Continuar com Google
+      </button>
+
+      <div class="divider"><span>ou</span></div>
+
+      <form id="authForm" onsubmit="return false;">
+        <div class="field">
+          <label>E-mail</label>
+          <input type="email" id="adm-email" placeholder="voce@lince.com" autocomplete="username" onkeydown="if(event.key==='Enter') doEmailLogin()">
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <div class="pass-field">
+            <input type="password" id="adm-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter') doEmailLogin()">
+            <button type="button" class="pass-toggle" onclick="togglePass()" id="passToggleBtn">👁</button>
+          </div>
+        </div>
+
+        <button class="btn-submit" id="btnSubmit" onclick="doEmailLogin()">Entrar <span>→</span></button>
+        <div class="field-error" id="formError"></div>
+      </form>
+
+      <div class="help-line">Ainda não tem senha? <a onclick="recuperarSenha()">Recuperar acesso</a>, ou <a href="index.html">volte pra página inicial</a>.</div>
+    </div>
+  </div>
+
+  <div class="art-side">
+    <div class="art-scene">
+      <div class="testi-card">
+        <div class="testi-quote-mark">"</div>
+        <div class="testi-text">Consigo acompanhar todas as turmas, instrutores e parceiros num só lugar, de qualquer dispositivo.</div>
+        <div class="testi-who">
+          <div class="testi-avatar">F</div>
+          <div>
+            <div class="testi-name">Coordenação</div>
+            <div class="testi-role">Painel administrativo</div>
+          </div>
+        </div>
+      </div>
+
+      <svg class="board-illustration" width="220" height="200" viewBox="0 0 220 200" fill="none">
+        <rect x="34" y="34" width="152" height="94" rx="10" fill="#241B45" opacity="0.6"/>
+        <rect x="48" y="48" width="124" height="66" rx="5" fill="#0F0A1E"/>
+        <rect x="62" y="62" width="42" height="42" rx="6" fill="#8B5CF6" opacity="0.85"/>
+        <rect x="112" y="62" width="42" height="20" rx="5" fill="#2DD4BF"/>
+        <rect x="112" y="86" width="42" height="18" rx="5" fill="#D98E3B" opacity="0.85"/>
+        <path d="M20 138h180l-14 20H34l-14-20Z" fill="#1A1333"/>
+        <circle cx="176" cy="34" r="17" fill="#D98E3B"/>
+        <path d="M169 34l5 5 9-10" stroke="#0F0A1E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+
+      <div class="stat-strip">
+        <div class="stat-chip"><div class="n">100%</div><div class="l">Visão consolidada</div></div>
+        <div class="stat-chip"><div class="n">🔒</div><div class="l">Login seguro via Supabase</div></div>
+      </div>
+    </div>
+
+    <div class="art-caption">
+      <div class="eyebrow">Lince Academy</div>
+      <h3>Um painel só, todas as unidades e turmas</h3>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// TODO: cole aqui a URL do projeto e a ANON key (Supabase > Settings > API).
+// Essa é a chave PÚBLICA — pode ficar no front-end sem problema.
+const SUPABASE_URL = 'https://SEU-PROJETO.supabase.co';
+const SUPABASE_ANON_KEY = 'COLE-A-ANON-KEY-AQUI';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+
+function togglePass(){
+  const input = document.getElementById('adm-pass');
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  document.getElementById('passToggleBtn').textContent = showing ? '👁' : '🙈';
+}
+
+async function callApi(action, data){
+  data = data || {};
+  data.action = action;
+  try{
+    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
+    return await res.json();
+  }catch(err){
+    return { error: 'Erro de conexão. Tenta de novo em alguns segundos.' };
+  }
+}
+
+// Depois que o Supabase confirma o login (Google ou e-mail/senha), confere no
+// Code.gs se esse usuário tem role='admin' na tabela profiles, e só então libera.
+async function finalizarLogin(session){
+  const errBox = document.getElementById('formError');
+  const result = await callApi('adminVerifySession', { token: session.access_token });
+  if(result.error){
+    if(errBox) errBox.textContent = result.error;
+    await supabase.auth.signOut();
+    return;
+  }
+  sessionStorage.setItem('adminPassword', session.access_token); // mesmo campo usado em todo o admin.html
+  sessionStorage.setItem('adminNome', result.nome || '');
+  window.location.href = 'admin.html';
+}
+
+async function loginComGoogle(){
+  await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.href }
+  });
+}
+
+async function doEmailLogin(){
+  const email = document.getElementById('adm-email').value.trim();
+  const pass = document.getElementById('adm-pass').value.trim();
+  const errBox = document.getElementById('formError');
+  errBox.textContent = '';
+  if(!email || !pass){ errBox.textContent = 'Preenche o e-mail e a senha.'; return; }
+
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true; btn.innerHTML = 'Entrando...';
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
+
+  if(error){ errBox.textContent = traduzErro(error.message); return; }
+  await finalizarLogin(data.session);
+}
+
+async function recuperarSenha(){
+  const email = document.getElementById('adm-email').value.trim();
+  if(!email){ document.getElementById('formError').textContent = 'Digita seu e-mail no campo acima primeiro.'; return; }
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  document.getElementById('formError').style.color = 'var(--green)';
+  document.getElementById('formError').textContent = error ? traduzErro(error.message) : 'Enviamos um link de recuperação pro seu e-mail.';
+}
+
+function traduzErro(msg){
+  if(/invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.';
+  if(/email not confirmed/i.test(msg)) return 'Confirma seu e-mail antes de entrar.';
+  return 'Não foi possível entrar: ' + msg;
+}
+
+// Sessão já ativa (voltando à página, ou retorno do OAuth do Google)
+(async function checkSessaoExistente(){
+  const jaTemToken = sessionStorage.getItem('adminPassword');
+  if(jaTemToken){ window.location.href = 'admin.html'; return; }
+  const { data } = await supabase.auth.getSession();
+  if(data && data.session) await finalizarLogin(data.session);
+})();
+</script>
+</body>
+</html>
