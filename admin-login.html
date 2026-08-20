@@ -111,8 +111,8 @@
 
     <div class="form-wrap">
       <span class="role-tag">🛠️ Painel administrativo</span>
-      <h1 class="form-title">Acesso restrito</h1>
-      <p class="form-sub">Entra com sua conta Google ou e-mail e senha para gerenciar o Lince Academy.</p>
+      <h1 class="form-title" id="formTitle">Acesso restrito</h1>
+      <p class="form-sub" id="formSub">Entra com sua conta Google ou e-mail e senha para gerenciar o Lince Academy.</p>
 
       <button class="btn-google" onclick="loginComGoogle()" id="btnGoogle">
         <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.56 2.7-3.86 2.7-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.16.28-1.7V4.97H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.03l2.99-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97l2.99 2.33C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
@@ -138,7 +138,8 @@
         <div class="field-error" id="formError"></div>
       </form>
 
-      <div class="help-line">Ainda não tem senha? <a onclick="recuperarSenha()">Recuperar acesso</a>, ou <a href="index.html">volte pra página inicial</a>.</div>
+      <div class="help-line" id="toggleLine">Ainda não tem conta? <a onclick="toggleMode()">Criar acesso</a>, ou <a href="index.html">volte pra página inicial</a>.</div>
+      <div class="help-line" style="display:none;" id="forgotLine">Esqueceu a senha? <a onclick="recuperarSenha()">Recuperar acesso</a>, ou <a href="index.html">volte pra página inicial</a>.</div>
     </div>
   </div>
 
@@ -190,6 +191,23 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
+let isSignup = false;
+
+function toggleMode(){
+  isSignup = !isSignup;
+  document.getElementById('formError').textContent = '';
+  document.getElementById('btnSubmit').innerHTML = isSignup ? 'Criar conta <span>→</span>' : 'Entrar <span>→</span>';
+  document.getElementById('formTitle').textContent = isSignup ? 'Criar acesso' : 'Acesso restrito';
+  document.getElementById('formSub').textContent = isSignup
+    ? 'Cadastre seu e-mail e senha. Depois disso, um administrador precisa liberar seu acesso.'
+    : 'Entra com sua conta Google ou e-mail e senha para gerenciar o Lince Academy.';
+  document.getElementById('toggleLine').innerHTML = isSignup
+    ? 'Já tem conta? <a onclick="toggleMode()">Entrar</a>, ou <a href="index.html">volte pra página inicial</a>.'
+    : 'Ainda não tem conta? <a onclick="toggleMode()">Criar acesso</a>, ou <a href="index.html">volte pra página inicial</a>.';
+  document.getElementById('forgotLine').style.display = isSignup ? 'none' : '';
+  document.getElementById('toggleLine').style.display = '';
+}
+
 function togglePass(){
   const input = document.getElementById('adm-pass');
   const showing = input.type === 'text';
@@ -234,11 +252,34 @@ async function doEmailLogin(){
   const email = document.getElementById('adm-email').value.trim();
   const pass = document.getElementById('adm-pass').value.trim();
   const errBox = document.getElementById('formError');
+  errBox.style.color = '';
   errBox.textContent = '';
   if(!email || !pass){ errBox.textContent = 'Preenche o e-mail e a senha.'; return; }
+  if(isSignup && pass.length < 6){ errBox.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
 
   const btn = document.getElementById('btnSubmit');
-  btn.disabled = true; btn.innerHTML = 'Entrando...';
+  btn.disabled = true; btn.innerHTML = isSignup ? 'Criando...' : 'Entrando...';
+
+  if(isSignup){
+    const { data, error } = await supabase.auth.signUp({ email, password: pass });
+    btn.disabled = false; btn.innerHTML = 'Criar conta <span>→</span>';
+    if(error){ errBox.textContent = traduzErro(error.message); return; }
+
+    if(!data.session){
+      // Projeto exige confirmação de e-mail antes de liberar a sessão.
+      errBox.style.color = 'var(--green)';
+      errBox.textContent = 'Conta criada! Confirma seu e-mail e depois volta aqui pra entrar.';
+      toggleMode();
+      return;
+    }
+    // Conta criada e já logada: por padrão entra como 'aluno' até um admin liberar.
+    errBox.style.color = 'var(--green)';
+    errBox.textContent = 'Conta criada! Pede pra um administrador liberar seu acesso — depois é só entrar normalmente.';
+    await supabase.auth.signOut();
+    toggleMode();
+    return;
+  }
+
   const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
   btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
 
@@ -257,7 +298,9 @@ async function recuperarSenha(){
 function traduzErro(msg){
   if(/invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.';
   if(/email not confirmed/i.test(msg)) return 'Confirma seu e-mail antes de entrar.';
-  return 'Não foi possível entrar: ' + msg;
+  if(/already registered|already exists/i.test(msg)) return 'Esse e-mail já tem conta. Tenta entrar em vez de criar.';
+  if(/password should be at least/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  return 'Não foi possível continuar: ' + msg;
 }
 
 // Sessão já ativa (voltando à página, ou retorno do OAuth do Google)
