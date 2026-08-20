@@ -196,7 +196,7 @@
 // Essa é a chave PÚBLICA — pode ficar no front-end sem problema.
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5bXlnZ2xod2ZxZmVmYXpheGRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwNzUyODQsImV4cCI6MjEwMTY1MTI4NH0.Fo0gIT_gggaeETxnWLP6bVLPp-rJpU43WekDypBaLxQ';
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
@@ -239,7 +239,7 @@ async function finalizarLogin(session){
   const result = await callApi('adminVerifySession', { token: session.access_token });
   if(result.error){
     if(errBox) errBox.textContent = result.error;
-    await supabase.auth.signOut();
+    await supabaseClient.auth.signOut();
     return;
   }
   sessionStorage.setItem('adminPassword', session.access_token); // mesmo campo usado em todo o admin.html
@@ -248,7 +248,7 @@ async function finalizarLogin(session){
 }
 
 async function loginComGoogle(){
-  await supabase.auth.signInWithOAuth({
+  await supabaseClient.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: window.location.href }
   });
@@ -267,7 +267,7 @@ async function doEmailLogin(){
   btn.disabled = true; btn.innerHTML = isSignup ? 'Criando...' : 'Entrando...';
 
   if(isSignup){
-    const { data, error } = await supabase.auth.signUp({ email, password: pass });
+    const { data, error } = await supabaseClient.auth.signUp({ email, password: pass });
     btn.disabled = false; btn.innerHTML = 'Criar conta <span>→</span>';
     if(error){ errBox.textContent = traduzErro(error.message); return; }
 
@@ -281,12 +281,12 @@ async function doEmailLogin(){
     // Conta criada e já logada: por padrão entra como 'aluno' até um admin liberar.
     errBox.style.color = 'var(--green)';
     errBox.textContent = 'Conta criada! Pede pra um administrador liberar seu acesso — depois é só entrar normalmente.';
-    await supabase.auth.signOut();
+    await supabaseClient.auth.signOut();
     toggleMode();
     return;
   }
 
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
   btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
 
   if(error){ errBox.textContent = traduzErro(error.message); return; }
@@ -296,7 +296,7 @@ async function doEmailLogin(){
 async function recuperarSenha(){
   const email = document.getElementById('adm-email').value.trim();
   if(!email){ document.getElementById('formError').textContent = 'Digita seu e-mail no campo acima primeiro.'; return; }
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
   document.getElementById('formError').style.color = 'var(--green)';
   document.getElementById('formError').textContent = error ? traduzErro(error.message) : 'Enviamos um link de recuperação pro seu e-mail.';
 }
@@ -313,7 +313,7 @@ function traduzErro(msg){
 (async function checkSessaoExistente(){
   const jaTemToken = sessionStorage.getItem('adminPassword');
   if(jaTemToken){ window.location.href = 'admin.html'; return; }
-  const { data } = await supabase.auth.getSession();
+  const { data } = await supabaseClient.auth.getSession();
   if(data && data.session) await finalizarLogin(data.session);
 })();
 </script>
