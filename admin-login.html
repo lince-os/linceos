@@ -65,6 +65,13 @@
   .btn-submit:hover{ background:var(--primary-hover); transform:translateY(-1px); }
   .btn-submit:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
 
+  .btn-secondary{
+    width:100%; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; color:var(--primary);
+    background:transparent; border:1.5px solid var(--primary); border-radius:12px; padding:12px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px; transition:all .18s ease; margin-top:10px;
+  }
+  .btn-secondary:hover{ background:rgba(139,92,246,0.08); }
+
   .help-line{ text-align:center; font-size:13px; color:rgba(22,35,61,0.5); margin-top:24px; line-height:1.6; }
   .help-line a{ color:var(--primary); font-weight:700; text-decoration:none; cursor:pointer; }
   .help-line a:hover{ text-decoration:underline; }
@@ -138,8 +145,10 @@
         <div class="field-error" id="formError"></div>
       </form>
 
-      <div class="help-line" id="toggleLine">Ainda não tem conta? <a onclick="toggleMode()">Criar acesso</a>, ou <a href="index.html">volte pra página inicial</a>.</div>
-      <div class="help-line" style="display:none;" id="forgotLine">Esqueceu a senha? <a onclick="recuperarSenha()">Recuperar acesso</a>, ou <a href="index.html">volte pra página inicial</a>.</div>
+      <button class="btn-secondary" id="btnToggle" onclick="toggleMode()">Criar acesso administrativo</button>
+
+      <div class="help-line" id="forgotLine">Esqueceu a senha? <a onclick="recuperarSenha()">Recuperar acesso</a></div>
+      <div class="help-line">Ou <a href="index.html">volte pra página inicial</a>.</div>
     </div>
   </div>
 
@@ -201,11 +210,8 @@ function toggleMode(){
   document.getElementById('formSub').textContent = isSignup
     ? 'Cadastre seu e-mail e senha. Depois disso, um administrador precisa liberar seu acesso.'
     : 'Entra com sua conta Google ou e-mail e senha para gerenciar o Lince Academy.';
-  document.getElementById('toggleLine').innerHTML = isSignup
-    ? 'Já tem conta? <a onclick="toggleMode()">Entrar</a>, ou <a href="index.html">volte pra página inicial</a>.'
-    : 'Ainda não tem conta? <a onclick="toggleMode()">Criar acesso</a>, ou <a href="index.html">volte pra página inicial</a>.';
+  document.getElementById('btnToggle').textContent = isSignup ? '← Já tenho conta, quero entrar' : 'Criar acesso administrativo';
   document.getElementById('forgotLine').style.display = isSignup ? 'none' : '';
-  document.getElementById('toggleLine').style.display = '';
 }
 
 function togglePass(){
