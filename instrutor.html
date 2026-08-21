@@ -93,6 +93,57 @@ const ICONS = {
   back: '<path d="M12 4 6 10l6 6" fill="none"/>',
   chevron: '<path d="M6 4l6 6-6 6" fill="none"/>',
 };
+/* ================= SELETOR MÚLTIPLO (checkboxes em dropdown) ================= */
+const _mselectState = {};
+function mselectSetOptions(id, options, labelFn, onChangeFnName){
+  _mselectState[id] = _mselectState[id] || new Set();
+  const root = document.getElementById(id);
+  if(!root) return;
+  const panel = root.querySelector('.mselect-panel');
+  const sel = _mselectState[id];
+  [...sel].forEach(v => { if(!options.includes(v)) sel.delete(v); });
+  panel.innerHTML = options.length ? options.map(v => `
+    <label class="mselect-opt">
+      <input type="checkbox" value="${String(v).replace(/"/g,'&quot;')}" ${sel.has(v)?'checked':''} onchange="mselectToggleOption('${id}', this.value, this.checked)">
+      <span>${labelFn ? labelFn(v) : v}</span>
+    </label>`).join('') : `<div class="mselect-empty">Nenhuma opção disponível</div>`;
+  root.dataset.onchange = onChangeFnName || '';
+  mselectUpdateButtonLabel(id);
+}
+function mselectToggleOption(id, value, checked){
+  const sel = _mselectState[id];
+  if(!sel) return;
+  if(checked) sel.add(value); else sel.delete(value);
+  mselectUpdateButtonLabel(id);
+  const fnName = document.getElementById(id)?.dataset.onchange;
+  if(fnName && typeof window[fnName] === 'function') window[fnName]();
+}
+function mselectUpdateButtonLabel(id){
+  const sel = _mselectState[id] || new Set();
+  const btn = document.querySelector('#'+id+' .mselect-btn .lbl');
+  if(!btn) return;
+  btn.textContent = sel.size===0 ? 'Selecione' : (sel.size<=2 ? [...sel].join(', ') : sel.size+' selecionados');
+}
+function mselectToggle(id){
+  document.querySelectorAll('.mselect-panel.show').forEach(p=>{
+    if(!p.closest('#'+id)) p.classList.remove('show');
+  });
+  document.querySelector('#'+id+' .mselect-panel')?.classList.toggle('show');
+}
+function mselectGet(id){ return [...(_mselectState[id] || [])]; }
+function mselectClear(id){ if(_mselectState[id]) _mselectState[id].clear(); mselectUpdateButtonLabel(id); }
+function mselectHtml(id, label){
+  return `<div class="field"><label>${label}</label>
+    <div class="mselect" id="${id}">
+      <button type="button" class="mselect-btn" onclick="mselectToggle('${id}')"><span class="lbl">Selecione</span><span class="car">▾</span></button>
+      <div class="mselect-panel"></div>
+    </div>
+  </div>`;
+}
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.mselect')) document.querySelectorAll('.mselect-panel.show').forEach(p=>p.classList.remove('show'));
+});
+
 function icon(name, size, cls){
   size = size || 16;
   return `<svg class="ic-svg${cls?' '+cls:''}" width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${ICONS[name]||''}</svg>`;
@@ -825,41 +876,33 @@ async function submitReward(id) {
 }
 
 /* ================= QUIZZES & DESAFIOS (cadastro + lista) ================= */
-function populateInstLocalSelect() {
-  const sel = document.getElementById('inst-local-select');
-  if (!sel) return;
+function populateInstMultiSelects() {
   const locais = [...new Set(instructorTurmasCache.map(t => t.Local_Nome).filter(Boolean))];
-  if (locais.length === 0) { sel.innerHTML = `<option value="">Nenhuma turma atribuída</option>`; return; }
-  sel.innerHTML = '<option value="">Selecione</option>' + locais.map(l => `<option value="${l}">${l}</option>`).join('');
-  document.getElementById('inst-curso-select').innerHTML = '<option value="">Selecione o local primeiro</option>';
-  document.getElementById('inst-turma-select').innerHTML = '<option value="">Selecione o curso primeiro</option>';
+  mselectClear('inst-local-msel'); mselectClear('inst-curso-msel'); mselectClear('inst-turma-msel');
+  mselectSetOptions('inst-local-msel', locais, null, 'onInstLocalChange');
+  onInstLocalChange();
 }
 
 function getSelectedTurmas() {
-  const v = document.getElementById('inst-turma-select').value;
-  return v ? [v] : [];
+  return mselectGet('inst-turma-msel');
 }
 
 function onInstLocalChange() {
-  const local = document.getElementById('inst-local-select').value;
-  const cursoSel = document.getElementById('inst-curso-select');
-  document.getElementById('inst-turma-select').innerHTML = '<option value="">Selecione o curso primeiro</option>';
-  if (!local) { cursoSel.innerHTML = '<option value="">Selecione o local primeiro</option>'; return; }
-  const cursos = [...new Set(instructorTurmasCache.filter(t => t.Local_Nome === local).map(t => t.Curso).filter(Boolean))];
-  cursoSel.innerHTML = cursos.length
-    ? '<option value="">Selecione</option>' + cursos.map(c => `<option value="${c}">${c}</option>`).join('')
-    : '<option value="">Nenhum curso encontrado</option>';
+  const locaisSel = mselectGet('inst-local-msel');
+  const base = locaisSel.length ? instructorTurmasCache.filter(t => locaisSel.includes(t.Local_Nome)) : instructorTurmasCache;
+  const cursos = [...new Set(base.map(t => t.Curso).filter(Boolean))];
+  mselectSetOptions('inst-curso-msel', cursos, null, 'onInstCursoChange');
+  onInstCursoChange();
 }
 
 function onInstCursoChange() {
-  const local = document.getElementById('inst-local-select').value;
-  const curso = document.getElementById('inst-curso-select').value;
-  const turmaSel = document.getElementById('inst-turma-select');
-  if (!curso) { turmaSel.innerHTML = '<option value="">Selecione o curso primeiro</option>'; return; }
-  const turmas = instructorTurmasCache.filter(t => t.Local_Nome === local && t.Curso === curso);
-  turmaSel.innerHTML = turmas.length
-    ? '<option value="">Selecione</option>' + turmas.map(t => `<option value="${t.Turma}">${t.Turma}${t.Horario ? ' — ' + t.Horario : ''}</option>`).join('')
-    : '<option value="">Nenhuma turma encontrada</option>';
+  const locaisSel = mselectGet('inst-local-msel');
+  const cursosSel = mselectGet('inst-curso-msel');
+  let base = instructorTurmasCache;
+  if (locaisSel.length) base = base.filter(t => locaisSel.includes(t.Local_Nome));
+  if (cursosSel.length) base = base.filter(t => cursosSel.includes(t.Curso));
+  const turmas = [...new Set(base.map(t => t.Turma).filter(Boolean))];
+  mselectSetOptions('inst-turma-msel', turmas, null, null);
 }
 
 /* ================= CADASTRO DE QUIZ / DESAFIO ================= */
@@ -1263,18 +1306,9 @@ function renderAvaliacoesTabContent(){
     box.innerHTML = `
       <div class="panel-head" style="margin-top:4px;"><h3>Cadastrar conteúdo gamificado</h3></div>
       <div class="form-grid three" style="margin-bottom:12px;">
-        <div class="field">
-          <label>LOCAL</label>
-          <select id="inst-local-select" onchange="onInstLocalChange()"><option value="">Aguardando dados...</option></select>
-        </div>
-        <div class="field">
-          <label>CURSO</label>
-          <select id="inst-curso-select" onchange="onInstCursoChange()"><option value="">Selecione o local primeiro</option></select>
-        </div>
-        <div class="field">
-          <label>TURMA</label>
-          <select id="inst-turma-select"><option value="">Selecione o curso primeiro</option></select>
-        </div>
+        ${mselectHtml('inst-local-msel', 'LOCAL')}
+        ${mselectHtml('inst-curso-msel', 'CURSO')}
+        ${mselectHtml('inst-turma-msel', 'TURMA')}
       </div>
       <div class="admin-actions" style="margin-bottom:20px;">
         <button onclick="openQuizForm()">${icon('plus',14)} Cadastrar Quiz</button>
@@ -1294,7 +1328,7 @@ function renderAvaliacoesTabContent(){
         </table>
       </div>
     `;
-    populateInstLocalSelect();
+    populateInstMultiSelects();
     loadDesafiosCadastrados();
   } else {
     box.innerHTML = `
