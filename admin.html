@@ -254,6 +254,7 @@ const MENU = [
   { section:'leads',       icon:'leads',       label:'Leads (CRM)' },
   { section:'conquistas',  icon:'conquistas',  label:'Conquistas' },
   { section:'recompensas', icon:'recompensas', label:'Recompensas' },
+  { section:'acessos',     icon:'site',        label:'Solicitações de Acesso' },
   { section:'site',        icon:'site',        label:'Conteúdo do Site' },
 ];
 
@@ -332,14 +333,14 @@ function switchSection(section){
     dashboard: renderSectionDashboard, alunos: renderSectionAlunos, cursos: renderSectionCursos,
     turmas: renderSectionCursos, instrutores: renderSectionInstrutores, parceiros: renderSectionParceiros,
     conquistas: renderSectionConquistas, recompensas: renderSectionRecompensas, site: renderSectionSite,
-    leads: renderSectionLeads
+    leads: renderSectionLeads, acessos: renderSectionAcessos
   };
   Object.keys(chartInstances).forEach(destroyChart);
   (map[section] || renderSectionDashboard)();
   window.scrollTo({top:0, behavior:'instant'});
 }
 
-const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', instrutores:'Instrutores', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)' };
+const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', instrutores:'Instrutores', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)', acessos:'Solicitações de Acesso' };
 function pageHead(section){
   return `<div class="page-head"><h1>${MENU_TITLES[section]}</h1><div class="breadcrumb">Painel <b>›</b> ${MENU_TITLES[section]}</div></div>`;
 }
@@ -1608,6 +1609,61 @@ let leadEstagiosCache = [];
 let leadsCache = [];
 let pendingLeadConversionId = null;
 let draggedLeadId = null;
+
+async function renderSectionAcessos(){
+  document.getElementById('pageArea').innerHTML = `
+    ${pageHead('acessos')}
+    <div class="panel">
+      <div class="panel-head"><h3>Pedidos de acesso ao painel administrativo</h3></div>
+      <div id="acessosListRoot"><div class="kanban-empty">Carregando solicitações...</div></div>
+    </div>
+  `;
+  await refreshAcessosUI();
+}
+
+async function refreshAcessosUI(){
+  const root = document.getElementById('acessosListRoot');
+  const result = await callApi('getPendingAccessRequests', { password: adminPassword });
+  if(result.error){
+    root.innerHTML = `<div class="kanban-empty">Erro ao carregar: ${result.error}</div>`;
+    return;
+  }
+  const lista = result.solicitacoes || [];
+  if(!lista.length){
+    root.innerHTML = `<div class="kanban-empty">Nenhuma solicitação pendente no momento.</div>`;
+    return;
+  }
+  root.innerHTML = lista.map(p => {
+    const data = p.admin_solicitado_em ? new Date(p.admin_solicitado_em).toLocaleString('pt-BR') : '';
+    return `
+      <div class="acesso-row" style="display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px 16px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
+        <div>
+          <div style="font-weight:700; font-size:14px;">${p.nome || p.email}</div>
+          <div style="font-size:12.5px; color:var(--muted);">${p.email} · pediu acesso em ${data}</div>
+          <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">${p.nome || p.email} fará parte da sua equipe?</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-shrink:0;">
+          <button class="btn-sm" style="background:var(--green,#10B981); color:#fff; border:none; padding:8px 14px;" onclick="liberarAcesso('${p.id}', this)">Liberar acesso</button>
+          <button class="btn-sm" style="background:transparent; color:#EF4444; border:1px solid #EF4444; padding:8px 14px;" onclick="bloquearAcesso('${p.id}', this)">Bloquear acesso</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function liberarAcesso(userId, btn){
+  btn.disabled = true; btn.textContent = 'Liberando...';
+  const result = await callApi('approveAccessRequest', { password: adminPassword, userId });
+  if(result.error){ alert(result.error); btn.disabled = false; btn.textContent = 'Liberar acesso'; return; }
+  await refreshAcessosUI();
+}
+
+async function bloquearAcesso(userId, btn){
+  if(!confirm('Tem certeza que quer bloquear esse acesso?')) return;
+  btn.disabled = true; btn.textContent = 'Bloqueando...';
+  const result = await callApi('denyAccessRequest', { password: adminPassword, userId });
+  if(result.error){ alert(result.error); btn.disabled = false; btn.textContent = 'Bloquear acesso'; return; }
+  await refreshAcessosUI();
+}
 
 async function renderSectionLeads(){
   document.getElementById('pageArea').innerHTML = `
