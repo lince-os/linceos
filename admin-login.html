@@ -146,6 +146,7 @@
       </form>
 
       <button class="btn-secondary" id="btnToggle" onclick="toggleMode()">Criar acesso administrativo</button>
+      <button class="btn-secondary" style="border-color:#999;color:#666;margin-top:8px;" onclick="diagnosticar()">🔧 Diagnóstico (temporário)</button>
 
       <div class="help-line" id="forgotLine">Esqueceu a senha? <a onclick="recuperarSenha()">Recuperar acesso</a></div>
       <div class="help-line">Ou <a href="index.html">volte pra página inicial</a>.</div>
@@ -199,6 +200,16 @@ const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+
+async function diagnosticar(){
+  const { data } = await supabaseClient.auth.getSession();
+  if(!data || !data.session){
+    alert('Você não tem uma sessão ativa do Supabase agora. Faça login com Google ou e-mail primeiro (mesmo que dê erro depois), e clica em Diagnóstico de novo logo em seguida.');
+    return;
+  }
+  const result = await callApi('adminDebugToken', { token: data.session.access_token });
+  alert(JSON.stringify(result, null, 2));
+}
 
 let isSignup = false;
 
