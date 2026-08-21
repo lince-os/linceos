@@ -245,6 +245,61 @@ function adminLogout(){
 }
 
 /* ================= BOOT / LAYOUT ================= */
+/* ================= SELETOR MÚLTIPLO (checkboxes em dropdown) =================
+ * Widget genérico reutilizável: um botão que abre um painel com checkboxes.
+ * Uso: mselectSetOptions('meu-id', ['A','B'], v=>v, 'minhaFuncaoDeCallback')
+ *      mselectGet('meu-id') -> array com os valores marcados
+ */
+const _mselectState = {};
+function mselectSetOptions(id, options, labelFn, onChangeFnName){
+  _mselectState[id] = _mselectState[id] || new Set();
+  const root = document.getElementById(id);
+  if(!root) return;
+  const panel = root.querySelector('.mselect-panel');
+  const sel = _mselectState[id];
+  [...sel].forEach(v => { if(!options.includes(v)) sel.delete(v); });
+  panel.innerHTML = options.length ? options.map(v => `
+    <label class="mselect-opt">
+      <input type="checkbox" value="${String(v).replace(/"/g,'&quot;')}" ${sel.has(v)?'checked':''} onchange="mselectToggleOption('${id}', this.value, this.checked)">
+      <span>${labelFn ? labelFn(v) : v}</span>
+    </label>`).join('') : `<div class="mselect-empty">Nenhuma opção disponível</div>`;
+  root.dataset.onchange = onChangeFnName || '';
+  mselectUpdateButtonLabel(id);
+}
+function mselectToggleOption(id, value, checked){
+  const sel = _mselectState[id];
+  if(!sel) return;
+  if(checked) sel.add(value); else sel.delete(value);
+  mselectUpdateButtonLabel(id);
+  const fnName = document.getElementById(id)?.dataset.onchange;
+  if(fnName && typeof window[fnName] === 'function') window[fnName]();
+}
+function mselectUpdateButtonLabel(id){
+  const sel = _mselectState[id] || new Set();
+  const btn = document.querySelector('#'+id+' .mselect-btn .lbl');
+  if(!btn) return;
+  btn.textContent = sel.size===0 ? 'Selecione' : (sel.size<=2 ? [...sel].join(', ') : sel.size+' selecionados');
+}
+function mselectToggle(id){
+  document.querySelectorAll('.mselect-panel.show').forEach(p=>{
+    if(!p.closest('#'+id)) p.classList.remove('show');
+  });
+  document.querySelector('#'+id+' .mselect-panel')?.classList.toggle('show');
+}
+function mselectGet(id){ return [...(_mselectState[id] || [])]; }
+function mselectClear(id){ if(_mselectState[id]) _mselectState[id].clear(); mselectUpdateButtonLabel(id); }
+function mselectHtml(id, label){
+  return `<div class="field"><label>${label}</label>
+    <div class="mselect" id="${id}">
+      <button type="button" class="mselect-btn" onclick="mselectToggle('${id}')"><span class="lbl">Selecione</span><span class="car">▾</span></button>
+      <div class="mselect-panel"></div>
+    </div>
+  </div>`;
+}
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.mselect')) document.querySelectorAll('.mselect-panel.show').forEach(p=>p.classList.remove('show'));
+});
+
 const MENU = [
   { section:'dashboard',   icon:'dashboard',   label:'Visão Geral' },
   { section:'alunos',      icon:'alunos',      label:'Alunos' },
@@ -963,7 +1018,20 @@ function renderSectionCursos(){
       ${icon('clipboard',14)} <b>${disciplinasOrfas.length} disciplina${disciplinasOrfas.length===1?'':'s'} antiga${disciplinasOrfas.length===1?'':'s'} sem curso vinculado</b> — abra e selecione o curso correto, ou ela não aparece na Sala de Aulas de ninguém: ${disciplinasOrfas.map(d=>`<a href="#" onclick="event.preventDefault(); openDisciplinaEditForm('${d.ID}');" style="color:var(--orange-dark); text-decoration:underline; font-weight:700;">${d.Nome}</a>`).join(', ')}
     </div>` : ''}
     ${Object.keys(grupos).map(cat => cursosGrupoHtml(cat, grupos[cat])).join('')}
+    <div class="panel">
+      <div class="panel-head"><h3>Cadastrar conteúdo gamificado (Quiz / Desafio)</h3></div>
+      <div class="form-grid three" style="margin-bottom:12px;">
+        ${mselectHtml('adm-local-msel', 'LOCAL')}
+        ${mselectHtml('adm-curso-msel', 'CURSO')}
+        ${mselectHtml('adm-turma-msel', 'TURMA')}
+      </div>
+      <div class="admin-actions">
+        <button onclick="openQuizFormAdmin()">${icon('plus',14)} Cadastrar Quiz</button>
+        <button class="secondary" onclick="openTarefaFormAdmin()">${icon('plus',14)} Cadastrar Desafio</button>
+      </div>
+    </div>
   `;
+  populateAdmMultiSelects();
 }
 function cursosGrupoHtml(categoria, lista){
   const meta = CATEGORIA_META[categoria];
@@ -2737,6 +2805,134 @@ async function gerarDesafioComIAAdmin(){
     if(btn && btn.isConnected){ btn.disabled=false; btn.textContent=textoOriginal; }
   }
 }
+function populateAdmMultiSelects(){
+  const locais = [...new Set(adminTurmasCache.map(t=>t.Local_Nome).filter(Boolean))];
+  mselectClear('adm-local-msel'); mselectClear('adm-curso-msel'); mselectClear('adm-turma-msel');
+  mselectSetOptions('adm-local-msel', locais, null, 'onAdmLocalChange');
+  onAdmLocalChange();
+}
+function onAdmLocalChange(){
+  const locaisSel = mselectGet('adm-local-msel');
+  const base = locaisSel.length ? adminTurmasCache.filter(t=>locaisSel.includes(t.Local_Nome)) : adminTurmasCache;
+  const cursos = [...new Set(base.map(t=>t.Curso).filter(Boolean))];
+  mselectSetOptions('adm-curso-msel', cursos, null, 'onAdmCursoChange');
+  onAdmCursoChange();
+}
+function onAdmCursoChange(){
+  const locaisSel = mselectGet('adm-local-msel');
+  const cursosSel = mselectGet('adm-curso-msel');
+  let base = adminTurmasCache;
+  if(locaisSel.length) base = base.filter(t=>locaisSel.includes(t.Local_Nome));
+  if(cursosSel.length) base = base.filter(t=>cursosSel.includes(t.Curso));
+  const turmas = [...new Set(base.map(t=>t.Turma).filter(Boolean))];
+  mselectSetOptions('adm-turma-msel', turmas, null, null);
+}
+function getAdmSelectedTurmas(){ return mselectGet('adm-turma-msel'); }
+
+function openQuizFormAdmin(){
+  const turmasSel = getAdmSelectedTurmas();
+  if(turmasSel.length===0){ alert('Selecione Local, Curso e ao menos uma Turma antes de cadastrar.'); return; }
+  adminQuizQuestionCount = 0;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:520px;">
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+        <h3>Cadastrar Quiz</h3>
+        <div class="m-meta">Turmas: ${turmasSel.join(', ')}</div>
+        <div class="field"><label>TÍTULO</label><input id="admquiz-titulo"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+          <div class="field"><label>FASE</label><input id="admquiz-ordem" type="number" value="1"></div>
+          <div class="field"><label>MOEDAS</label><input id="admquiz-moedas" type="number" value="10"></div>
+          <div class="field"><label>XP</label><input id="admquiz-xp" type="number" value="10"></div>
+        </div>
+        <div class="field"><label>PRÊMIO (opcional)</label><input id="admquiz-premio"></div>
+        <div class="field"><label>AULA VINCULADA (opcional)</label><select id="admquiz-componente"><option value="">Nenhuma</option></select></div>
+        <div id="adminQuizQuestionsBox" style="margin-top:10px;"></div>
+        <div class="admin-actions" style="margin:0 0 12px;">
+          <button type="button" class="btn-sm btn-outline-blue" onclick="adminAddQuizQuestion()">+ Adicionar pergunta</button>
+          <button type="button" class="btn-sm" style="border:1px solid var(--orange); color:var(--orange);" onclick="gerarQuizComIAAdmin()">✨ Gerar perguntas com IA</button>
+        </div>
+        <button class="btn-primary" style="width:100%;" onclick="submitCreateQuizAdmin()">Salvar Quiz</button>
+      </div>
+    </div>`;
+  adminAddQuizQuestion();
+  callApi('listComponentesTodosPublic', {}).then(list=>{
+    const sel = document.getElementById('admquiz-componente');
+    if(!sel || !Array.isArray(list)) return;
+    sel.innerHTML = '<option value="">Nenhum</option>' + list.map(c=>`<option value="${c.id}">${c.disciplina} — ${c.nome}</option>`).join('');
+  });
+}
+async function submitCreateQuizAdmin(){
+  const titulo = document.getElementById('admquiz-titulo').value.trim();
+  if(!titulo) return;
+  const perguntas = adminCollectQuizQuestions();
+  if(perguntas.length===0){ alert('Adicione pelo menos uma pergunta.'); return; }
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  try{
+    const result = await callApi('createQuiz', {
+      password: adminPassword,
+      turma: getAdmSelectedTurmas().join(','),
+      titulo,
+      ordem: document.getElementById('admquiz-ordem').value,
+      moedas: document.getElementById('admquiz-moedas').value,
+      xp: document.getElementById('admquiz-xp').value,
+      premio: document.getElementById('admquiz-premio').value,
+      componenteId: document.getElementById('admquiz-componente').value,
+      perguntas
+    });
+    if(result.error){ alert('Erro: ' + result.error); return; }
+    closeModal(); alert('Quiz cadastrado com sucesso!');
+  }catch(e){ alert('Erro inesperado: ' + e.message); }
+  finally{ if(btn && btn.isConnected){ btn.disabled=false; btn.textContent='Salvar Quiz'; } }
+}
+
+function openTarefaFormAdmin(){
+  const turmasSel = getAdmSelectedTurmas();
+  if(turmasSel.length===0){ alert('Selecione Local, Curso e ao menos uma Turma antes de cadastrar.'); return; }
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+        <h3>Cadastrar Desafio</h3>
+        <div class="m-meta">Turmas: ${turmasSel.join(', ')}</div>
+        <div class="field"><label>TÍTULO</label><input id="admtar-titulo"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+          <div class="field"><label>FASE</label><input id="admtar-ordem" type="number" value="1"></div>
+          <div class="field"><label>MOEDAS</label><input id="admtar-moedas" type="number" value="10"></div>
+          <div class="field"><label>XP</label><input id="admtar-xp" type="number" value="10"></div>
+        </div>
+        <div class="field"><label>PRÊMIO (opcional)</label><input id="admtar-premio"></div>
+        <div class="field"><label>DESCRIÇÃO/INSTRUÇÕES</label><textarea id="admtar-descricao" rows="4"></textarea></div>
+        <button type="button" class="btn-sm" style="border:1px solid var(--orange); color:var(--orange); margin-bottom:10px;" onclick="gerarDesafioComIAAdmin()">✨ Gerar com IA</button>
+        <div class="field"><label>IMAGEM (URL)</label><input id="admtar-img"></div>
+        <button class="btn-primary" style="width:100%;" onclick="submitCreateTarefaAdmin()">Salvar Desafio</button>
+      </div>
+    </div>`;
+}
+async function submitCreateTarefaAdmin(){
+  const titulo = document.getElementById('admtar-titulo').value.trim();
+  if(!titulo) return;
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  try{
+    const result = await callApi('createTarefa', {
+      password: adminPassword,
+      turma: getAdmSelectedTurmas().join(','),
+      titulo,
+      ordem: document.getElementById('admtar-ordem').value,
+      moedas: document.getElementById('admtar-moedas').value,
+      xp: document.getElementById('admtar-xp').value,
+      premio: document.getElementById('admtar-premio').value,
+      descricao: document.getElementById('admtar-descricao').value,
+      imagemUrl: document.getElementById('admtar-img').value
+    });
+    if(result.error){ alert('Erro: ' + result.error); return; }
+    closeModal(); alert('Desafio cadastrado com sucesso!');
+  }catch(e){ alert('Erro inesperado: ' + e.message); }
+  finally{ if(btn && btn.isConnected){ btn.disabled=false; btn.textContent='Salvar Desafio'; } }
+}
+
 async function openQuizEditFormAdmin(id){
   const d = await callApi('getDesafioFull', { desafioId: id, password: adminPassword });
   if(d.error){ alert('Erro: ' + d.error); return; }
