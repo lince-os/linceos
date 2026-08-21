@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acesso pendente — Lince Academy</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+  :root{
+    --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+    --paper:#FAF6ED; --ink:#16233D;
+    --primary:#8B5CF6; --primary-hover:#7C3AED;
+    --copper:#D98E3B; --red:#EF4444; --green:#10B981;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; min-height:100%; }
+  body{
+    font-family:'Inter', system-ui, sans-serif; color:var(--ink); background:var(--paper);
+    display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px;
+  }
+  .card{ max-width:440px; width:100%; text-align:center; }
+  .icon-wrap{
+    width:64px; height:64px; border-radius:50%; background:rgba(139,92,246,0.1);
+    display:flex; align-items:center; justify-content:center; margin:0 auto 24px; font-size:28px;
+  }
+  .brand{ display:flex; align-items:center; justify-content:center; gap:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; color:var(--ink); margin-bottom:28px; text-decoration:none; }
+  .brand .dot{ width:8px; height:8px; border-radius:50%; background:var(--copper); }
+  h1{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:26px; margin:0 0 12px; line-height:1.25; }
+  p{ font-size:14.5px; color:rgba(22,35,61,0.6); line-height:1.6; margin:0 0 8px; }
+  .email-chip{
+    display:inline-block; font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--primary);
+    background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.2); padding:5px 12px;
+    border-radius:20px; margin:14px 0 24px;
+  }
+  .actions{ display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+  .btn-primary{
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; color:#fff;
+    background:var(--primary); border:none; border-radius:12px; padding:13px; cursor:pointer; transition:all .18s ease;
+  }
+  .btn-primary:hover{ background:var(--primary-hover); }
+  .btn-ghost{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13.5px; color:rgba(22,35,61,0.55);
+    background:transparent; border:none; cursor:pointer; padding:8px;
+  }
+  .btn-ghost:hover{ color:var(--ink); }
+  .status-msg{ font-family:'JetBrains Mono',monospace; font-size:12px; margin-top:14px; min-height:16px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <a class="brand" href="index.html"><span class="dot"></span>LINCE ACADEMY</a>
+  <div class="icon-wrap">🔒</div>
+  <h1>Acesso pendente de liberação</h1>
+  <p>Sua conta foi criada, mas o painel administrativo é restrito. Fale com um administrador do Lince Academy pra liberar seu acesso.</p>
+  <div class="email-chip" id="emailChip">carregando...</div>
+  <p style="font-size:13px;">Assim que for liberado, é só voltar aqui e clicar em "Verificar novamente".</p>
+
+  <div class="actions">
+    <button class="btn-primary" onclick="verificarNovamente()" id="btnVerificar">Verificar novamente</button>
+    <button class="btn-ghost" onclick="sair()">Sair e usar outra conta</button>
+  </div>
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+
+async function callApi(action, data){
+  data = data || {};
+  data.action = action;
+  try{
+    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
+    return await res.json();
+  }catch(err){
+    return { error: 'Erro de conexão. Tenta de novo em alguns segundos.' };
+  }
+}
+
+async function sair(){
+  await supabaseClient.auth.signOut();
+  window.location.href = 'admin-login.html';
+}
+
+async function verificarNovamente(){
+  const btn = document.getElementById('btnVerificar');
+  const msg = document.getElementById('statusMsg');
+  btn.disabled = true; btn.textContent = 'Verificando...';
+  msg.style.color = '';
+  msg.textContent = '';
+
+  const { data } = await supabaseClient.auth.getSession();
+  if(!data || !data.session){
+    window.location.href = 'admin-login.html';
+    return;
+  }
+  const result = await callApi('adminVerifySession', { token: data.session.access_token });
+  btn.disabled = false; btn.textContent = 'Verificar novamente';
+
+  if(result.ok){
+    sessionStorage.setItem('adminPassword', data.session.access_token);
+    sessionStorage.setItem('adminNome', result.nome || '');
+    window.location.href = 'admin.html';
+    return;
+  }
+  msg.style.color = 'var(--red)';
+  msg.textContent = 'Ainda sem acesso. Confirma com o administrador.';
+}
+
+(async function init(){
+  const { data } = await supabaseClient.auth.getSession();
+  if(!data || !data.session){ window.location.href = 'admin-login.html'; return; }
+  document.getElementById('emailChip').textContent = data.session.user.email;
+})();
+</script>
+</body>
+</html>
