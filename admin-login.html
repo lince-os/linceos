@@ -147,6 +147,7 @@
 
       <button class="btn-secondary" id="btnToggle" onclick="toggleMode()">Criar acesso administrativo</button>
       <button class="btn-secondary" style="border-color:#999;color:#666;margin-top:8px;" onclick="diagnosticar()">🔧 Diagnóstico (temporário)</button>
+      <textarea id="diagOutput" readonly style="display:none;width:100%;height:220px;margin-top:10px;font-family:monospace;font-size:11px;padding:10px;border-radius:8px;border:1.5px solid rgba(22,35,61,0.14);"></textarea>
 
       <div class="help-line" id="forgotLine">Esqueceu a senha? <a onclick="recuperarSenha()">Recuperar acesso</a></div>
       <div class="help-line">Ou <a href="index.html">volte pra página inicial</a>.</div>
@@ -202,13 +203,18 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
 async function diagnosticar(){
+  const out = document.getElementById('diagOutput');
   const { data } = await supabaseClient.auth.getSession();
   if(!data || !data.session){
-    alert('Você não tem uma sessão ativa do Supabase agora. Faça login com Google ou e-mail primeiro (mesmo que dê erro depois), e clica em Diagnóstico de novo logo em seguida.');
+    out.style.display = 'block';
+    out.value = 'Você não tem uma sessão ativa do Supabase agora. Faça login com Google ou e-mail primeiro (mesmo que dê erro depois), e clica em Diagnóstico de novo logo em seguida.';
     return;
   }
+  out.style.display = 'block';
+  out.value = 'Carregando...';
   const result = await callApi('adminDebugToken', { token: data.session.access_token });
-  alert(JSON.stringify(result, null, 2));
+  out.value = JSON.stringify(result, null, 2);
+  out.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 let isSignup = false;
