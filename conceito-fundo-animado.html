@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lince Academy — Conceito de fundo animado</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700;800&family=Baloo+2:wght@600;700;800&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --purple:#8B5CF6; --purple-2:#B794F6;
+    --copper:#D98E3B; --copper-2:#F5B76E;
+    --teal:#2DD4BF; --teal-2:#5EEAD4;
+    --ink:#1A1333; --paper:#FAF6ED;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; min-height:100vh; overflow-x:hidden; }
+  body{
+    font-family:'Inter', sans-serif; color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    min-height:100vh; position:relative;
+    background:#12081F;
+  }
+
+  /* ---- Fundo aurora animado ---- */
+  .aurora{ position:fixed; inset:0; overflow:hidden; z-index:0; }
+  .blob{
+    position:absolute; border-radius:50%; filter:blur(60px); opacity:0.65;
+    mix-blend-mode:screen;
+  }
+  .blob1{
+    width:60vw; height:60vw; background:radial-gradient(circle, var(--purple), transparent 70%);
+    top:-15%; left:-10%; animation:float1 18s ease-in-out infinite;
+  }
+  .blob2{
+    width:55vw; height:55vw; background:radial-gradient(circle, var(--copper), transparent 70%);
+    bottom:-20%; right:-10%; animation:float2 22s ease-in-out infinite;
+  }
+  .blob3{
+    width:45vw; height:45vw; background:radial-gradient(circle, var(--teal), transparent 70%);
+    top:30%; left:35%; animation:float3 26s ease-in-out infinite;
+  }
+  @keyframes float1{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    33%{ transform:translate(8vw,10vh) scale(1.15); }
+    66%{ transform:translate(-5vw,5vh) scale(0.9); }
+  }
+  @keyframes float2{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    33%{ transform:translate(-10vw,-8vh) scale(0.9); }
+    66%{ transform:translate(6vw,-4vh) scale(1.2); }
+  }
+  @keyframes float3{
+    0%,100%{ transform:translate(-50%,-50%) scale(1); }
+    50%{ transform:translate(-40%,-55%) scale(1.25); }
+  }
+  .grain{
+    position:fixed; inset:0; z-index:1; pointer-events:none; opacity:0.04;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---- Conteúdo de demonstração ---- */
+  .scene{ position:relative; z-index:2; text-align:center; padding:40px 20px; max-width:420px; }
+
+  .mascote{ width:110px; height:110px; margin:0 auto 18px; animation:bob 3.5s ease-in-out infinite; }
+  @keyframes bob{ 0%,100%{ transform:translateY(0) rotate(-2deg); } 50%{ transform:translateY(-10px) rotate(2deg); } }
+
+  .titulo{
+    font-family:'Baloo 2', sans-serif; font-weight:800; font-size:30px; color:#fff;
+    margin:0 0 6px; text-shadow:0 4px 24px rgba(139,92,246,0.5);
+  }
+  .sub{ color:rgba(255,255,255,0.65); font-size:14px; margin:0 0 28px; }
+
+  .card{
+    background:rgba(255,255,255,0.92); backdrop-filter:blur(10px);
+    border-radius:20px; padding:20px; margin-bottom:14px; text-align:left;
+    box-shadow:0 20px 50px -14px rgba(0,0,0,0.5);
+    animation:cardFloat 6s ease-in-out infinite;
+  }
+  .card:nth-child(2){ animation-delay:0.6s; }
+  @keyframes cardFloat{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-6px); } }
+
+  .xp-row{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .xp-label{ font-family:'Baloo 2',sans-serif; font-weight:700; font-size:13px; color:var(--purple); }
+  .xp-bar{ flex:1; height:12px; background:#EFE9FB; border-radius:20px; overflow:hidden; position:relative; }
+  .xp-fill{
+    width:68%; height:100%; border-radius:20px;
+    background:linear-gradient(90deg, var(--purple), var(--purple-2));
+    position:relative; overflow:hidden;
+  }
+  .xp-fill::after{
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.7) 50%, transparent 70%);
+    background-size:200% 100%; animation:shimmer 2.2s linear infinite;
+  }
+  @keyframes shimmer{ 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
+  .xp-num{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; color:var(--ink); }
+
+  .streak{ display:flex; align-items:center; gap:10px; }
+  .flame{ font-size:26px; animation:pulseFlame 1.3s ease-in-out infinite; }
+  @keyframes pulseFlame{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.18) rotate(-4deg); } }
+  .streak-text{ font-size:13px; color:var(--ink); }
+  .streak-text b{ color:var(--copper); font-family:'Space Grotesk',sans-serif; }
+
+  .coin{
+    position:absolute; font-size:20px; opacity:0; pointer-events:none;
+    animation:coinFly 2.4s ease-out infinite;
+  }
+  .coin:nth-child(1){ left:20%; animation-delay:0s; }
+  .coin:nth-child(2){ left:55%; animation-delay:0.8s; }
+  .coin:nth-child(3){ left:80%; animation-delay:1.6s; }
+  @keyframes coinFly{
+    0%{ opacity:0; transform:translateY(20px) scale(0.6); }
+    15%{ opacity:1; transform:translateY(0) scale(1); }
+    100%{ opacity:0; transform:translateY(-70px) scale(0.9); }
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+</div>
+<div class="grain"></div>
+
+<div class="scene">
+  <div style="position:relative;">
+    <span class="coin">🪙</span><span class="coin">🪙</span><span class="coin">✨</span>
+    <svg class="mascote" viewBox="0 0 120 120" fill="none">
+      <ellipse cx="60" cy="66" rx="38" ry="34" fill="#8B5CF6"/>
+      <path d="M28 46 L18 20 L42 38 Z" fill="#8B5CF6"/>
+      <path d="M92 46 L102 20 L78 38 Z" fill="#8B5CF6"/>
+      <path d="M28 46 L20 24 L40 40 Z" fill="#D98E3B"/>
+      <path d="M92 46 L100 24 L80 40 Z" fill="#D98E3B"/>
+      <circle cx="46" cy="62" r="7" fill="#1A1333"/>
+      <circle cx="74" cy="62" r="7" fill="#1A1333"/>
+      <circle cx="48" cy="60" r="2" fill="#fff"/>
+      <circle cx="76" cy="60" r="2" fill="#fff"/>
+      <path d="M56 76 Q60 80 64 76" stroke="#1A1333" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <path d="M20 58 L10 52 M20 66 L8 66 M100 58 L110 52 M100 66 L112 66" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <h1 class="titulo">Vamos aprender hoje?</h1>
+  <p class="sub">conceito de fundo animado — Lince Academy</p>
+
+  <div class="card">
+    <div class="xp-row">
+      <span class="xp-label">NÍVEL 4</span>
+      <div class="xp-bar"><div class="xp-fill"></div></div>
+      <span class="xp-num">680 XP</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="streak">
+      <span class="flame">🔥</span>
+      <span class="streak-text"><b>7 dias</b> seguidos estudando!</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
