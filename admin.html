@@ -304,7 +304,6 @@ const MENU = [
   { section:'dashboard',   icon:'dashboard',   label:'Visão Geral' },
   { section:'alunos',      icon:'alunos',      label:'Alunos' },
   { section:'cursos',      icon:'cursos',      label:'Cursos' },
-  { section:'avaliacoes',  icon:'cursos',      label:'Avaliações' },
   { section:'instrutores', icon:'instrutores', label:'Instrutores' },
   { section:'parceiros',   icon:'parceiros',   label:'Parceiros' },
   { section:'leads',       icon:'leads',       label:'Leads (CRM)' },
@@ -389,14 +388,14 @@ function switchSection(section){
     dashboard: renderSectionDashboard, alunos: renderSectionAlunos, cursos: renderSectionCursos,
     turmas: renderSectionCursos, instrutores: renderSectionInstrutores, parceiros: renderSectionParceiros,
     conquistas: renderSectionConquistas, recompensas: renderSectionRecompensas, site: renderSectionSite,
-    leads: renderSectionLeads, acessos: renderSectionAcessos, avaliacoes: renderSectionAvaliacoes
+    leads: renderSectionLeads, acessos: renderSectionAcessos
   };
   Object.keys(chartInstances).forEach(destroyChart);
   (map[section] || renderSectionDashboard)();
   window.scrollTo({top:0, behavior:'instant'});
 }
 
-const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', instrutores:'Instrutores', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)', acessos:'Solicitações de Acesso', avaliacoes:'Avaliações' };
+const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', instrutores:'Instrutores', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)', acessos:'Solicitações de Acesso' };
 function pageHead(section){
   return `<div class="page-head"><h1>${MENU_TITLES[section]}</h1><div class="breadcrumb">Painel <b>›</b> ${MENU_TITLES[section]}</div></div>`;
 }
@@ -997,40 +996,6 @@ function categoriaDoCurso(nome){
   const det = adminCursosDetalhadoCache.find(x=>x.Curso===nome) || {};
   return CATEGORIA_META[det.Categoria] ? det.Categoria : 'Gratuito';
 }
-async function renderSectionAvaliacoes(){
-  document.getElementById('pageArea').innerHTML = `
-    ${pageHead('avaliacoes')}
-    <div class="panel">
-      <div class="panel-head"><h3>Cadastrar conteúdo gamificado</h3></div>
-      <div class="form-grid three" style="margin-bottom:12px;">
-        ${mselectHtml('adm-local-msel', 'LOCAL')}
-        ${mselectHtml('adm-curso-msel', 'CURSO')}
-        ${mselectHtml('adm-turma-msel', 'TURMA')}
-      </div>
-      <div class="admin-actions">
-        <button onclick="openQuizFormAdmin()">${icon('plus',14)} Cadastrar Quiz</button>
-        <button class="secondary" onclick="openTarefaFormAdmin()">${icon('plus',14)} Cadastrar Desafio</button>
-      </div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Quizzes &amp; Desafios cadastrados</h3></div>
-      <div class="filters-bar">
-        <div class="field"><label>BUSCAR TÍTULO</label><input id="filtroDesafioNome" placeholder="Digite um título" oninput="renderDesafiosAdminTable()"></div>
-        <div class="field"><label>TIPO</label><select id="filtroDesafioTipo" onchange="renderDesafiosAdminTable()"><option value="">Todos</option><option value="Quiz">Quiz</option><option value="Tarefa">Desafio</option></select></div>
-        <div class="field"><label>TURMA</label><select id="filtroDesafioTurma" onchange="renderDesafiosAdminTable()"><option value="">Todas</option></select></div>
-      </div>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>Título</th><th>Tipo</th><th>Turma(s)</th><th>Fase</th><th>🪙/⚡</th><th>Status</th><th>Ações</th></tr></thead>
-          <tbody id="desafiosAdminBody"><tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px 0;">Carregando...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  `;
-  populateAdmMultiSelects();
-  loadDesafiosAdminTable(); // sem filtro de curso: mostra tudo, de todos os cursos
-}
-
 function renderSectionCursos(){
   cursosViewState.cursoSelecionado = null;
 
@@ -1137,6 +1102,7 @@ function renderCursoDetalhe(nome){
     ${cursoConteudoHtml(nome)}
   `;
   loadDesafiosAdminTable(nome);
+  populateAdmMultiSelects();
 }
 function cursoConteudoHtml(nome){
   const disciplinasDoCurso = adminDisciplinasCache.filter(d=>d.Curso===nome);
@@ -1188,6 +1154,18 @@ function cursoConteudoHtml(nome){
               </td>
             </tr>`).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma aula cadastrada para esse curso ainda.</td></tr>`}</tbody>
         </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Cadastrar conteúdo gamificado</h3></div>
+      <div class="form-grid three" style="margin-bottom:12px;">
+        ${mselectHtml('adm-local-msel', 'LOCAL')}
+        ${mselectHtml('adm-curso-msel', 'CURSO')}
+        ${mselectHtml('adm-turma-msel', 'TURMA')}
+      </div>
+      <div class="admin-actions">
+        <button onclick="openQuizFormAdmin()">${icon('plus',14)} Cadastrar Quiz</button>
+        <button class="secondary" onclick="openTarefaFormAdmin()">${icon('plus',14)} Cadastrar Desafio</button>
       </div>
     </div>
     <div class="panel">
@@ -2870,10 +2848,8 @@ function openQuizFormAdmin(){
         <div class="field"><label>PRÊMIO (opcional)</label><input id="admquiz-premio"></div>
         <div class="field"><label>AULA VINCULADA (opcional)</label><select id="admquiz-componente"><option value="">Nenhuma</option></select></div>
         <div id="adminQuizQuestionsBox" style="margin-top:10px;"></div>
-        <div class="admin-actions" style="margin:0 0 12px;">
-          <button type="button" class="btn-sm btn-outline-blue" onclick="adminAddQuizQuestion()">+ Adicionar pergunta</button>
-          <button type="button" class="btn-sm" style="border:1px solid var(--orange); color:var(--orange);" onclick="gerarQuizComIAAdmin()">✨ Gerar perguntas com IA</button>
-        </div>
+        <button type="button" class="btn-primary" style="width:100%; background:var(--green); margin-bottom:10px;" onclick="adminAddQuizQuestion()">+ Adicionar pergunta</button>
+        <button type="button" class="btn-primary" style="width:100%; background:var(--orange); margin-bottom:10px;" onclick="gerarQuizComIAAdmin()">✨ Gerar perguntas com IA</button>
         <button class="btn-primary" style="width:100%;" onclick="submitCreateQuizAdmin()">Salvar Quiz</button>
       </div>
     </div>`;
@@ -2974,10 +2950,8 @@ async function openQuizEditFormAdmin(id){
         <div class="field"><label>PRÊMIO (opcional)</label><input id="admquiz-premio" value="${String(d.premio||'').replace(/"/g,'&quot;')}"></div>
         <div class="field"><label>AULA VINCULADA (opcional)</label><select id="admquiz-componente"><option value="">Nenhuma</option></select></div>
         <div id="adminQuizQuestionsBox" style="margin-top:10px;"></div>
-        <div class="admin-actions" style="margin:0 0 12px;">
-          <button type="button" class="btn-sm btn-outline-blue" onclick="adminAddQuizQuestion()">+ Adicionar pergunta</button>
-          <button type="button" class="btn-sm" style="border:1px solid var(--orange); color:var(--orange);" onclick="gerarQuizComIAAdmin()">✨ Gerar perguntas com IA</button>
-        </div>
+        <button type="button" class="btn-primary" style="width:100%; background:var(--green); margin-bottom:10px;" onclick="adminAddQuizQuestion()">+ Adicionar pergunta</button>
+        <button type="button" class="btn-primary" style="width:100%; background:var(--orange); margin-bottom:10px;" onclick="gerarQuizComIAAdmin()">✨ Gerar perguntas com IA</button>
         <button class="btn-primary" style="width:100%;" onclick="submitEditQuizAdmin('${id}')">Salvar alterações</button>
       </div>
     </div>`;
