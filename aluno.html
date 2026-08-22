@@ -148,6 +148,15 @@
         100%{ opacity:0; transform:translateY(-90px) scale(0.9); }
       }
 
+      /* ===== Confete (celebração de desafio concluído) ===== */
+      #confettiCanvas{ position:fixed; inset:0; z-index:180; pointer-events:none; }
+      .quiz-reward{ position:relative; overflow:hidden; }
+      .quiz-reward.celebrando{ animation:rewardPulse 1.8s ease-in-out 2; }
+      @keyframes rewardPulse{ 0%,100%{ box-shadow:0 0 0 rgba(217,142,59,0); } 50%{ box-shadow:0 0 22px 4px rgba(217,142,59,0.45); } }
+      .resultado-emoji{ display:inline-block; animation:resultBounce .7s cubic-bezier(.34,1.56,.64,1); }
+      @keyframes resultBounce{ 0%{ transform:scale(0) rotate(-20deg); } 60%{ transform:scale(1.3) rotate(8deg); } 100%{ transform:scale(1) rotate(0); } }
+      @media (prefers-reduced-motion: reduce){ .quiz-reward.celebrando{ animation:none !important; } .resultado-emoji{ animation:none !important; } }
+
       /* ===== Tabs ===== */
       .tabs-bar{ position:sticky; top:69px; z-index:40; display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; padding:8px 4px; margin-bottom:14px; background:var(--navy); -webkit-overflow-scrolling:touch; width:100%; scrollbar-width:none; }
       .tabs-bar::-webkit-scrollbar{ display:none; }
@@ -164,11 +173,25 @@
 
       .badges-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
       @media (max-width:600px){ .badges-grid{ grid-template-columns:repeat(3,1fr); } }
-      .badge{ position:relative; text-align:center; padding:12px 6px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid transparent; }
-      .badge .b-ic{ font-size:22px; margin-bottom:5px; opacity:0.25; }
+      .badge{ position:relative; text-align:center; padding:12px 6px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid transparent; overflow:hidden; }
+      .badge .b-ic{ font-size:22px; margin-bottom:5px; opacity:0.25; transition:transform .2s ease; }
       .badge.unlocked .b-ic{ opacity:1; }
       .badge .b-label{ font-size:10px; color:rgba(233,229,218,0.4); }
       .badge.unlocked .b-label{ color:rgba(233,229,218,0.8); }
+      .badge.unlocked{ animation:badgePulse 3.4s ease-in-out infinite; }
+      .badge.unlocked:hover{ transform:translateY(-2px) scale(1.04); }
+      .badge.unlocked:hover .b-ic{ transform:scale(1.15) rotate(-6deg); }
+      @keyframes badgePulse{
+        0%,100%{ box-shadow:0 0 8px var(--glow-c,rgba(217,142,59,0.25)); }
+        50%{ box-shadow:0 0 16px 2px var(--glow-c,rgba(217,142,59,0.45)); }
+      }
+      .badge.unlocked::before{
+        content:''; position:absolute; top:0; left:-60%; width:40%; height:100%;
+        background:linear-gradient(115deg, transparent, rgba(255,255,255,0.35), transparent);
+        animation:badgeShine 5s ease-in-out infinite; animation-delay:var(--shine-delay,0s);
+      }
+      @keyframes badgeShine{ 0%,85%,100%{ left:-60%; } 92%{ left:130%; } }
+      @media (prefers-reduced-motion: reduce){ .badge.unlocked{ animation:none !important; } .badge.unlocked::before{ animation:none !important; } }
       .b-rar{ position:absolute; top:4px; right:6px; font-size:11px; }
       .icon-img{ width:1.4em; height:1.4em; object-fit:contain; vertical-align:-0.25em; display:inline-block; }
 
@@ -593,7 +616,7 @@ async function renderStudentArea(){
       <div class="card">
         <h3>Conquistas</h3>
         <div class="badges-grid">
-          ${badges.length ? badges.map(b=>`<div class="badge ${b.unlocked?'unlocked':''}" style="${b.unlocked?`border-color:${b.raridadeCor}66; background:${b.raridadeCor}18; box-shadow:0 0 10px ${b.raridadeCor}33;`:''}">${b.unlocked && b.raridadeIcone ? `<div class="b-rar" title="${b.raridade}">${renderIcon(b.raridadeIcone)}</div>` : ''}<div class="b-ic">${renderIcon(b.ic)}</div><div class="b-label">${b.label}</div></div>`).join('') : `<div style="grid-column:1/-1; font-size:12px; color:rgba(233,229,218,0.4); text-align:center;">Nenhuma conquista cadastrada ainda.</div>`}
+          ${badges.length ? badges.map((b,bi)=>`<div class="badge ${b.unlocked?'unlocked':''}" style="${b.unlocked?`border-color:${b.raridadeCor}66; background:${b.raridadeCor}18; --glow-c:${b.raridadeCor}55; --shine-delay:${(bi%5)*0.7}s;`:''}">${b.unlocked && b.raridadeIcone ? `<div class="b-rar" title="${b.raridade}">${renderIcon(b.raridadeIcone)}</div>` : ''}<div class="b-ic">${renderIcon(b.ic)}</div><div class="b-label">${b.label}</div></div>`).join('') : `<div style="grid-column:1/-1; font-size:12px; color:rgba(233,229,218,0.4); text-align:center;">Nenhuma conquista cadastrada ainda.</div>`}
         </div>
       </div>
       <div class="card">
@@ -1136,6 +1159,47 @@ async function openDesafio(desafioId){
     </div>`;
 }
 
+function dispararConfete(){
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let canvas = document.getElementById('confettiCanvas');
+  if(!canvas){
+    canvas = document.createElement('canvas');
+    canvas.id = 'confettiCanvas';
+    document.body.appendChild(canvas);
+  }
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const cores = ['#8B5CF6','#D98E3B','#2DD4BF','#F5B76E','#B794F6'];
+  const pieces = Array.from({length:80}, () => ({
+    x: Math.random()*canvas.width,
+    y: -20 - Math.random()*canvas.height*0.3,
+    w: 6 + Math.random()*6,
+    h: 8 + Math.random()*8,
+    vx: -1.5 + Math.random()*3,
+    vy: 2 + Math.random()*3,
+    rot: Math.random()*360,
+    vrot: -8 + Math.random()*16,
+    cor: cores[Math.floor(Math.random()*cores.length)]
+  }));
+  let frame = 0;
+  const maxFrames = 160;
+  (function tick(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p=>{
+      p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.vy += 0.03;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle = p.cor;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    });
+    frame++;
+    if(frame < maxFrames){ requestAnimationFrame(tick); }
+    else { ctx.clearRect(0,0,canvas.width,canvas.height); }
+  })();
+}
+
 async function submitQuiz(){
   const respostas = currentQuizQuestions.map((q,i)=>{
     const sel = document.querySelector(`input[name="q${i}"]:checked`);
@@ -1145,15 +1209,16 @@ async function submitQuiz(){
   btn.disabled = true; btn.textContent = 'Enviando...';
   const result = await callApi('submitDesafioAnswers', { studentId: currentStudent.id, desafioId: currentQuizId, respostas });
   if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Enviar respostas'; return; }
+  if(result.passou && result.primeiraVezCompletando) dispararConfete();
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg">
       <div class="modal" style="max-width:400px; text-align:center;">
         <button class="modal-close" onclick="closeModalAndRefresh()">✕</button>
-        <div style="font-size:36px; margin:6px 0;">${result.passou ? '🎉' : '💪'}</div>
+        <div class="resultado-emoji" style="font-size:36px; margin:6px 0;">${result.passou ? '🎉' : '💪'}</div>
         <h3>${result.passou ? 'Desafio concluído!' : 'Quase lá!'}</h3>
         <p>Você acertou ${result.acertos} de ${result.total} (${result.pontuacao}%).</p>
         ${result.primeiraVezCompletando ? `
-          <div class="quiz-reward">+${result.moedasGanhas} 🪙  ·  +${result.xpGanhas} XP${result.premio ? '<br>🎁 Prêmio liberado: ' + result.premio : ''}</div>
+          <div class="quiz-reward celebrando">+${result.moedasGanhas} 🪙  ·  +${result.xpGanhas} XP${result.premio ? '<br>🎁 Prêmio liberado: ' + result.premio : ''}</div>
         ` : result.passou ? `<div style="font-size:12px; color:rgba(22,35,61,0.5);">Você já tinha concluído este desafio antes, então a recompensa não é duplicada — mas sua pontuação foi atualizada.</div>` : `<div style="font-size:12px; color:rgba(22,35,61,0.5);">Sem problemas, pode tentar de novo quando quiser.</div>`}
         <button class="btn-primary" style="width:100%; margin-top:16px;" onclick="closeModalAndRefresh()">Fechar</button>
       </div>
