@@ -2940,7 +2940,7 @@ async function openQuizEditFormAdmin(id){
       <div class="modal" style="max-width:520px;">
         <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar Quiz</h3>
-        <div class="m-meta">Turma(s): ${d.turma}</div>
+        <div class="field">${mselectHtml('admquiz-edit-turma-msel', 'TURMA(S)')}</div>
         <div class="field"><label>TÍTULO</label><input id="admquiz-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
           <div class="field"><label>FASE</label><input id="admquiz-ordem" type="number" value="${d.ordem||1}"></div>
@@ -2956,6 +2956,8 @@ async function openQuizEditFormAdmin(id){
       </div>
     </div>`;
   (d.perguntas && d.perguntas.length ? d.perguntas : [{}]).forEach(p=>adminAddQuizQuestion(p));
+  _mselectState['admquiz-edit-turma-msel'] = new Set(String(d.turma||'').split(',').map(t=>t.trim()).filter(Boolean));
+  mselectSetOptions('admquiz-edit-turma-msel', [...new Set(adminTurmasCache.map(t=>t.Turma).filter(Boolean))], null, null);
   callApi('listComponentesTodosPublic', {}).then(list=>{
     const sel = document.getElementById('admquiz-componente');
     if(!sel || !Array.isArray(list)) return;
@@ -2972,6 +2974,7 @@ async function submitEditQuizAdmin(id){
   try{
     const result = await callApi('updateDesafio', {
       id, password: adminPassword, titulo,
+      turma: mselectGet('admquiz-edit-turma-msel').join(','),
       ordem: document.getElementById('admquiz-ordem').value,
       moedas: document.getElementById('admquiz-moedas').value,
       xp: document.getElementById('admquiz-xp').value,
@@ -2992,7 +2995,7 @@ async function openTarefaEditFormAdmin(id){
       <div class="modal">
         <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
         <h3>Editar Desafio</h3>
-        <div class="m-meta">Turma(s): ${d.turma}</div>
+        <div class="field">${mselectHtml('admtar-edit-turma-msel', 'TURMA(S)')}</div>
         <div class="field"><label>TÍTULO</label><input id="admtar-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
           <div class="field"><label>FASE</label><input id="admtar-ordem" type="number" value="${d.ordem||1}"></div>
@@ -3006,6 +3009,8 @@ async function openTarefaEditFormAdmin(id){
         <button class="btn-primary" style="width:100%;" onclick="submitEditTarefaAdmin('${id}')">Salvar alterações</button>
       </div>
     </div>`;
+  _mselectState['admtar-edit-turma-msel'] = new Set(String(d.turma||'').split(',').map(t=>t.trim()).filter(Boolean));
+  mselectSetOptions('admtar-edit-turma-msel', [...new Set(adminTurmasCache.map(t=>t.Turma).filter(Boolean))], null, null);
 }
 async function submitEditTarefaAdmin(id){
   const titulo = document.getElementById('admtar-titulo').value.trim();
@@ -3015,6 +3020,7 @@ async function submitEditTarefaAdmin(id){
   try{
     const result = await callApi('updateDesafio', {
       id, password: adminPassword, titulo,
+      turma: mselectGet('admtar-edit-turma-msel').join(','),
       ordem: document.getElementById('admtar-ordem').value,
       moedas: document.getElementById('admtar-moedas').value,
       xp: document.getElementById('admtar-xp').value,
