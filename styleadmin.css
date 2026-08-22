@@ -266,21 +266,29 @@
   .kanban-empty{ font-size:11px; color:var(--muted); text-align:center; padding:14px 4px; }
 
   /* ===== SELETOR MÚLTIPLO (checkboxes em dropdown) ===== */
-  .mselect{ position:relative; }
+  .mselect{ position:relative; width:100%; }
   .mselect-btn{
-    width:100%; text-align:left; padding:10px 12px; border:1.5px solid var(--border); border-radius:8px;
+    width:100%; box-sizing:border-box; text-align:left; padding:10px 12px; border:1.5px solid var(--border); border-radius:8px;
     background:#fff; cursor:pointer; font-size:13px; font-family:'Inter',sans-serif; color:var(--ink);
     display:flex; align-items:center; justify-content:space-between; gap:8px;
   }
   .mselect-btn:hover{ border-color:var(--blue); }
   .mselect-btn .car{ font-size:10px; color:var(--muted); flex-shrink:0; }
   .mselect-panel{
-    display:none; position:absolute; z-index:60; top:calc(100% + 4px); left:0; right:0;
-    background:#fff; border:1px solid var(--border); border-radius:10px; max-height:230px; overflow-y:auto;
+    display:none; position:absolute; z-index:60; top:calc(100% + 4px); left:0; width:100%; min-width:220px;
+    box-sizing:border-box; background:#fff; border:1px solid var(--border); border-radius:10px;
+    max-height:230px; overflow-y:auto; overflow-x:hidden;
     box-shadow:0 12px 28px rgba(15,10,30,0.14); padding:6px;
   }
   .mselect-panel.show{ display:block; }
   .mselect-opt{ display:flex; align-items:center; gap:9px; padding:8px 9px; border-radius:7px; cursor:pointer; font-size:13px; }
   .mselect-opt:hover{ background:var(--surface-2); }
   .mselect-opt input{ margin:0; flex-shrink:0; }
+  .mselect-opt span{ flex:1; min-width:0; }
   .mselect-empty{ padding:10px 8px; color:var(--muted); font-size:12px; text-align:center; }
+
+  /* ===== GRADE DE FORMULÁRIO (usado no cadastro de conteúdo gamificado) ===== */
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:600px){ .form-grid{ grid-template-columns:1fr; } }
+  .form-grid.three{ grid-template-columns:1fr 1fr 1fr; }
+  @media (max-width:700px){ .form-grid.three{ grid-template-columns:1fr; } }
