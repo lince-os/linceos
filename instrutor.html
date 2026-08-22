@@ -950,13 +950,13 @@ function openQuizForm() {
         <h3>Cadastrar Quiz</h3>
         <div class="m-meta">Turmas: ${turmasSel.join(', ')}</div>
         <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="quiz-titulo"></div>
-        <div class="form-grid" style="margin-bottom:10px;">
-          <div class="field"><label>FASE (ORDEM)</label><input id="quiz-ordem" type="number" value="1"></div>
+        <div class="form-grid three" style="margin-bottom:10px;">
+          <div class="field"><label>FASE</label><input id="quiz-ordem" type="number" value="1"></div>
           <div class="field"><label>MOEDAS</label><input id="quiz-moedas" type="number" value="10"></div>
           <div class="field"><label>XP</label><input id="quiz-xp" type="number" value="10"></div>
         </div>
         <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="quiz-premio" placeholder="Ex: adesivo especial"></div>
-        <div class="field" style="margin-bottom:14px;"><label>VINCULAR A UM COMPONENTE DA SALA DE AULAS (opcional)</label><select id="quiz-componente"><option value="">Nenhum</option></select></div>
+        <div class="field" style="margin-bottom:14px;"><label>AULA VINCULADA (opcional)</label><select id="quiz-componente"><option value="">Nenhum</option></select></div>
         <div id="quizQuestionsBox"></div>
         <button type="button" class="btn-primary" style="width:100%; background:var(--green); margin-bottom:10px;" onclick="addQuizQuestion()">+ Adicionar pergunta</button>
         <button type="button" class="btn-primary" style="width:100%; background:var(--orange); margin-bottom:10px;" onclick="gerarQuizComIA()">✨ Gerar perguntas com IA</button>
@@ -1082,8 +1082,8 @@ function openTarefaForm() {
         <h3>Cadastrar Desafio</h3>
         <div class="m-meta">Turmas: ${turmasSel.join(', ')}</div>
         <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="tarefa-titulo"></div>
-        <div class="form-grid" style="margin-bottom:10px;">
-          <div class="field"><label>FASE (ORDEM)</label><input id="tarefa-ordem" type="number" value="1"></div>
+        <div class="form-grid three" style="margin-bottom:10px;">
+          <div class="field"><label>FASE</label><input id="tarefa-ordem" type="number" value="1"></div>
           <div class="field"><label>MOEDAS</label><input id="tarefa-moedas" type="number" value="10"></div>
           <div class="field"><label>XP</label><input id="tarefa-xp" type="number" value="10"></div>
         </div>
@@ -1185,15 +1185,15 @@ async function openQuizEditForm(id){
       <div class="modal" style="max-width:520px;">
         <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
         <h3>Editar Quiz</h3>
-        <div class="m-meta">Turma(s): ${d.turma}</div>
+        <div class="field" style="margin-bottom:10px;">${mselectHtml('quiz-edit-turma-msel', 'TURMA(S)')}</div>
         <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="quiz-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
-        <div class="form-grid" style="margin-bottom:10px;">
-          <div class="field"><label>FASE (ORDEM)</label><input id="quiz-ordem" type="number" value="${d.ordem||1}"></div>
+        <div class="form-grid three" style="margin-bottom:10px;">
+          <div class="field"><label>FASE</label><input id="quiz-ordem" type="number" value="${d.ordem||1}"></div>
           <div class="field"><label>MOEDAS</label><input id="quiz-moedas" type="number" value="${d.moedas||0}"></div>
           <div class="field"><label>XP</label><input id="quiz-xp" type="number" value="${d.xp||0}"></div>
         </div>
         <div class="field" style="margin-bottom:10px;"><label>PRÊMIO (opcional)</label><input id="quiz-premio" value="${String(d.premio||'').replace(/"/g,'&quot;')}"></div>
-        <div class="field" style="margin-bottom:14px;"><label>VINCULAR A UM COMPONENTE DA SALA DE AULAS (opcional)</label><select id="quiz-componente"><option value="">Nenhum</option></select></div>
+        <div class="field" style="margin-bottom:14px;"><label>AULA VINCULADA (opcional)</label><select id="quiz-componente"><option value="">Nenhum</option></select></div>
         <div id="quizQuestionsBox"></div>
         <button type="button" class="btn-primary" style="width:100%; background:var(--green); margin-bottom:10px;" onclick="addQuizQuestion()">+ Adicionar pergunta</button>
         <button type="button" class="btn-primary" style="width:100%; background:var(--orange); margin-bottom:10px;" onclick="gerarQuizComIA()">✨ Gerar perguntas com IA</button>
@@ -1201,6 +1201,8 @@ async function openQuizEditForm(id){
       </div>
     </div>`;
   (d.perguntas && d.perguntas.length ? d.perguntas : [{}]).forEach(p=>addQuizQuestion(p));
+  _mselectState['quiz-edit-turma-msel'] = new Set(String(d.turma||'').split(',').map(t=>t.trim()).filter(Boolean));
+  mselectSetOptions('quiz-edit-turma-msel', [...new Set(instructorTurmasCache.map(t=>t.Turma).filter(Boolean))], null, null);
   callApi('listComponentesTodosPublic', {}).then(list => {
     const sel = document.getElementById('quiz-componente');
     if (!sel || !Array.isArray(list)) return;
@@ -1217,6 +1219,7 @@ async function submitEditQuiz(id){
   try{
     const result = await callApi('updateDesafio', {
       id, instructorId: loggedInstructor.id,
+      turma: mselectGet('quiz-edit-turma-msel').join(','),
       titulo, ordem: document.getElementById('quiz-ordem').value,
       moedas: document.getElementById('quiz-moedas').value, xp: document.getElementById('quiz-xp').value,
       premio: document.getElementById('quiz-premio').value,
@@ -1238,10 +1241,10 @@ async function openTarefaEditForm(id){
       <div class="modal" style="max-width:480px;">
         <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
         <h3>Editar Desafio</h3>
-        <div class="m-meta">Turma(s): ${d.turma}</div>
+        <div class="field" style="margin-bottom:10px;">${mselectHtml('tarefa-edit-turma-msel', 'TURMA(S)')}</div>
         <div class="field" style="margin-bottom:10px;"><label>TÍTULO</label><input id="tarefa-titulo" value="${String(d.titulo||'').replace(/"/g,'&quot;')}"></div>
-        <div class="form-grid" style="margin-bottom:10px;">
-          <div class="field"><label>FASE (ORDEM)</label><input id="tarefa-ordem" type="number" value="${d.ordem||1}"></div>
+        <div class="form-grid three" style="margin-bottom:10px;">
+          <div class="field"><label>FASE</label><input id="tarefa-ordem" type="number" value="${d.ordem||1}"></div>
           <div class="field"><label>MOEDAS</label><input id="tarefa-moedas" type="number" value="${d.moedas||0}"></div>
           <div class="field"><label>XP</label><input id="tarefa-xp" type="number" value="${d.xp||0}"></div>
         </div>
@@ -1257,6 +1260,8 @@ async function openTarefaEditForm(id){
         <button class="btn-primary" style="width:100%;" onclick="submitEditTarefa('${id}')">Salvar alterações</button>
       </div>
     </div>`;
+  _mselectState['tarefa-edit-turma-msel'] = new Set(String(d.turma||'').split(',').map(t=>t.trim()).filter(Boolean));
+  mselectSetOptions('tarefa-edit-turma-msel', [...new Set(instructorTurmasCache.map(t=>t.Turma).filter(Boolean))], null, null);
 }
 async function submitEditTarefa(id){
   const titulo = document.getElementById('tarefa-titulo').value.trim();
@@ -1266,6 +1271,7 @@ async function submitEditTarefa(id){
   try{
     const result = await callApi('updateDesafio', {
       id, instructorId: loggedInstructor.id,
+      turma: mselectGet('tarefa-edit-turma-msel').join(','),
       titulo, ordem: document.getElementById('tarefa-ordem').value,
       moedas: document.getElementById('tarefa-moedas').value, xp: document.getElementById('tarefa-xp').value,
       premio: document.getElementById('tarefa-premio').value,
