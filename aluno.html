@@ -42,7 +42,7 @@
       @keyframes auroraFloat2{ 0%,100%{ transform:translate(0,0) scale(1); } 33%{ transform:translate(-8vw,-6vh) scale(0.92); } 66%{ transform:translate(5vw,-3vh) scale(1.12); } }
       @keyframes auroraFloat3{ 0%,100%{ transform:translate(-50%,-50%) scale(1); } 50%{ transform:translate(-42%,-55%) scale(1.2); } }
       .view, .topnav{ position:relative; z-index:1; }
-      #modalRoot{ position:relative; z-index:50; }
+      #modalRoot{ position:relative; z-index:400; }
 
       /* ===== Mascote do cabeçalho ===== */
       .mascote-wrap{ position:relative; flex-shrink:0; width:56px; height:56px; display:none; }
@@ -111,11 +111,12 @@
 
       /* ===== Ícones animados: moeda girando e raio pulsando ===== */
       .icon-anim{ display:inline-block; }
-      .coin-spin{ animation:coinSpin 2.4s linear infinite; }
+      .coin-spin{ animation:coinSpin 2.4s ease-in-out infinite; transform-origin:center; }
       @keyframes coinSpin{
-        0%{ transform:rotateY(0deg) scale(1); }
-        50%{ transform:rotateY(180deg) scale(0.82); }
-        100%{ transform:rotateY(360deg) scale(1); }
+        0%,100%{ transform:scaleX(1); }
+        25%{ transform:scaleX(0.15); }
+        50%{ transform:scaleX(1); }
+        75%{ transform:scaleX(0.15); }
       }
       .bolt-wrap{ position:relative; display:inline-block; }
       .bolt-icon{ display:inline-block; animation:boltShake 2.8s ease-in-out infinite; position:relative; z-index:1; }
@@ -300,14 +301,26 @@
         opacity:0.7; animation:starsTwinkle 4s ease-in-out infinite;
       }
       @keyframes starsTwinkle{ 0%,100%{ opacity:0.5; } 50%{ opacity:0.9; } }
+      .sala-game-stars-drift{
+        position:fixed; inset:-50px; z-index:0; pointer-events:none;
+        background-image:
+          radial-gradient(1.4px 1.4px at 30px 50px, rgba(255,255,255,0.8), transparent),
+          radial-gradient(1px 1px at 120px 20px, rgba(255,255,255,0.6), transparent),
+          radial-gradient(1.6px 1.6px at 200px 90px, rgba(255,255,255,0.8), transparent),
+          radial-gradient(1px 1px at 260px 140px, rgba(255,255,255,0.5), transparent),
+          radial-gradient(1.4px 1.4px at 60px 170px, rgba(255,255,255,0.7), transparent);
+        background-repeat:repeat; background-size:300px 220px;
+        animation:starsDrift 70s linear infinite;
+      }
+      @keyframes starsDrift{ 0%{ background-position:0 0; } 100%{ background-position:-300px 500px; } }
       .sala-game-planet{
-        position:fixed; border-radius:50%; z-index:0; pointer-events:none; filter:blur(0.5px);
-        box-shadow:inset -12px -12px 30px rgba(0,0,0,0.5), 0 0 40px rgba(139,92,246,0.25);
+        position:fixed; z-index:0; pointer-events:none;
+        filter:drop-shadow(0 0 24px rgba(139,92,246,0.35));
         animation:planetDrift 30s ease-in-out infinite;
       }
-      .sala-game-planet.p1{ width:130px; height:130px; top:6%; right:8%; background:radial-gradient(circle at 35% 30%, #F5B76E, #B9642A 70%); animation-delay:0s; }
-      .sala-game-planet.p2{ width:80px; height:80px; top:38%; left:6%; background:radial-gradient(circle at 35% 30%, #9BE8DB, #1F8C7A 70%); animation-delay:6s; }
-      .sala-game-planet.p3{ width:60px; height:60px; bottom:12%; right:12%; background:radial-gradient(circle at 35% 30%, #D9A5F0, #7B3FA0 70%); animation-delay:12s; }
+      .sala-game-planet.p1{ top:6%; right:8%; animation-delay:0s; }
+      .sala-game-planet.p2{ top:38%; left:6%; animation-delay:6s; }
+      .sala-game-planet.p3{ bottom:12%; right:12%; animation-delay:12s; }
       @keyframes planetDrift{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-14px); } }
 
       .sala-game-back{
@@ -346,24 +359,29 @@
       }
       .sala-game-row{ display:flex; align-items:center; gap:12px; width:230px; position:relative; z-index:1; }
       .sala-game-node{
-        width:58px; height:58px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
-        font-size:22px; font-family:'Space Grotesk',sans-serif; font-weight:800; color:#fff;
-        border:3px solid rgba(255,255,255,0.18); background:var(--navy-3);
-        box-shadow:0 6px 16px rgba(0,0,0,0.45); cursor:default; transition:transform .2s ease;
+        width:58px; height:58px; border-radius:50%; flex-shrink:0; position:relative;
+        display:flex; align-items:center; justify-content:center; overflow:visible;
+        cursor:default; transition:transform .2s ease;
       }
-      .sala-game-node.current{
-        background:linear-gradient(135deg, var(--primary), var(--teal)); border-color:#fff;
-        box-shadow:0 0 22px rgba(139,92,246,0.85); cursor:pointer;
-        animation:salaNodePulse 1.7s ease-in-out infinite;
+      .sala-game-node svg{ border-radius:50%; }
+      .sala-game-node-badge{
+        position:absolute; bottom:-4px; right:-4px; width:24px; height:24px; border-radius:50%;
+        background:var(--navy-2); border:2px solid rgba(255,255,255,0.7);
+        display:flex; align-items:center; justify-content:center;
+        font-size:12px; font-family:'Space Grotesk',sans-serif; font-weight:800; color:#fff;
       }
+      .sala-game-node.current{ cursor:pointer; animation:salaNodePulse 1.7s ease-in-out infinite; }
       .sala-game-node.current:hover{ transform:scale(1.08); }
+      .sala-game-node.current .sala-game-node-badge{ background:var(--primary); }
       @keyframes salaNodePulse{
         0%,100%{ box-shadow:0 0 16px rgba(139,92,246,0.6), 0 0 0 0 rgba(139,92,246,0.5); }
         50%{ box-shadow:0 0 30px rgba(139,92,246,0.95), 0 0 0 8px rgba(139,92,246,0); }
       }
-      .sala-game-node.done{ background:linear-gradient(135deg, var(--green), #0d8f66); border-color:rgba(255,255,255,0.5); cursor:pointer; }
+      .sala-game-node.done{ cursor:pointer; }
       .sala-game-node.done:hover{ transform:scale(1.05); }
-      .sala-game-node.locked{ opacity:0.4; background:#150C2E; border-color:rgba(255,255,255,0.06); color:rgba(255,255,255,0.3); }
+      .sala-game-node.done .sala-game-node-badge{ background:var(--green); }
+      .sala-game-node.locked svg{ filter:grayscale(0.85) brightness(0.55); }
+      .sala-game-node.locked .sala-game-node-badge{ background:#150C2E; }
       .sala-game-node-label{ font-family:'Inter',sans-serif; font-size:12.5px; font-weight:600; color:rgba(255,255,255,0.85); flex:1; }
       @keyframes pulse-current {
         0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.6); }
@@ -1016,6 +1034,50 @@ async function loadComponentesDaDisciplina(d, i){
 
 /* ================= SALA DE AULA — MAPA ESTILO JOGO ================= */
 let salaGameDiscIndex = 0;
+let _planetIdCounter = 0;
+
+function planetSvg(paletteIdx, size){
+  const palettes = [
+    { base:'#F5B76E', dark:'#B9642A', detail:'craters' },
+    { base:'#9BE8DB', dark:'#1F8C7A', detail:'ring' },
+    { base:'#D9A5F0', dark:'#7B3FA0', detail:'swirl' },
+    { base:'#F49AC2', dark:'#B84E82', detail:'spots' },
+    { base:'#8FD3F4', dark:'#3E7CA6', detail:'craters' }
+  ];
+  const p = palettes[((paletteIdx % palettes.length) + palettes.length) % palettes.length];
+  const s = size;
+  const uid = 'planetGrad' + (_planetIdCounter++);
+  let detail = '';
+  if(p.detail==='craters'){
+    detail = `<ellipse cx="${s*0.35}" cy="${s*0.4}" rx="${s*0.09}" ry="${s*0.07}" fill="${p.dark}" opacity="0.5"/>
+      <ellipse cx="${s*0.62}" cy="${s*0.6}" rx="${s*0.07}" ry="${s*0.055}" fill="${p.dark}" opacity="0.45"/>
+      <ellipse cx="${s*0.55}" cy="${s*0.28}" rx="${s*0.05}" ry="${s*0.04}" fill="${p.dark}" opacity="0.4"/>`;
+  } else if(p.detail==='ring'){
+    detail = '';
+  } else if(p.detail==='swirl'){
+    detail = `<path d="M${s*0.18},${s*0.46} Q${s*0.5},${s*0.24} ${s*0.82},${s*0.4}" stroke="${p.dark}" stroke-width="${s*0.05}" fill="none" opacity="0.5" stroke-linecap="round"/>
+      <path d="M${s*0.2},${s*0.64} Q${s*0.5},${s*0.78} ${s*0.8},${s*0.6}" stroke="${p.dark}" stroke-width="${s*0.045}" fill="none" opacity="0.4" stroke-linecap="round"/>`;
+  } else {
+    detail = `<circle cx="${s*0.32}" cy="${s*0.35}" r="${s*0.06}" fill="${p.dark}" opacity="0.55"/>
+      <circle cx="${s*0.6}" cy="${s*0.26}" r="${s*0.045}" fill="${p.dark}" opacity="0.45"/>
+      <circle cx="${s*0.68}" cy="${s*0.62}" r="${s*0.05}" fill="${p.dark}" opacity="0.5"/>
+      <circle cx="${s*0.36}" cy="${s*0.65}" r="${s*0.04}" fill="${p.dark}" opacity="0.4"/>`;
+  }
+  const ring = p.detail==='ring' ? `<ellipse cx="${s*0.5}" cy="${s*0.5}" rx="${s*0.64}" ry="${s*0.15}" fill="none" stroke="${p.dark}" stroke-width="${s*0.045}" opacity="0.75" transform="rotate(-14 ${s*0.5} ${s*0.5})"/>` : '';
+  return `<svg viewBox="0 0 ${s} ${s}" width="${s}" height="${s}" style="display:block; overflow:visible;">
+    <defs>
+      <radialGradient id="${uid}" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#fff" stop-opacity="0.55"/>
+        <stop offset="35%" stop-color="${p.base}"/>
+        <stop offset="100%" stop-color="${p.dark}"/>
+      </radialGradient>
+      <clipPath id="${uid}-clip"><circle cx="${s/2}" cy="${s/2}" r="${s/2 - 1}"/></clipPath>
+    </defs>
+    <circle cx="${s/2}" cy="${s/2}" r="${s/2 - 1}" fill="url(#${uid})"/>
+    <g clip-path="url(#${uid}-clip)">${detail}</g>
+    ${ring}
+  </svg>`;
+}
 
 async function garantirAulasDataCache(){
   if(aulasDataCache.length) return aulasDataCache;
@@ -1033,9 +1095,10 @@ async function abrirSalaDeAulaGame(){
   document.getElementById('salaGameRoot').innerHTML = `
     <div class="sala-game-overlay">
       <div class="sala-game-stars"></div>
-      <div class="sala-game-planet p1"></div>
-      <div class="sala-game-planet p2"></div>
-      <div class="sala-game-planet p3"></div>
+      <div class="sala-game-stars-drift"></div>
+      <div class="sala-game-planet p1">${planetSvg(0, 130)}</div>
+      <div class="sala-game-planet p2">${planetSvg(1, 80)}</div>
+      <div class="sala-game-planet p3">${planetSvg(2, 60)}</div>
       <button class="sala-game-back" onclick="fecharSalaDeAulaGame()">‹ Voltar</button>
       <div class="sala-game-header">
         <h2>🚀 Sala de Aula</h2>
@@ -1091,10 +1154,13 @@ async function renderMundosDisciplina(i){
             else if(a.desbloqueado) state = 'current';
             const align = (globalIdx % 2 === 0) ? 'flex-start' : 'flex-end';
             const clicavel = state !== 'locked';
-            const icone = state==='done' ? '✅' : state==='locked' ? '🔒' : (globalIdx+1);
+            const badge = state==='done' ? '✅' : state==='locked' ? '🔒' : (globalIdx+1);
             return `
               <div class="sala-game-row" style="align-self:${align};">
-                <div class="sala-game-node ${state}" ${clicavel ? `onclick="fecharSalaDeAulaGameEAbrirAula(${i}, '${a.id}')"` : ''} title="${a.nome}">${icone}</div>
+                <div class="sala-game-node ${state}" ${clicavel ? `onclick="fecharSalaDeAulaGameEAbrirAula(${i}, '${a.id}')"` : ''} title="${a.nome}">
+                  ${planetSvg(globalIdx, 58)}
+                  <span class="sala-game-node-badge">${badge}</span>
+                </div>
                 <div class="sala-game-node-label">${a.nome}</div>
               </div>`;
           }).join('')}
@@ -1104,7 +1170,6 @@ async function renderMundosDisciplina(i){
 }
 
 function fecharSalaDeAulaGameEAbrirAula(discIndex, componentId){
-  fecharSalaDeAulaGame();
   openAulaModal(discIndex, componentId);
 }
 
@@ -1446,6 +1511,9 @@ async function submitQuiz(){
 function closeModalAndRefresh(){
   closeModal();
   renderStudentArea();
+  if(document.body.classList.contains('sala-game-open')){
+    renderMundosDisciplina(salaGameDiscIndex);
+  }
 }
 
 /* ================= UPLOAD DE FOTO (bug corrigido) ================= */
@@ -1492,6 +1560,7 @@ async function fazerCheckin(id){
     if(btn){ btn.disabled = true; btn.textContent = '✅ Check-in feito'; btn.classList.add('done'); }
   } else {
     dispararMoedasComemoracao(btn);
+    dispararConfete();
     abrirModalMensagem('Check-in feito! 🎉', `Você ganhou <strong>${r.moedas} 🪙</strong> e <strong>${r.xp} ⚡</strong>.`);
     renderStudentArea();
   }
