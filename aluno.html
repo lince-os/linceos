@@ -1611,4 +1611,155 @@ function renderFichaSelfTabConteudo(){
             <td style="padding:6px 8px;">${r.nome}</td><td style="padding:6px 8px;">${r.parentesco||''}</td><td style="padding:6px 8px;">${r.telefone||''}</td>
             <td style="padding:6px 8px;">
               ${r.documentoUrl ? `<a href="${r.documentoUrl}" target="_blank" style="color:var(--teal); font-size:11px; display:block; margin-bottom:4px;">📎 Ver</a>` : ''}
-              <in
+              <input type="file" style="font-size:10px; width:100px;" onchange="uploadDocumentoResponsavelFichaSelf(event, ${r.row})">
+            </td>
+            <td style="padding:6px 8px;"><button class="btn-sm" style="background:none; border:1px solid rgba(22,35,61,0.15); color:rgba(22,35,61,0.6); border-radius:6px; padding:4px 8px; cursor:pointer;" onclick="excluirResponsavelSelf(${r.row})">🗑</button></td>
+          </tr>`).join('') : `<tr><td colspan="5" style="text-align:center; color:rgba(22,35,61,0.45); padding:12px;">Nenhum responsável cadastrado — ok para alunos maiores de 18 anos.</td></tr>`}</tbody>
+      </table></div>
+      <h4 style="margin:16px 0 8px; font-size:13px;">Adicionar responsável</h4>
+      <div class="field" style="margin-bottom:10px;"><label>NOME</label><input id="fas-resp-nome"></div>
+      <div class="field" style="margin-bottom:10px;"><label>PARENTESCO</label><input id="fas-resp-parentesco" placeholder="Mãe, Pai, Tutor..."></div>
+      <div class="field" style="margin-bottom:10px;"><label>TELEFONE</label><input id="fas-resp-tel"></div>
+      <div class="field" style="margin-bottom:10px;"><label>EMAIL</label><input id="fas-resp-email"></div>
+      <button class="btn-primary" style="width:100%;" onclick="adicionarResponsavelSelf()">Adicionar</button>
+    `;
+  }
+  return '';
+}
+function calcularIdade(dataBR){
+  if(!dataBR) return null;
+  const partes = String(dataBR).split('/');
+  if(partes.length !== 3) return null;
+  const d = Number(partes[0]), m = Number(partes[1]), y = Number(partes[2]);
+  if(!d || !m || !y) return null;
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - y;
+  const aniversarioEsteAno = new Date(hoje.getFullYear(), m-1, d);
+  if(hoje < aniversarioEsteAno) idade--;
+  return idade;
+}
+function atualizarIdadeDisplaySelf(){
+  const nascInput = document.getElementById('fas-nasc');
+  const idadeInput = document.getElementById('fas-idade');
+  if(!nascInput || !idadeInput) return;
+  const idade = calcularIdade(converterDateParaBR(nascInput.value));
+  idadeInput.value = idade !== null ? idade + ' anos' : '';
+}
+function converterDateParaBR(dataInput){
+  if(!dataInput) return '';
+  const [y,m,d] = dataInput.split('-');
+  return `${d}/${m}/${y}`;
+}
+async function salvarFichaDadosSelf(){
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const payload = {
+    id: currentStudent.id,
+    nomeSocial: document.getElementById('fas-nomeSocial').value.trim(),
+    nomeCompleto: document.getElementById('fas-nomeCompleto').value.trim(),
+    dataNascimento: converterDateParaBR(document.getElementById('fas-nasc').value),
+    telefone: document.getElementById('fas-tel').value.trim(),
+    email: document.getElementById('fas-email').value.trim(),
+    endereco: document.getElementById('fas-endereco').value.trim(),
+    serieEscolar: document.getElementById('fas-serie').value.trim(),
+    tipoEscola: document.getElementById('fas-tipoEscola').value,
+    situacaoEscolar: document.getElementById('fas-situacao').value,
+    observacoes: document.getElementById('fas-obs').value.trim()
+  };
+  const result = await callApi('atualizarFichaAlunoSelf', payload);
+  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar dados'; return; }
+  closeModal();
+  renderStudentArea();
+}
+async function adicionarResponsavelSelf(){
+  const nome = document.getElementById('fas-resp-nome').value.trim();
+  if(!nome){ alert('Informe o nome do responsável.'); return; }
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Adicionando...';
+  const result = await callApi('addResponsavelSelf', {
+    alunoId: currentStudent.id, nome,
+    parentesco: document.getElementById('fas-resp-parentesco').value.trim(),
+    telefone: document.getElementById('fas-resp-tel').value.trim(),
+    email: document.getElementById('fas-resp-email').value.trim()
+  });
+  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Adicionar'; return; }
+  openEditProfileForm();
+}
+async function excluirResponsavelSelf(row){
+  if(!confirm('Remover este responsável?')) return;
+  const result = await callApi('deleteResponsavelSelf', { row });
+  if(result.error){ alert('Erro: '+result.error); return; }
+  openEditProfileForm();
+}
+function lerArquivoBase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+async function uploadDocumentoAlunoFichaSelf(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById('fas-doc-status');
+  if(statusEl) statusEl.textContent = 'Enviando...';
+  try{
+    const base64 = await lerArquivoBase64(file);
+    const result = await callApi('uploadDocumento', { alunoId: currentStudent.id, base64, mimeType: file.type, fileName: file.name, tipo: 'aluno' });
+    if(result.error){ alert('Erro: '+result.error); if(statusEl) statusEl.textContent=''; return; }
+    fichaSelfAtual.aluno.documentoUrl = result.url;
+    fichaSelfAtual.aluno.documentoNome = result.fileName;
+    document.getElementById('fichaSelfTabContent').innerHTML = renderFichaSelfTabConteudo();
+  }catch(e){ alert('Erro ao enviar arquivo.'); if(statusEl) statusEl.textContent=''; }
+}
+async function uploadDocumentoResponsavelFichaSelf(event, row){
+  const file = event.target.files[0];
+  if(!file) return;
+  try{
+    const base64 = await lerArquivoBase64(file);
+    const result = await callApi('uploadDocumento', { row, base64, mimeType: file.type, fileName: file.name, tipo: 'responsavel' });
+    if(result.error){ alert('Erro: '+result.error); return; }
+    openEditProfileForm();
+  }catch(e){ alert('Erro ao enviar arquivo.'); }
+}
+function converterParaInputDate(dataBR){
+  if(!dataBR) return '';
+  const [d,m,y] = dataBR.split('/');
+  if(!d||!m||!y) return '';
+  return `${y}-${m}-${d}`;
+}
+
+function openChangePasswordForm(){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Trocar senha</h3>
+        <div class="field" style="margin-bottom:10px;"><label>SENHA ATUAL</label><div class="pass-field"><input id="change-pass-atual" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-atual', this)">👁</button></div></div>
+        <div class="field" style="margin-bottom:10px;"><label>NOVA SENHA (mínimo 4 caracteres)</label><div class="pass-field"><input id="change-pass-nova" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-nova', this)">👁</button></div></div>
+        <div class="field" style="margin-bottom:10px;"><label>CONFIRME A NOVA SENHA</label><div class="pass-field"><input id="change-pass-confirma" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-confirma', this)">👁</button></div></div>
+        <button class="btn-primary" style="width:100%;" onclick="submitChangePassword()">Salvar nova senha</button>
+        <div id="changePassError" style="color:var(--red); font-size:12px; margin-top:8px; display:none;"></div>
+      </div>
+    </div>`;
+}
+async function submitChangePassword(){
+  const atual = document.getElementById('change-pass-atual').value;
+  const nova = document.getElementById('change-pass-nova').value;
+  const confirma = document.getElementById('change-pass-confirma').value;
+  const errBox = document.getElementById('changePassError');
+  errBox.style.display = 'none';
+  if(nova !== confirma){ errBox.textContent = 'As senhas novas não coincidem.'; errBox.style.display='block'; return; }
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  const result = await callApi('alterarSenhaAluno', { studentId: currentStudent.id, senhaAtual: atual, senhaNova: nova });
+  if(result.error){ btn.disabled=false; btn.textContent='Salvar nova senha'; errBox.textContent = result.error; errBox.style.display='block'; return; }
+  closeModal();
+  alert('Senha alterada com sucesso!');
+}
+
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; document.body.classList.remove('aula-modal-open'); }
+
+window.onload = renderStudentGate;
+    </script>
+</body>
+</html>
