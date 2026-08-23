@@ -276,6 +276,95 @@
       .map-info { flex: 1; }
       .map-title { font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; color: #fff; line-height: 1.2; }
       .map-reward { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: rgba(233,229,218,0.5); margin-top: 3px; }
+
+      /* ===== SALA DE AULA — MAPA ESTILO JOGO (tela cheia) ===== */
+      body.sala-game-open{ overflow:hidden; }
+      .sala-game-overlay{
+        position:fixed; inset:0; z-index:300; overflow-y:auto; -webkit-overflow-scrolling:touch;
+        background:
+          radial-gradient(ellipse at 20% 0%, #3a1f6b 0%, transparent 55%),
+          radial-gradient(ellipse at 85% 15%, #6b2f5e 0%, transparent 50%),
+          linear-gradient(180deg, #0B0518 0%, #150C2E 35%, #1F1240 70%, #150C2E 100%);
+      }
+      .sala-game-stars{
+        position:fixed; inset:0; z-index:0; pointer-events:none;
+        background-image:
+          radial-gradient(1.6px 1.6px at 20px 30px, #fff, transparent),
+          radial-gradient(1.2px 1.2px at 90px 80px, #fff, transparent),
+          radial-gradient(1.8px 1.8px at 150px 40px, #fff, transparent),
+          radial-gradient(1.2px 1.2px at 210px 110px, #fff, transparent),
+          radial-gradient(1.6px 1.6px at 260px 20px, #fff, transparent),
+          radial-gradient(1.2px 1.2px at 40px 160px, #fff, transparent),
+          radial-gradient(1.8px 1.8px at 300px 150px, #fff, transparent);
+        background-repeat:repeat; background-size:340px 200px;
+        opacity:0.7; animation:starsTwinkle 4s ease-in-out infinite;
+      }
+      @keyframes starsTwinkle{ 0%,100%{ opacity:0.5; } 50%{ opacity:0.9; } }
+      .sala-game-planet{
+        position:fixed; border-radius:50%; z-index:0; pointer-events:none; filter:blur(0.5px);
+        box-shadow:inset -12px -12px 30px rgba(0,0,0,0.5), 0 0 40px rgba(139,92,246,0.25);
+        animation:planetDrift 30s ease-in-out infinite;
+      }
+      .sala-game-planet.p1{ width:130px; height:130px; top:6%; right:8%; background:radial-gradient(circle at 35% 30%, #F5B76E, #B9642A 70%); animation-delay:0s; }
+      .sala-game-planet.p2{ width:80px; height:80px; top:38%; left:6%; background:radial-gradient(circle at 35% 30%, #9BE8DB, #1F8C7A 70%); animation-delay:6s; }
+      .sala-game-planet.p3{ width:60px; height:60px; bottom:12%; right:12%; background:radial-gradient(circle at 35% 30%, #D9A5F0, #7B3FA0 70%); animation-delay:12s; }
+      @keyframes planetDrift{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-14px); } }
+
+      .sala-game-back{
+        position:sticky; top:14px; left:14px; z-index:10; margin:14px 0 0 14px;
+        background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); color:#fff;
+        font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px;
+        padding:9px 16px; border-radius:20px; cursor:pointer; backdrop-filter:blur(6px);
+      }
+      .sala-game-back:hover{ background:rgba(255,255,255,0.15); }
+
+      .sala-game-header{ position:relative; z-index:2; text-align:center; padding:10px 16px 4px; }
+      .sala-game-header h2{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:22px; color:#fff; margin:6px 0 14px; text-shadow:0 4px 20px rgba(139,92,246,0.6); }
+      .sala-game-disc-tabs{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; padding-bottom:6px; }
+      .sala-game-disc-tab{
+        font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11.5px; color:rgba(255,255,255,0.6);
+        background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:20px;
+        padding:8px 14px; cursor:pointer; transition:.2s;
+      }
+      .sala-game-disc-tab.on{ background:var(--primary); color:#fff; border-color:var(--primary); box-shadow:0 4px 14px rgba(139,92,246,0.5); }
+
+      .sala-game-path{ position:relative; z-index:2; max-width:480px; margin:10px auto 60px; padding:10px 16px; }
+      .sala-game-loading{ text-align:center; color:rgba(255,255,255,0.4); font-size:12.5px; padding:40px 0; }
+
+      .sala-game-world{ margin-bottom:34px; }
+      .sala-game-world-title{
+        font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; color:#fff;
+        text-align:center; margin-bottom:18px; letter-spacing:.04em; text-transform:uppercase;
+        opacity:0.85;
+      }
+      .sala-game-world.locked .sala-game-world-title{ opacity:0.4; }
+      .sala-game-nodes{ display:flex; flex-direction:column; gap:34px; position:relative; }
+      .sala-game-nodes::before{
+        content:''; position:absolute; top:0; bottom:0; left:50%; transform:translateX(-50%);
+        width:3px; background:repeating-linear-gradient(180deg, rgba(255,255,255,0.14) 0 8px, transparent 8px 16px);
+        z-index:0;
+      }
+      .sala-game-row{ display:flex; align-items:center; gap:12px; width:230px; position:relative; z-index:1; }
+      .sala-game-node{
+        width:58px; height:58px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+        font-size:22px; font-family:'Space Grotesk',sans-serif; font-weight:800; color:#fff;
+        border:3px solid rgba(255,255,255,0.18); background:var(--navy-3);
+        box-shadow:0 6px 16px rgba(0,0,0,0.45); cursor:default; transition:transform .2s ease;
+      }
+      .sala-game-node.current{
+        background:linear-gradient(135deg, var(--primary), var(--teal)); border-color:#fff;
+        box-shadow:0 0 22px rgba(139,92,246,0.85); cursor:pointer;
+        animation:salaNodePulse 1.7s ease-in-out infinite;
+      }
+      .sala-game-node.current:hover{ transform:scale(1.08); }
+      @keyframes salaNodePulse{
+        0%,100%{ box-shadow:0 0 16px rgba(139,92,246,0.6), 0 0 0 0 rgba(139,92,246,0.5); }
+        50%{ box-shadow:0 0 30px rgba(139,92,246,0.95), 0 0 0 8px rgba(139,92,246,0); }
+      }
+      .sala-game-node.done{ background:linear-gradient(135deg, var(--green), #0d8f66); border-color:rgba(255,255,255,0.5); cursor:pointer; }
+      .sala-game-node.done:hover{ transform:scale(1.05); }
+      .sala-game-node.locked{ opacity:0.4; background:#150C2E; border-color:rgba(255,255,255,0.06); color:rgba(255,255,255,0.3); }
+      .sala-game-node-label{ font-family:'Inter',sans-serif; font-size:12.5px; font-weight:600; color:rgba(255,255,255,0.85); flex:1; }
       @keyframes pulse-current {
         0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.6); }
         70% { transform: scale(1.1); box-shadow: 0 0 0 12px rgba(139, 92, 246, 0); }
@@ -378,6 +467,7 @@
     </style>
 </head>
 <body>
+    <div id="salaGameRoot"></div>
     <div class="aurora-bg">
       <div class="aurora-blob b1"></div>
       <div class="aurora-blob b2"></div>
@@ -643,7 +733,7 @@ async function renderStudentArea(){
       <div class="tab-btn on" data-tab="geral" onclick="switchTab('geral')">🏅 Visão geral</div>
       <div class="tab-btn" data-tab="loja" onclick="switchTab('loja')">🎁 Loja</div>
       <div class="tab-btn" data-tab="ranking" onclick="switchTab('ranking')">🏆 Ranking</div>
-      <div class="tab-btn" data-tab="aulas" onclick="switchTab('aulas')">📚 Sala de aulas</div>
+      <div class="tab-btn" data-tab="aulas" onclick="abrirSalaDeAulaGame()">📚 Sala de aulas</div>
       <div class="tab-btn" data-tab="desafios" onclick="switchTab('desafios')">🎯 Desafios <span id="desafiosNotifDot" class="notif-dot" style="display:none;"></span></div>
       <div class="tab-btn" data-tab="historico" onclick="switchTab('historico')">🧾 Histórico</div>
     </div>
@@ -922,6 +1012,100 @@ async function loadComponentesDaDisciplina(d, i){
       </div>`);
   });
   initAulaDots(i);
+}
+
+/* ================= SALA DE AULA — MAPA ESTILO JOGO ================= */
+let salaGameDiscIndex = 0;
+
+async function garantirAulasDataCache(){
+  if(aulasDataCache.length) return aulasDataCache;
+  const list = await callApi('listDisciplinasPublic', { curso: currentStudent ? currentStudent.curso : '' });
+  aulasDataCache = Array.isArray(list) ? list.map(d=>({ disciplina:d, componentes:[] })) : [];
+  await Promise.all(aulasDataCache.map(async (entry, i)=>{
+    const comps = await callApi('listComponentesPublic', { disciplina: entry.disciplina.Nome });
+    aulasDataCache[i].componentes = Array.isArray(comps) ? comps : [];
+  }));
+  return aulasDataCache;
+}
+
+async function abrirSalaDeAulaGame(){
+  document.body.classList.add('sala-game-open');
+  document.getElementById('salaGameRoot').innerHTML = `
+    <div class="sala-game-overlay">
+      <div class="sala-game-stars"></div>
+      <div class="sala-game-planet p1"></div>
+      <div class="sala-game-planet p2"></div>
+      <div class="sala-game-planet p3"></div>
+      <button class="sala-game-back" onclick="fecharSalaDeAulaGame()">‹ Voltar</button>
+      <div class="sala-game-header">
+        <h2>🚀 Sala de Aula</h2>
+        <div class="sala-game-disc-tabs" id="salaGameDiscTabs"></div>
+      </div>
+      <div class="sala-game-path" id="salaGamePath"><div class="sala-game-loading">Carregando mapa...</div></div>
+    </div>`;
+  await garantirAulasDataCache();
+  const tabsBox = document.getElementById('salaGameDiscTabs');
+  if(!aulasDataCache.length){
+    document.getElementById('salaGamePath').innerHTML = `<div class="sala-game-loading">Nenhuma disciplina disponível ainda.</div>`;
+    return;
+  }
+  tabsBox.innerHTML = aulasDataCache.map((e,i)=>`<button class="sala-game-disc-tab ${i===0?'on':''}" data-i="${i}" onclick="trocarDisciplinaGame(${i})">${e.disciplina.Nome}</button>`).join('');
+  salaGameDiscIndex = 0;
+  await renderMundosDisciplina(0);
+}
+
+function fecharSalaDeAulaGame(){
+  document.body.classList.remove('sala-game-open');
+  document.getElementById('salaGameRoot').innerHTML = '';
+}
+
+async function trocarDisciplinaGame(i){
+  salaGameDiscIndex = i;
+  document.querySelectorAll('.sala-game-disc-tab').forEach(b=>b.classList.toggle('on', Number(b.dataset.i)===i));
+  await renderMundosDisciplina(i);
+}
+
+async function renderMundosDisciplina(i){
+  const pathBox = document.getElementById('salaGamePath');
+  pathBox.innerHTML = `<div class="sala-game-loading">Carregando mapa...</div>`;
+  const entry = aulasDataCache[i];
+  if(!entry) return;
+  const mapa = await callApi('getMapaAulas', { studentId: currentStudent.id, disciplina: entry.disciplina.Nome });
+  if(!Array.isArray(mapa) || mapa.length===0){
+    pathBox.innerHTML = `<div class="sala-game-loading">Nenhuma aula cadastrada ainda nessa disciplina.</div>`;
+    return;
+  }
+  const mundos = [];
+  for(let k=0; k<mapa.length; k+=4) mundos.push(mapa.slice(k,k+4));
+
+  pathBox.innerHTML = mundos.map((mundo, mi)=>{
+    const mundoDesbloqueado = mundo.some(a=>a.desbloqueado);
+    return `
+      <div class="sala-game-world ${mundoDesbloqueado ? '' : 'locked'}">
+        <div class="sala-game-world-title">${mundoDesbloqueado ? '🌍' : '🔒'} Mundo ${mi+1}</div>
+        <div class="sala-game-nodes">
+          ${mundo.map((a, ai)=>{
+            const globalIdx = mi*4 + ai;
+            let state = 'locked';
+            if(a.completo) state = 'done';
+            else if(a.desbloqueado) state = 'current';
+            const align = (globalIdx % 2 === 0) ? 'flex-start' : 'flex-end';
+            const clicavel = state !== 'locked';
+            const icone = state==='done' ? '✅' : state==='locked' ? '🔒' : (globalIdx+1);
+            return `
+              <div class="sala-game-row" style="align-self:${align};">
+                <div class="sala-game-node ${state}" ${clicavel ? `onclick="fecharSalaDeAulaGameEAbrirAula(${i}, '${a.id}')"` : ''} title="${a.nome}">${icone}</div>
+                <div class="sala-game-node-label">${a.nome}</div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function fecharSalaDeAulaGameEAbrirAula(discIndex, componentId){
+  fecharSalaDeAulaGame();
+  openAulaModal(discIndex, componentId);
 }
 
 function initAulaDots(i){
@@ -1427,155 +1611,4 @@ function renderFichaSelfTabConteudo(){
             <td style="padding:6px 8px;">${r.nome}</td><td style="padding:6px 8px;">${r.parentesco||''}</td><td style="padding:6px 8px;">${r.telefone||''}</td>
             <td style="padding:6px 8px;">
               ${r.documentoUrl ? `<a href="${r.documentoUrl}" target="_blank" style="color:var(--teal); font-size:11px; display:block; margin-bottom:4px;">📎 Ver</a>` : ''}
-              <input type="file" style="font-size:10px; width:100px;" onchange="uploadDocumentoResponsavelFichaSelf(event, ${r.row})">
-            </td>
-            <td style="padding:6px 8px;"><button class="btn-sm" style="background:none; border:1px solid rgba(22,35,61,0.15); color:rgba(22,35,61,0.6); border-radius:6px; padding:4px 8px; cursor:pointer;" onclick="excluirResponsavelSelf(${r.row})">🗑</button></td>
-          </tr>`).join('') : `<tr><td colspan="5" style="text-align:center; color:rgba(22,35,61,0.45); padding:12px;">Nenhum responsável cadastrado — ok para alunos maiores de 18 anos.</td></tr>`}</tbody>
-      </table></div>
-      <h4 style="margin:16px 0 8px; font-size:13px;">Adicionar responsável</h4>
-      <div class="field" style="margin-bottom:10px;"><label>NOME</label><input id="fas-resp-nome"></div>
-      <div class="field" style="margin-bottom:10px;"><label>PARENTESCO</label><input id="fas-resp-parentesco" placeholder="Mãe, Pai, Tutor..."></div>
-      <div class="field" style="margin-bottom:10px;"><label>TELEFONE</label><input id="fas-resp-tel"></div>
-      <div class="field" style="margin-bottom:10px;"><label>EMAIL</label><input id="fas-resp-email"></div>
-      <button class="btn-primary" style="width:100%;" onclick="adicionarResponsavelSelf()">Adicionar</button>
-    `;
-  }
-  return '';
-}
-function calcularIdade(dataBR){
-  if(!dataBR) return null;
-  const partes = String(dataBR).split('/');
-  if(partes.length !== 3) return null;
-  const d = Number(partes[0]), m = Number(partes[1]), y = Number(partes[2]);
-  if(!d || !m || !y) return null;
-  const hoje = new Date();
-  let idade = hoje.getFullYear() - y;
-  const aniversarioEsteAno = new Date(hoje.getFullYear(), m-1, d);
-  if(hoje < aniversarioEsteAno) idade--;
-  return idade;
-}
-function atualizarIdadeDisplaySelf(){
-  const nascInput = document.getElementById('fas-nasc');
-  const idadeInput = document.getElementById('fas-idade');
-  if(!nascInput || !idadeInput) return;
-  const idade = calcularIdade(converterDateParaBR(nascInput.value));
-  idadeInput.value = idade !== null ? idade + ' anos' : '';
-}
-function converterDateParaBR(dataInput){
-  if(!dataInput) return '';
-  const [y,m,d] = dataInput.split('-');
-  return `${d}/${m}/${y}`;
-}
-async function salvarFichaDadosSelf(){
-  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const payload = {
-    id: currentStudent.id,
-    nomeSocial: document.getElementById('fas-nomeSocial').value.trim(),
-    nomeCompleto: document.getElementById('fas-nomeCompleto').value.trim(),
-    dataNascimento: converterDateParaBR(document.getElementById('fas-nasc').value),
-    telefone: document.getElementById('fas-tel').value.trim(),
-    email: document.getElementById('fas-email').value.trim(),
-    endereco: document.getElementById('fas-endereco').value.trim(),
-    serieEscolar: document.getElementById('fas-serie').value.trim(),
-    tipoEscola: document.getElementById('fas-tipoEscola').value,
-    situacaoEscolar: document.getElementById('fas-situacao').value,
-    observacoes: document.getElementById('fas-obs').value.trim()
-  };
-  const result = await callApi('atualizarFichaAlunoSelf', payload);
-  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar dados'; return; }
-  closeModal();
-  renderStudentArea();
-}
-async function adicionarResponsavelSelf(){
-  const nome = document.getElementById('fas-resp-nome').value.trim();
-  if(!nome){ alert('Informe o nome do responsável.'); return; }
-  const btn = event.target; btn.disabled = true; btn.textContent = 'Adicionando...';
-  const result = await callApi('addResponsavelSelf', {
-    alunoId: currentStudent.id, nome,
-    parentesco: document.getElementById('fas-resp-parentesco').value.trim(),
-    telefone: document.getElementById('fas-resp-tel').value.trim(),
-    email: document.getElementById('fas-resp-email').value.trim()
-  });
-  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Adicionar'; return; }
-  openEditProfileForm();
-}
-async function excluirResponsavelSelf(row){
-  if(!confirm('Remover este responsável?')) return;
-  const result = await callApi('deleteResponsavelSelf', { row });
-  if(result.error){ alert('Erro: '+result.error); return; }
-  openEditProfileForm();
-}
-function lerArquivoBase64(file){
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-async function uploadDocumentoAlunoFichaSelf(event){
-  const file = event.target.files[0];
-  if(!file) return;
-  const statusEl = document.getElementById('fas-doc-status');
-  if(statusEl) statusEl.textContent = 'Enviando...';
-  try{
-    const base64 = await lerArquivoBase64(file);
-    const result = await callApi('uploadDocumento', { alunoId: currentStudent.id, base64, mimeType: file.type, fileName: file.name, tipo: 'aluno' });
-    if(result.error){ alert('Erro: '+result.error); if(statusEl) statusEl.textContent=''; return; }
-    fichaSelfAtual.aluno.documentoUrl = result.url;
-    fichaSelfAtual.aluno.documentoNome = result.fileName;
-    document.getElementById('fichaSelfTabContent').innerHTML = renderFichaSelfTabConteudo();
-  }catch(e){ alert('Erro ao enviar arquivo.'); if(statusEl) statusEl.textContent=''; }
-}
-async function uploadDocumentoResponsavelFichaSelf(event, row){
-  const file = event.target.files[0];
-  if(!file) return;
-  try{
-    const base64 = await lerArquivoBase64(file);
-    const result = await callApi('uploadDocumento', { row, base64, mimeType: file.type, fileName: file.name, tipo: 'responsavel' });
-    if(result.error){ alert('Erro: '+result.error); return; }
-    openEditProfileForm();
-  }catch(e){ alert('Erro ao enviar arquivo.'); }
-}
-function converterParaInputDate(dataBR){
-  if(!dataBR) return '';
-  const [d,m,y] = dataBR.split('/');
-  if(!d||!m||!y) return '';
-  return `${y}-${m}-${d}`;
-}
-
-function openChangePasswordForm(){
-  document.getElementById('modalRoot').innerHTML = `
-    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-      <div class="modal">
-        <button class="modal-close" onclick="closeModal()">✕</button>
-        <h3>Trocar senha</h3>
-        <div class="field" style="margin-bottom:10px;"><label>SENHA ATUAL</label><div class="pass-field"><input id="change-pass-atual" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-atual', this)">👁</button></div></div>
-        <div class="field" style="margin-bottom:10px;"><label>NOVA SENHA (mínimo 4 caracteres)</label><div class="pass-field"><input id="change-pass-nova" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-nova', this)">👁</button></div></div>
-        <div class="field" style="margin-bottom:10px;"><label>CONFIRME A NOVA SENHA</label><div class="pass-field"><input id="change-pass-confirma" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-confirma', this)">👁</button></div></div>
-        <button class="btn-primary" style="width:100%;" onclick="submitChangePassword()">Salvar nova senha</button>
-        <div id="changePassError" style="color:var(--red); font-size:12px; margin-top:8px; display:none;"></div>
-      </div>
-    </div>`;
-}
-async function submitChangePassword(){
-  const atual = document.getElementById('change-pass-atual').value;
-  const nova = document.getElementById('change-pass-nova').value;
-  const confirma = document.getElementById('change-pass-confirma').value;
-  const errBox = document.getElementById('changePassError');
-  errBox.style.display = 'none';
-  if(nova !== confirma){ errBox.textContent = 'As senhas novas não coincidem.'; errBox.style.display='block'; return; }
-  const btn = event.target;
-  btn.disabled = true; btn.textContent = 'Salvando...';
-  const result = await callApi('alterarSenhaAluno', { studentId: currentStudent.id, senhaAtual: atual, senhaNova: nova });
-  if(result.error){ btn.disabled=false; btn.textContent='Salvar nova senha'; errBox.textContent = result.error; errBox.style.display='block'; return; }
-  closeModal();
-  alert('Senha alterada com sucesso!');
-}
-
-function closeModal() { document.getElementById('modalRoot').innerHTML = ''; document.body.classList.remove('aula-modal-open'); }
-
-window.onload = renderStudentGate;
-    </script>
-</body>
-</html>
+              <in
