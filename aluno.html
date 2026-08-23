@@ -201,6 +201,37 @@
       .tab-btn{ flex-shrink:0; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px; padding:9px 16px; border-radius:20px; cursor:pointer; background:var(--navy-2); border:1px solid var(--card-border); color:rgba(233,229,218,0.6); transition:all .2s ease; white-space:nowrap; display:flex; align-items:center; gap:6px; user-select:none; }
       .tab-btn:hover{ color:#fff; }
       .tab-btn.on{ background:var(--primary); color:#fff; border-color:var(--primary); box-shadow:0 4px 12px rgba(139,92,246,0.35); }
+
+      /* ===== NOVO LAYOUT: menu lateral ===== */
+      .aluno-shell{ display:flex; align-items:flex-start; min-height:100vh; }
+      .aluno-sidebar{
+        width:230px; flex-shrink:0; background:rgba(15,10,30,0.6); backdrop-filter:blur(10px);
+        border-right:1px solid var(--card-border); padding:24px 16px; display:flex; flex-direction:column;
+        position:sticky; top:0; height:100vh; overflow-y:auto; z-index:5; gap:22px;
+      }
+      .aluno-sidebar-greet .hi{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.06em; }
+      .aluno-sidebar-greet .name{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:19px; color:#fff; margin-top:3px; line-height:1.2; }
+      .aluno-sidebar .tabs-bar{ position:static; flex-direction:column; overflow:visible; background:transparent; padding:0; margin:0; gap:5px; }
+      .aluno-sidebar .tab-btn{ width:100%; justify-content:flex-start; border-radius:11px; padding:11px 13px; font-size:13px; }
+      .aluno-sidebar-foot{ margin-top:auto; padding-top:16px; border-top:1px solid var(--card-border); display:flex; flex-direction:column; gap:4px; }
+      .aluno-sidebar-foot a, .aluno-sidebar-foot .snav-link{
+        display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:10px; cursor:pointer;
+        font-family:'Inter',sans-serif; font-size:12.5px; font-weight:600; color:rgba(233,229,218,0.55);
+        text-decoration:none; transition:.15s;
+      }
+      .aluno-sidebar-foot a:hover, .aluno-sidebar-foot .snav-link:hover{ background:rgba(255,255,255,0.05); color:#fff; }
+      .aluno-mobile-toggle{
+        display:none; position:fixed; top:14px; left:14px; z-index:60; width:40px; height:40px; border-radius:10px;
+        background:var(--navy-2); border:1px solid var(--card-border); color:#fff; font-size:18px; cursor:pointer;
+        align-items:center; justify-content:center;
+      }
+      .aluno-content{ flex:1; min-width:0; padding:26px 26px 60px; max-width:920px; margin:0 auto; width:100%; }
+      @media (max-width:840px){
+        .aluno-sidebar{ position:fixed; left:0; top:0; height:100vh; transform:translateX(-105%); transition:transform .25s ease; width:250px; box-shadow:0 0 40px rgba(0,0,0,0.5); }
+        .aluno-sidebar.open{ transform:translateX(0); }
+        .aluno-mobile-toggle{ display:flex; }
+        .aluno-content{ padding:70px 16px 50px; }
+      }
       .tab-panel{ display:none; animation: fadeIn .25s ease; }
       .tab-panel.on{ display:block; }
       @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
@@ -282,6 +313,7 @@
       body.sala-game-open{ overflow:hidden; }
       .sala-game-overlay{
         position:fixed; inset:0; z-index:300; overflow-y:auto; -webkit-overflow-scrolling:touch;
+        transition:background 1.3s ease;
         background:
           radial-gradient(ellipse at 20% 0%, #3a1f6b 0%, transparent 55%),
           radial-gradient(ellipse at 85% 15%, #6b2f5e 0%, transparent 50%),
@@ -491,20 +523,6 @@
       <div class="aurora-blob b2"></div>
       <div class="aurora-blob b3"></div>
     </div>
-    <div class="topnav">
-      <div class="nav-inner">
-        <button class="menu-toggle" onclick="document.querySelector('.nav-btns').classList.toggle('active')">☰</button>
-        <div class="logo" onclick="window.location.href='projetohorizontecarioca.html'">
-          <img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
-        </div>
-        <div class="nav-btns">
-          <a class="nav-btn" href="index.html">Início</a>
-          <a class="nav-btn" href="projetohorizontecarioca.html">Projeto Horizonte Carioca</a>
-          <a class="nav-btn" href="https://loja.exemplo.com.br" target="_blank" rel="noopener">Nossa Loja ↗</a>
-          <button class="btn-login" onclick="studentLogout()">Sair</button>
-        </div>
-      </div>
-    </div>
 
     <div class="view" id="view-student">
       <div id="studentGate"></div>
@@ -689,6 +707,27 @@ async function renderStudentArea(){
   const pendentesDesafios = 0; // atualizado depois via loadDesafios
 
   document.getElementById('studentGate').innerHTML = `
+    <div class="aluno-shell">
+      <button class="aluno-mobile-toggle" onclick="document.querySelector('.aluno-sidebar').classList.toggle('open')">☰</button>
+      <aside class="aluno-sidebar">
+        <div class="aluno-sidebar-greet">
+          <div class="hi">Boa aula,</div>
+          <div class="name">${String(s.nome).split(' ')[0]}! 👋</div>
+        </div>
+        <div class="tabs-bar">
+          <div class="tab-btn on" data-tab="geral" onclick="switchTab('geral')">🏅 Visão geral</div>
+          <div class="tab-btn" data-tab="loja" onclick="switchTab('loja')">🎁 Loja</div>
+          <div class="tab-btn" data-tab="ranking" onclick="switchTab('ranking')">🏆 Ranking</div>
+          <div class="tab-btn" onclick="abrirSalaDeAulaGame()">📚 Sala de aulas</div>
+          <div class="tab-btn" data-tab="historico" onclick="switchTab('historico')">🧾 Histórico</div>
+        </div>
+        <div class="aluno-sidebar-foot">
+          <a href="projetohorizontecarioca.html">🏠 Projeto Horizonte Carioca</a>
+          <a href="https://loja.exemplo.com.br" target="_blank" rel="noopener">🛍️ Nossa Loja ↗</a>
+          <div class="snav-link" onclick="studentLogout()">🚪 Sair</div>
+        </div>
+      </aside>
+      <main class="aluno-content">
     <div class="student-header">
       <div class="mascote-wrap" aria-hidden="true">
         <svg class="mascote-svg" viewBox="0 0 120 120" fill="none">
@@ -747,15 +786,6 @@ async function renderStudentArea(){
       </div>
     </div>
 
-    <div class="tabs-bar">
-      <div class="tab-btn on" data-tab="geral" onclick="switchTab('geral')">🏅 Visão geral</div>
-      <div class="tab-btn" data-tab="loja" onclick="switchTab('loja')">🎁 Loja</div>
-      <div class="tab-btn" data-tab="ranking" onclick="switchTab('ranking')">🏆 Ranking</div>
-      <div class="tab-btn" data-tab="aulas" onclick="abrirSalaDeAulaGame()">📚 Sala de aulas</div>
-      <div class="tab-btn" data-tab="desafios" onclick="switchTab('desafios')">🎯 Desafios <span id="desafiosNotifDot" class="notif-dot" style="display:none;"></span></div>
-      <div class="tab-btn" data-tab="historico" onclick="switchTab('historico')">🧾 Histórico</div>
-    </div>
-
     <div class="tab-panel on" id="tab-geral">
       <div class="card">
         <h3>Conquistas</h3>
@@ -803,13 +833,6 @@ async function renderStudentArea(){
       </div>
     </div>
 
-    <div class="tab-panel" id="tab-desafios">
-      <div class="card">
-        <h3>Desafios e Quiz</h3>
-        <div id="desafiosList"><div style="font-size:12px; color:rgba(233,229,218,0.4); text-align:center; padding:10px 0;">Carregando...</div></div>
-      </div>
-    </div>
-
     <div class="tab-panel" id="tab-historico">
       <div class="card">
         <h3>Histórico de compras com desconto</h3>
@@ -819,6 +842,8 @@ async function renderStudentArea(){
             <tbody>${myTx.map(t=>`<tr><td>${t.Nome_Parceiro}</td><td>${t.Data} ${t.Hora}</td><td>R$ ${Number(t.Valor_Final).toFixed(2)}</td><td>${t.Desconto_Pct}%</td></tr>`).join('')}</tbody>
           </table>`}
       </div>
+    </div>
+      </main>
     </div>
   `;
   currentStudent = s;
@@ -1157,16 +1182,58 @@ async function renderMundosDisciplina(i){
             const badge = state==='done' ? '✅' : state==='locked' ? '🔒' : (globalIdx+1);
             return `
               <div class="sala-game-row" style="align-self:${align};">
-                <div class="sala-game-node ${state}" ${clicavel ? `onclick="fecharSalaDeAulaGameEAbrirAula(${i}, '${a.id}')"` : ''} title="${a.nome}">
+                <div class="sala-game-node ${state}" ${clicavel ? `onclick="fecharSalaDeAulaGameEAbrirAula(${i}, '${a.id}')"` : ''} title="Fase ${globalIdx+1}: ${a.nome}">
                   ${planetSvg(globalIdx, 58)}
                   <span class="sala-game-node-badge">${badge}</span>
                 </div>
-                <div class="sala-game-node-label">${a.nome}</div>
+                <div class="sala-game-node-label"><strong>Fase ${globalIdx+1}:</strong> ${a.nome}</div>
               </div>`;
           }).join('')}
         </div>
       </div>`;
   }).join('');
+  ativarScrollCorSala();
+}
+
+/* ===== Fundo mudando de cor conforme o scroll passa por cada mundo ===== */
+const salaGameThemes = [
+  { a:'#3a1f6b', b:'#150C2E' }, // roxo (padrão)
+  { a:'#1f5a6b', b:'#0C2429' }, // azul-petróleo
+  { a:'#6b3a1f', b:'#2E1B0C' }, // laranja
+  { a:'#5e1f6b', b:'#220C29' }, // magenta
+  { a:'#1f6b45', b:'#0C291B' }  // verde
+];
+function _hexToRgb(hex){
+  hex = hex.replace('#','');
+  return { r: parseInt(hex.substring(0,2),16), g: parseInt(hex.substring(2,4),16), b: parseInt(hex.substring(4,6),16) };
+}
+let _salaScrollRAF = null;
+function ativarScrollCorSala(){
+  const overlay = document.querySelector('.sala-game-overlay');
+  if(!overlay) return;
+  overlay.onscroll = function(){
+    if(_salaScrollRAF) return;
+    _salaScrollRAF = requestAnimationFrame(()=>{ _atualizarCorFundoSala(overlay); _salaScrollRAF = null; });
+  };
+  _atualizarCorFundoSala(overlay);
+}
+function _atualizarCorFundoSala(overlay){
+  const worlds = overlay.querySelectorAll('.sala-game-world');
+  if(!worlds.length) return;
+  const overlayRect = overlay.getBoundingClientRect();
+  const viewportMid = overlayRect.height / 2;
+  let closestIdx = 0, closestDist = Infinity;
+  worlds.forEach((w, i)=>{
+    const rect = w.getBoundingClientRect();
+    const mid = (rect.top - overlayRect.top) + rect.height / 2;
+    const dist = Math.abs(mid - viewportMid);
+    if(dist < closestDist){ closestDist = dist; closestIdx = i; }
+  });
+  const theme = salaGameThemes[closestIdx % salaGameThemes.length];
+  overlay.style.background =
+    `radial-gradient(ellipse at 20% 0%, ${theme.a} 0%, transparent 55%), ` +
+    `radial-gradient(ellipse at 85% 15%, ${theme.a} 0%, transparent 50%), ` +
+    `linear-gradient(180deg, ${theme.b} 0%, ${theme.a} 35%, ${theme.b} 70%, ${theme.a} 100%)`;
 }
 
 function fecharSalaDeAulaGameEAbrirAula(discIndex, componentId){
