@@ -77,7 +77,7 @@
         .btn-login { text-align: center; margin-top: 10px; padding: 14px; border-radius: 12px; }
       }
 
-      .view{ max-width:1000px; margin:0 auto; padding:20px 16px 80px; }
+      .view{ /*max-width:1000px;*/ margin:0 auto; padding:20px 16px 80px; }
 
       /* ===== Header resumido (sempre visível) ===== */
       .student-header{
@@ -205,7 +205,7 @@
       /* ===== NOVO LAYOUT: menu lateral ===== */
       .aluno-shell{ display:flex; align-items:flex-start; min-height:100vh; }
       .aluno-sidebar{
-        width:230px; flex-shrink:0; background:rgba(15,10,30,0.6); backdrop-filter:blur(10px);
+        width:230px; flex-shrink:0; /*background:rgba(15,10,30,0.6);*/ backdrop-filter:blur(10px);
         border-right:1px solid var(--card-border); padding:24px 16px; display:flex; flex-direction:column;
         position:sticky; top:0; height:100vh; overflow-y:auto; z-index:5; gap:22px;
       }
@@ -229,7 +229,7 @@
       }
       .aluno-content{ flex:1; min-width:0; padding:26px 30px 60px; max-width:1300px; width:100%; }
       @media (max-width:840px){
-        .aluno-sidebar{ position:fixed; left:0; top:0; height:100vh; transform:translateX(-105%); transition:transform .25s ease; width:250px; box-shadow:0 0 40px rgba(0,0,0,0.5); }
+        .aluno-sidebar{ position:fixed; left:0; top:0; height:100vh; transform:translateX(-105%); transition:transform .25s ease; width:100%; box-shadow:0 0 40px rgba(0,0,0,0.5); }
         .aluno-sidebar.open{ transform:translateX(0); }
         .aluno-mobile-toggle{ display:flex; }
         .aluno-content{ padding:70px 16px 50px; }
@@ -263,7 +263,7 @@
       }
       @keyframes badgeShine{ 0%,85%,100%{ left:-60%; } 92%{ left:130%; } }
       .b-rar{ position:absolute; top:4px; right:6px; font-size:11px; }
-      .icon-img{ width:1.4em; height:1.4em; object-fit:contain; vertical-align:-0.25em; display:inline-block; }
+      .icon-img{ width:2.5em; height:2.5em; object-fit:contain; vertical-align:-0.25em; display:inline-block; }
 
       .ranking-tabs{ display:flex; gap:6px; margin-bottom:12px; }
       .rtab{ padding:6px 12px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11.5px; cursor:pointer; background:var(--navy-3); color:rgba(233,229,218,0.55); }
