@@ -209,8 +209,8 @@
         border-right:1px solid var(--card-border); padding:24px 16px; display:flex; flex-direction:column;
         position:sticky; top:0; height:100vh; overflow-y:auto; z-index:5; gap:22px;
       }
-      .aluno-sidebar-logo{ display:flex; justify-content:center; margin-bottom:2px; }
-      .aluno-sidebar-logo img{ max-height:38px; max-width:100%; display:block; }
+      .aluno-logo-topo{ display:flex; justify-content:center; margin-bottom:14px; }
+      .aluno-logo-topo img{ max-height:34px; max-width:220px; display:block; }
       .aluno-sidebar-greet .hi{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.06em; }
       .aluno-sidebar-greet .name{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:19px; color:#fff; margin-top:3px; line-height:1.2; }
       .aluno-sidebar .tabs-bar{ position:static; flex-direction:column; overflow:visible; background:transparent; padding:0; margin:0; gap:5px; }
@@ -726,7 +726,6 @@ async function renderStudentArea(){
     <div class="aluno-shell">
       <button class="aluno-mobile-toggle" onclick="document.querySelector('.aluno-sidebar').classList.toggle('open')">☰</button>
       <aside class="aluno-sidebar">
-        <div class="aluno-sidebar-logo"><img src="${logoUrlAtual}" alt="Lince Academy"></div>
         <div class="aluno-sidebar-greet">
           <div class="hi">Boa aula,</div>
           <div class="name">${String(s.nome).split(' ')[0]}! 👋</div>
@@ -745,22 +744,8 @@ async function renderStudentArea(){
         </div>
       </aside>
       <main class="aluno-content">
+    <div class="aluno-logo-topo"><img src="${logoUrlAtual}" alt="Lince Academy"></div>
     <div class="student-header">
-      <div class="mascote-wrap" aria-hidden="true">
-        <svg class="mascote-svg" viewBox="0 0 120 120" fill="none">
-          <ellipse cx="60" cy="66" rx="38" ry="34" fill="var(--primary)"/>
-          <path d="M28 46 L18 20 L42 38 Z" fill="var(--primary)"/>
-          <path d="M92 46 L102 20 L78 38 Z" fill="var(--primary)"/>
-          <path d="M28 46 L20 24 L40 40 Z" fill="var(--copper)"/>
-          <path d="M92 46 L100 24 L80 40 Z" fill="var(--copper)"/>
-          <circle cx="46" cy="62" r="7" fill="var(--navy)"/>
-          <circle cx="74" cy="62" r="7" fill="var(--navy)"/>
-          <circle cx="48" cy="60" r="2" fill="#fff"/>
-          <circle cx="76" cy="60" r="2" fill="#fff"/>
-          <path d="M56 76 Q60 80 64 76" stroke="var(--navy)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-          <path d="M20 58 L10 52 M20 66 L8 66 M100 58 L110 52 M100 66 L112 66" stroke="var(--teal)" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-      </div>
       <div class="avatar-upload-wrap">
         ${s.fotoUrl ? `<img class="avatar-lg avatar-photo" src="${s.fotoUrl}" onclick="openAvatarZoom('${s.fotoUrl}')">` : `<div class="avatar-lg">${initials}</div>`}
         <button class="avatar-edit-btn" onclick="openPhotoChoiceModal('${s.id}')" title="Trocar foto">📷</button>
