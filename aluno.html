@@ -77,7 +77,7 @@
         .btn-login { text-align: center; margin-top: 10px; padding: 14px; border-radius: 12px; }
       }
 
-      .view{ max-width:100%; margin:0 auto; padding:20px 16px 80px; }
+      .view{ max-width:1000px; margin:0 auto; padding:20px 16px 80px; }
 
       /* ===== Header resumido (sempre visível) ===== */
       .student-header{
@@ -205,10 +205,12 @@
       /* ===== NOVO LAYOUT: menu lateral ===== */
       .aluno-shell{ display:flex; align-items:flex-start; min-height:100vh; }
       .aluno-sidebar{
-        width:230px; flex-shrink:0; backdrop-filter:blur(10px);
+        width:230px; flex-shrink:0; background:rgba(15,10,30,0.6); backdrop-filter:blur(10px);
         border-right:1px solid var(--card-border); padding:24px 16px; display:flex; flex-direction:column;
         position:sticky; top:0; height:100vh; overflow-y:auto; z-index:5; gap:22px;
       }
+      .aluno-sidebar-logo{ display:flex; justify-content:center; margin-bottom:2px; }
+      .aluno-sidebar-logo img{ max-height:38px; max-width:100%; display:block; }
       .aluno-sidebar-greet .hi{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.06em; }
       .aluno-sidebar-greet .name{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:19px; color:#fff; margin-top:3px; line-height:1.2; }
       .aluno-sidebar .tabs-bar{ position:static; flex-direction:column; overflow:visible; background:transparent; padding:0; margin:0; gap:5px; }
@@ -533,6 +535,8 @@
 /* ================= DATA MODEL (inalterado) ================= */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 const SITE_URL = 'https://linceos.linceacad.workers.dev';
+const LOGO_URL_PADRAO = 'https://i.ibb.co/LD3Xs86z/linceacad.png';
+let logoUrlAtual = LOGO_URL_PADRAO;
 
 let loggedStudent = null;
 let currentStudent = null;
@@ -703,6 +707,8 @@ async function renderStudentArea(){
   iniciarHeartbeat();
   const myTx = await callApi('getStudentHistory', { studentId: s.id });
   const conquistasDef = await callApi('listConquistas', {});
+  const cfgSite = await callApi('getConfigSite', {});
+  if(!cfgSite.error && cfgSite.logo_url) logoUrlAtual = cfgSite.logo_url;
   const pctTurma = s.totalAulas > 0 ? Math.round((s.aulaAtualTurma / s.totalAulas) * 100) : 0;
   const pct = s.progresso;
   const nivelInfo = calcularNivel(s.xp);
@@ -720,6 +726,7 @@ async function renderStudentArea(){
     <div class="aluno-shell">
       <button class="aluno-mobile-toggle" onclick="document.querySelector('.aluno-sidebar').classList.toggle('open')">☰</button>
       <aside class="aluno-sidebar">
+        <div class="aluno-sidebar-logo"><img src="${logoUrlAtual}" alt="Lince Academy"></div>
         <div class="aluno-sidebar-greet">
           <div class="hi">Boa aula,</div>
           <div class="name">${String(s.nome).split(' ')[0]}! 👋</div>
