@@ -211,7 +211,7 @@
       }
       .aluno-logo-topo{ display:flex; justify-content:center; margin-bottom:14px; }
       .aluno-logo-topo img{ max-height:34px; max-width:220px; display:block; }
-      .aluno-sidebar-greet .hi{ padding: 40px 0 0; font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.06em; }
+      .aluno-sidebar-greet .hi{ font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(233,229,218,0.45); text-transform:uppercase; letter-spacing:.06em; }
       .aluno-sidebar-greet .name{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:19px; color:#fff; margin-top:3px; line-height:1.2; }
       .aluno-sidebar .tabs-bar{ position:static; flex-direction:column; overflow:visible; background:transparent; padding:0; margin:0; gap:5px; }
       .aluno-sidebar .tab-btn{ width:100%; justify-content:flex-start; border-radius:11px; padding:11px 13px; font-size:13px; }
@@ -229,7 +229,7 @@
       }
       .aluno-content{ flex:1; min-width:0; padding:26px 30px 60px; max-width:1300px; width:100%; }
       @media (max-width:840px){
-        .aluno-sidebar{ position:fixed; left:0; top:0; height:100vh; transform:translateX(-105%); transition:transform .25s ease; width:100%; box-shadow:0 0 40px rgba(0,0,0,0.5); }
+        .aluno-sidebar{ padding-top: 60px;; position:fixed; left:0; top:0; height:100vh; transform:translateX(-105%); transition:transform .25s ease; width:100%; box-shadow:0 0 40px rgba(0,0,0,0.5); }
         .aluno-sidebar.open{ transform:translateX(0); }
         .aluno-mobile-toggle{ display:flex; }
         .aluno-content{ padding:0 16px 50px; }
