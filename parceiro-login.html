@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Acesso do Parceiro — Lince Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
@@ -53,7 +54,7 @@
   .btn-submit:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
 
   .help-line{ text-align:center; font-size:13px; color:rgba(22,35,61,0.5); margin-top:24px; line-height:1.6; }
-  .help-line a{ color:var(--primary); font-weight:700; text-decoration:none; }
+  .help-line a{ color:var(--primary); font-weight:700; text-decoration:none; cursor:pointer; }
   .help-line a:hover{ text-decoration:underline; }
 
   /* ---- Lado direito: ilustração ---- */
@@ -99,12 +100,12 @@
     <div class="form-wrap">
       <span class="role-tag">🤝 Área do parceiro</span>
       <h1 class="form-title">Bem-vindo(a), parceiro(a)</h1>
-      <p class="form-sub">Entra com seu usuário e senha pra registrar vendas com desconto pra alunos.</p>
+      <p class="form-sub">Entra com seu e-mail e senha pra registrar vendas com desconto pra alunos.</p>
 
       <form id="authForm" onsubmit="return false;">
         <div class="field">
-          <label>Usuário</label>
-          <input type="text" id="pt-user" placeholder="Ex: padaria" autocomplete="username" onkeydown="if(event.key==='Enter') doPartnerLogin()">
+          <label>E-mail</label>
+          <input type="email" id="pt-email" placeholder="seuemail@exemplo.com" autocomplete="username" onkeydown="if(event.key==='Enter') doPartnerLogin()">
         </div>
         <div class="field">
           <label>Senha</label>
@@ -118,7 +119,7 @@
         <div class="field-error" id="formError"></div>
       </form>
 
-      <div class="help-line">Esqueceu seu usuário ou senha? Fala com a coordenação do projeto, ou <a href="index.html">volte pra página inicial</a>.</div>
+      <div class="help-line">Esqueceu sua senha? <a onclick="recuperarSenha()">Clique aqui pra receber um link por e-mail</a>, ou <a href="index.html">volte pra página inicial</a>.</div>
     </div>
   </div>
 
@@ -167,6 +168,9 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 function togglePass(){
   const input = document.getElementById('pt-pass');
@@ -187,20 +191,37 @@ async function callApi(action, data){
 }
 
 async function doPartnerLogin(){
-  const username = document.getElementById('pt-user').value.trim();
+  const email = document.getElementById('pt-email').value.trim();
   const pass = document.getElementById('pt-pass').value.trim();
   const errBox = document.getElementById('formError');
   errBox.textContent = '';
-  if(!username || !pass){ errBox.textContent = 'Preenche o usuário e a senha.'; return; }
+  if(!email || !pass){ errBox.textContent = 'Preenche o e-mail e a senha.'; return; }
 
   const btn = document.getElementById('btnSubmit');
   btn.disabled = true; btn.innerHTML = 'Entrando...';
-  const result = await callApi('partnerLogin', { username, password: pass });
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if(error){
+    btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
+    errBox.textContent = 'E-mail ou senha incorretos.';
+    return;
+  }
+
+  const token = data.session.access_token;
+  const result = await callApi('partnerVerifySession', { token });
   btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
 
-  if(result.error){ errBox.textContent = result.error; return; }
-  sessionStorage.setItem('loggedPartner', JSON.stringify(result));
+  if(result.error){ errBox.textContent = result.error; await sb.auth.signOut(); return; }
+  sessionStorage.setItem('loggedPartner', JSON.stringify({ token, id: result.id, nome: result.nome, desconto: result.desconto }));
   window.location.href = 'parceiro.html';
+}
+
+async function recuperarSenha(){
+  const email = document.getElementById('pt-email').value.trim();
+  if(!email){ document.getElementById('formError').textContent = 'Digite seu e-mail no campo acima primeiro.'; return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email);
+  document.getElementById('formError').style.color = 'var(--green, #10B981)';
+  document.getElementById('formError').textContent = error ? 'Não foi possível enviar o link agora.' : 'Link enviado! Confira seu e-mail.';
 }
 
 (function checkSessaoExistente(){
