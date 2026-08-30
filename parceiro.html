@@ -217,7 +217,7 @@ function renderVendasSection(){
 }
 
 async function loadPartnerHistory(){
-  partnerHistoryCache = await callApi('getPartnerHistory', { partnerId: loggedPartner.id });
+  partnerHistoryCache = await callApi('getPartnerHistory', { token: loggedPartner.token });
   if(!Array.isArray(partnerHistoryCache)) partnerHistoryCache = [];
   renderPartnerHistory();
   renderSalesChart();
@@ -310,7 +310,7 @@ async function registerSale(){
   if(val<=0 || !currentVerified) return;
   const btn = event.target;
   btn.disabled = true; btn.textContent = 'Registrando...';
-  const result = await callApi('registerSale', { studentId: currentVerified.id, partnerId: loggedPartner.id, valorOriginal: val, descontoPct: pct });
+  const result = await callApi('registerSale', { studentId: currentVerified.id, token: loggedPartner.token, valorOriginal: val, descontoPct: pct });
   btn.disabled = false; btn.textContent = 'Registrar venda';
   if(result.error){ alert('Erro: ' + result.error); return; }
   document.getElementById('verifyResult').classList.remove('show');
@@ -456,7 +456,7 @@ async function publicarVaga(){
   const btn = event.target;
   btn.disabled = true; btn.textContent = 'Publicando...';
   const result = await callApi('createOportunidade', {
-    partnerId: loggedPartner.id, titulo,
+    token: loggedPartner.token, titulo,
     descricao: document.getElementById('vagaDescricao').value.trim(),
     localizacao: document.getElementById('vagaLocalizacao').value.trim(),
     tipo: document.getElementById('vagaTipo').value,
@@ -474,7 +474,7 @@ async function publicarVaga(){
 async function loadMinhasVagas(){
   const tbody = document.getElementById('vagasBody');
   if(!tbody) return;
-  const list = await callApi('listOportunidadesParceiro', { partnerId: loggedPartner.id });
+  const list = await callApi('listOportunidadesParceiro', { token: loggedPartner.token });
   if(!Array.isArray(list) || list.length===0){
     tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px 0; color:var(--muted);">Nenhuma vaga publicada ainda.</td></tr>`;
     return;
@@ -490,13 +490,13 @@ async function loadMinhasVagas(){
     </tr>`).join('');
 }
 async function toggleVaga(id){
-  const r = await callApi('toggleOportunidadeAtivo', { id, partnerId: loggedPartner.id });
+  const r = await callApi('toggleOportunidadeAtivo', { id, token: loggedPartner.token });
   if(r.error){ alert('Erro: '+r.error); return; }
   loadMinhasVagas();
 }
 async function excluirVaga(id){
   if(!confirm('Excluir essa vaga? Essa ação não pode ser desfeita.')) return;
-  const r = await callApi('deleteOportunidade', { id, partnerId: loggedPartner.id });
+  const r = await callApi('deleteOportunidade', { id, token: loggedPartner.token });
   if(r.error){ alert('Erro: '+r.error); return; }
   loadMinhasVagas();
 }
