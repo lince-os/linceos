@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Redefinir senha — Lince Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+  :root{
+    --navy:#0F0A1E; --paper:#FAF6ED; --ink:#16233D;
+    --primary:#8B5CF6; --primary-hover:#7C3AED;
+    --green:#10B981; --red:#EF4444;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; min-height:100%; }
+  body{
+    font-family:'Inter', system-ui, sans-serif; color:var(--ink);
+    background:var(--paper); display:flex; align-items:center; justify-content:center;
+    min-height:100vh; padding:24px;
+  }
+  .card{ width:100%; max-width:400px; }
+  .brand{ display:flex; align-items:center; gap:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:var(--ink); margin-bottom:28px; text-decoration:none; }
+  .brand .dot{ width:8px; height:8px; border-radius:50%; background:#D98E3B; }
+  h1{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:28px; line-height:1.2; margin:0 0 8px; }
+  p.sub{ font-size:14.5px; color:rgba(22,35,61,0.55); margin:0 0 28px; line-height:1.5; }
+
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:rgba(22,35,61,0.5); margin-bottom:7px; }
+  .field input{
+    width:100%; padding:12px 14px; border:1.5px solid rgba(22,35,61,0.14); border-radius:10px;
+    font-family:'Inter',sans-serif; font-size:14.5px; color:var(--ink); background:#fff; outline:none; transition:border-color .18s ease;
+  }
+  .field input:focus{ border-color:var(--primary); }
+
+  .btn{
+    width:100%; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; color:#fff;
+    background:var(--primary); border:none; border-radius:12px; padding:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px; transition:all .18s ease; margin-top:6px;
+  }
+  .btn:hover{ background:var(--primary-hover); transform:translateY(-1px); }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+
+  .msg{ font-family:'JetBrains Mono',monospace; font-size:12px; margin-top:14px; line-height:1.5; }
+  .msg.error{ color:var(--red); }
+  .msg.success{ color:var(--green); }
+
+  .center-state{ text-align:center; padding:20px 0; }
+  .center-state .icon{ font-size:38px; margin-bottom:12px; }
+  .links{ margin-top:22px; display:flex; flex-direction:column; gap:8px; }
+  .links a{
+    display:block; text-align:center; padding:11px; border-radius:10px; border:1.5px solid rgba(22,35,61,0.14);
+    color:var(--ink); text-decoration:none; font-weight:600; font-size:13.5px; transition:border-color .18s ease;
+  }
+  .links a:hover{ border-color:var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <a class="brand" href="index.html"><span class="dot"></span>LINCE ACADEMY</a>
+
+  <div id="loadingState" class="center-state">
+    <div class="icon">🔐</div>
+    <p class="sub">Confirmando seu link de recuperação...</p>
+  </div>
+
+  <div id="formState" style="display:none;">
+    <h1>Defina sua nova senha</h1>
+    <p class="sub">Escolhe uma senha com pelo menos 6 caracteres.</p>
+
+    <form onsubmit="return false;">
+      <div class="field">
+        <label>Nova senha</label>
+        <input type="password" id="novaSenha" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter') salvarNovaSenha()">
+      </div>
+      <div class="field">
+        <label>Confirmar nova senha</label>
+        <input type="password" id="confirmaSenha" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter') salvarNovaSenha()">
+      </div>
+      <button class="btn" id="btnSalvar" onclick="salvarNovaSenha()">Salvar nova senha</button>
+      <div class="msg error" id="formError"></div>
+    </form>
+  </div>
+
+  <div id="successState" class="center-state" style="display:none;">
+    <div class="icon">✅</div>
+    <h1 style="font-size:22px;">Senha atualizada!</h1>
+    <p class="sub">Já pode entrar com a sua nova senha.</p>
+    <div class="links">
+      <a href="admin-login.html">Entrar como administrador</a>
+      <a href="parceiro-login.html">Entrar como parceiro</a>
+    </div>
+  </div>
+
+  <div id="invalidState" class="center-state" style="display:none;">
+    <div class="icon">⚠️</div>
+    <h1 style="font-size:22px;">Link inválido ou expirado</h1>
+    <p class="sub">Pede um novo link de recuperação de senha na tela de login.</p>
+    <div class="links">
+      <a href="admin-login.html">Voltar pro login (admin)</a>
+      <a href="parceiro-login.html">Voltar pro login (parceiro)</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+function showState(id){
+  ['loadingState','formState','successState','invalidState'].forEach(s => {
+    document.getElementById(s).style.display = (s === id) ? 'block' : 'none';
+  });
+}
+
+// O supabase-js detecta sozinho o token de recuperação que vem no final da URL
+// (#access_token=...&type=recovery) e dispara este evento quando a sessão
+// temporária de recuperação fica pronta pra gente trocar a senha.
+let resolvido = false;
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    resolvido = true;
+    showState('formState');
+  }
+});
+
+// Se depois de alguns segundos nenhum evento de recuperação chegou (link
+// inválido, expirado, ou já usado), mostra a tela de erro. A trava "resolvido"
+// evita que esse fallback sobrescreva a tela caso o evento acima só chegue
+// um pouco mais tarde (ex: conexão lenta).
+setTimeout(async () => {
+  if (resolvido) return;
+  const { data } = await sb.auth.getSession();
+  if (resolvido) return;
+  if (data.session) {
+    showState('formState');
+  } else {
+    showState('invalidState');
+  }
+}, 3500);
+
+async function salvarNovaSenha(){
+  const senha1 = document.getElementById('novaSenha').value;
+  const senha2 = document.getElementById('confirmaSenha').value;
+  const errBox = document.getElementById('formError');
+  errBox.textContent = '';
+
+  if (senha1.length < 6){ errBox.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+  if (senha1 !== senha2){ errBox.textContent = 'As senhas não coincidem.'; return; }
+
+  const btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+
+  const { error } = await sb.auth.updateUser({ password: senha1 });
+
+  btn.disabled = false; btn.textContent = 'Salvar nova senha';
+
+  if (error){
+    errBox.textContent = 'Não foi possível salvar: ' + error.message;
+    return;
+  }
+
+  await sb.auth.signOut();
+  showState('successState');
+}
+</script>
+</body>
+</html>
