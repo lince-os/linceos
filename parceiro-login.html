@@ -219,7 +219,9 @@ async function doPartnerLogin(){
 async function recuperarSenha(){
   const email = document.getElementById('pt-email').value.trim();
   if(!email){ document.getElementById('formError').textContent = 'Digite seu e-mail no campo acima primeiro.'; return; }
-  const { error } = await sb.auth.resetPasswordForEmail(email);
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://linceos.linceacad.workers.dev/redefinir-senha.html'
+  });
   document.getElementById('formError').style.color = 'var(--green, #10B981)';
   document.getElementById('formError').textContent = error ? 'Não foi possível enviar o link agora.' : 'Link enviado! Confira seu e-mail.';
 }
