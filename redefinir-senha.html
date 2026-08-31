@@ -72,11 +72,11 @@
     <form onsubmit="return false;">
       <div class="field">
         <label>Nova senha</label>
-        <input type="password" id="novaSenha" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter') salvarNovaSenha()">
+        <input type="password" id="novaSenha" placeholder="••••••••" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter') salvarNovaSenha()">
       </div>
       <div class="field">
         <label>Confirmar nova senha</label>
-        <input type="password" id="confirmaSenha" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter') salvarNovaSenha()">
+        <input type="password" id="confirmaSenha" placeholder="••••••••" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter') salvarNovaSenha()">
       </div>
       <button class="btn" id="btnSalvar" onclick="salvarNovaSenha()">Salvar nova senha</button>
       <div class="msg error" id="formError"></div>
@@ -137,8 +137,8 @@ setTimeout(async () => {
 }, 3500);
 
 async function salvarNovaSenha(){
-  const senha1 = document.getElementById('novaSenha').value;
-  const senha2 = document.getElementById('confirmaSenha').value;
+  const senha1 = document.getElementById('novaSenha').value.trim();
+  const senha2 = document.getElementById('confirmaSenha').value.trim();
   const errBox = document.getElementById('formError');
   errBox.textContent = '';
 
