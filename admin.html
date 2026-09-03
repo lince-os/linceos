@@ -107,6 +107,31 @@ async function carregarCursosETurmas(){
   }
 }
 
+/* ================= DISCIPLINAS & COMPONENTES — direto no Supabase (RLS: só admin escreve) ================= */
+function disciplinaRowToLegacy(d){
+  return { ID: d.id, Nome: d.nome, Curso: d.curso, Imagem_URL: d.imagem_url || '', Video_URL: d.video_url || '', Descricao: d.descricao || '', Ativo: d.ativo ? 'Sim' : 'Não' };
+}
+function componenteRowToLegacy(c){
+  const slides = Array.isArray(c.slides_json) && c.slides_json.length ? c.slides_json : [{ descricao: c.descricao||'', detalhes: c.detalhes||'', imagemUrl: c.imagem_url||'' }];
+  return { ID: c.id, Disciplina: c.disciplina, Nome: c.nome, Imagem_URL: c.imagem_url || '', Descricao: c.descricao || '', Detalhes: c.detalhes || '', Ativo: c.ativo ? 'Sim' : 'Não', Slides_JSON: JSON.stringify(slides) };
+}
+function gerarIdDisciplina(){ return 'D' + Math.floor(1000 + Math.random()*9000); }
+function gerarIdComponente(){ return 'CP' + Math.floor(1000 + Math.random()*9000); }
+async function carregarDisciplinasEComponentes(){
+  try{
+    const [{ data: discRows, error: errD }, { data: compRows, error: errCp }] = await Promise.all([
+      sb.from('disciplinas').select('*').order('nome'),
+      sb.from('componentes').select('*').order('nome')
+    ]);
+    if(errD){ console.error('Erro ao carregar disciplinas do Supabase:', errD.message); }
+    else{ adminDisciplinasCache = discRows.map(disciplinaRowToLegacy); }
+    if(errCp){ console.error('Erro ao carregar componentes do Supabase:', errCp.message); }
+    else{ adminComponentesCache = compRows.map(componenteRowToLegacy); }
+  }catch(e){
+    console.error('Falha inesperada ao consultar disciplinas/componentes no Supabase:', e);
+  }
+}
+
 let adminPassword = null;
 let alunosOnlinePollInterval = null;
 let currentSection = 'dashboard';
@@ -392,8 +417,13 @@ async function loadAllAndBuildApp(){
   adminFormulariosCache = Array.isArray(data.formularios) ? data.formularios : [];
   adminAniversariantesCache = Array.isArray(data.aniversariantes) ? data.aniversariantes : [];
   adminMateriaisCache = Array.isArray(data.materiais) ? data.materiais : [];
-  adminDisciplinasCache = Array.isArray(data.disciplinas) ? data.disciplinas : [];
-  adminComponentesCache = Array.isArray(data.componentes) ? data.componentes : [];
+  try{
+    await carregarDisciplinasEComponentes(); // Disciplinas/Componentes já migrados: Supabase é a fonte de verdade
+  }catch(e){
+    console.error('Falha ao carregar disciplinas/componentes do Supabase, mantendo dados do Sheets como fallback:', e);
+    adminDisciplinasCache = Array.isArray(data.disciplinas) ? data.disciplinas : [];
+    adminComponentesCache = Array.isArray(data.componentes) ? data.componentes : [];
+  }
   window._overview = overview;
 
   buildShell();
@@ -2553,9 +2583,26 @@ async function createDisciplina(cursoAtual){
   const nome = document.getElementById('new-disc-nome').value.trim();
   if(!nome) return;
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const result = await callApi('createDisciplina', { password: adminPassword, nome, curso: cursoAtual, descricao: document.getElementById('new-disc-desc').value, imagemUrl: document.getElementById('new-disc-img').value, videoUrl: document.getElementById('new-disc-vid').value });
-  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
-  closeModal(); await refreshCache(); renderCursoDetalhe(cursoAtual);
+  try{
+    const payload = {
+      id: gerarIdDisciplina(), nome, curso: cursoAtual,
+      descricao: document.getElementById('new-disc-desc').value || null,
+      imagem_url: document.getElementById('new-disc-img').value || null,
+      video_url: document.getElementById('new-disc-vid').value || null,
+      ativo: true
+    };
+    const { error } = await sb.from('disciplinas').insert(payload);
+    if(error){
+      const msg = error.code === '23505' ? 'Já existe uma disciplina com esse nome' : error.message;
+      alert('Erro: ' + msg); return;
+    }
+    adminDisciplinasCache.push(disciplinaRowToLegacy(payload));
+    closeModal(); renderCursoDetalhe(cursoAtual);
+  }catch(e){
+    alert('Erro inesperado ao salvar: ' + e.message);
+  }finally{
+    if(btn && btn.isConnected){ btn.disabled=false; btn.textContent='Salvar'; }
+  }
 }
 function openDisciplinaEditForm(id){
   const d = adminDisciplinasCache.find(x=>x.ID===id);
@@ -2585,16 +2632,44 @@ async function submitDisciplinaEdit(id){
   if(!nome) return;
   if(!curso){ alert('Selecione o curso ao qual essa disciplina pertence.'); return; }
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const result = await callApi('updateDisciplina', { password: adminPassword, id, nome, curso, descricao: document.getElementById('edit-disc-desc').value, imagemUrl: document.getElementById('edit-disc-img').value, videoUrl: document.getElementById('edit-disc-vid').value });
-  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar alterações'; return; }
-  closeModal(); await refreshCache(); renderCursosOuDetalhe();
+  const payload = {
+    nome, curso,
+    descricao: document.getElementById('edit-disc-desc').value || null,
+    imagem_url: document.getElementById('edit-disc-img').value || null,
+    video_url: document.getElementById('edit-disc-vid').value || null
+  };
+  // Renomear a disciplina atualiza em cascata componentes.disciplina (FK ON UPDATE CASCADE)
+  const { error } = await sb.from('disciplinas').update(payload).eq('id', id);
+  if(error){
+    const msg = error.code === '23505' ? 'Já existe uma disciplina com esse nome' : error.message;
+    alert('Erro: ' + msg); btn.disabled=false; btn.textContent='Salvar alterações'; return;
+  }
+  const d = adminDisciplinasCache.find(x=>x.ID===id);
+  const nomeAntigo = d ? d.Nome : null;
+  if(d) Object.assign(d, disciplinaRowToLegacy(Object.assign({ id }, payload, { ativo: d.Ativo==='Sim' })));
+  if(nomeAntigo && nomeAntigo !== nome){
+    adminComponentesCache.forEach(c=>{ if(c.Disciplina===nomeAntigo) c.Disciplina = nome; });
+  }
+  closeModal(); btn.disabled=false; btn.textContent='Salvar alterações'; renderCursosOuDetalhe();
 }
-async function toggleDisciplina(id){ const r = await callApi('toggleDisciplinaAtivo', { password: adminPassword, id }); if(r.error){alert('Erro: '+r.error); return;} await refreshCache(); renderCursosOuDetalhe(); }
+async function toggleDisciplina(id){
+  const d = adminDisciplinasCache.find(x=>x.ID===id);
+  if(!d) return;
+  const novoAtivo = d.Ativo !== 'Sim';
+  const { error } = await sb.from('disciplinas').update({ ativo: novoAtivo }).eq('id', id);
+  if(error){ alert('Erro: ' + error.message); return; }
+  d.Ativo = novoAtivo ? 'Sim' : 'Não';
+  renderCursosOuDetalhe();
+}
 async function deleteDisciplinaConfirm(id, nome){
   if(!confirm(`Excluir a disciplina "${nome}"? Só é possível se não houver aulas vinculadas.`)) return;
-  const result = await callApi('deleteDisciplina', { password: adminPassword, id });
-  if(result.error){ alert('Erro: ' + result.error); return; }
-  await refreshCache(); renderCursosOuDetalhe();
+  const { error } = await sb.from('disciplinas').delete().eq('id', id);
+  if(error){
+    const msg = error.code === '23503' ? 'Essa disciplina tem aulas cadastradas. Exclua ou mude as aulas primeiro.' : error.message;
+    alert('Erro: ' + msg); return;
+  }
+  adminDisciplinasCache = adminDisciplinasCache.filter(d=>d.ID!==id);
+  renderCursosOuDetalhe();
 }
 let compSlideCount = 0;
 function compSlideBlockHtml(idx, data){
@@ -2705,17 +2780,15 @@ async function createComponente(){
   const btn = event.target;
   btn.disabled = true; btn.textContent = 'Salvando...';
   try{
-    const result = await callApi('createComponente', { password: adminPassword, nome, disciplina, slides, descricao: (slides[0]&&slides[0].descricao)||'', detalhes: (slides[0]&&slides[0].detalhes)||'', imagemUrl: (slides[0]&&slides[0].imagemUrl)||'' });
-    if(result.error){ alert('Erro: ' + result.error); return; }
-    await refreshCache();
-    const salvo = adminComponentesCache.find(x=>x.ID===result.id);
-    let slidesSalvos = [];
-    if(salvo){
-      try{ slidesSalvos = salvo.Slides_JSON ? JSON.parse(salvo.Slides_JSON) : []; }catch(e){ slidesSalvos = []; }
-    }
-    if(slides.length > 1 && slidesSalvos.length < slides.length){
-      alert('Atenção: você cadastrou ' + slides.length + ' slide(s), mas o servidor só salvou ' + slidesSalvos.length + '. Isso normalmente significa que o Code.gs do backend está desatualizado.\n\nPeça para reimplantar a última versão (no Apps Script: Implantar › Gerenciar implantações › ✏️ Editar › Versão: Nova versão › Implantar) e edite esta aula para adicionar os slides restantes depois.');
-    }
+    const primeiro = slides[0] || {};
+    const payload = {
+      id: gerarIdComponente(), disciplina, nome,
+      imagem_url: primeiro.imagemUrl || null, descricao: primeiro.descricao || null, detalhes: primeiro.detalhes || null,
+      slides_json: slides, ativo: true
+    };
+    const { error } = await sb.from('componentes').insert(payload);
+    if(error){ alert('Erro: ' + error.message); return; }
+    adminComponentesCache.push(componenteRowToLegacy(payload));
     closeModal(); renderCursosOuDetalhe();
   }catch(e){
     alert('Erro inesperado ao salvar: ' + e.message);
@@ -2773,8 +2846,17 @@ async function submitComponenteEdit(id){
   const btn = event.target;
   btn.disabled = true; btn.textContent = 'Salvando...';
   try{
-    const result = await callApi('updateComponente', { password: adminPassword, id, nome, disciplina, slides, descricao: (slides[0]&&slides[0].descricao)||'', detalhes: (slides[0]&&slides[0].detalhes)||'', imagemUrl: (slides[0]&&slides[0].imagemUrl)||'' });
-    if(result.error){ alert('Erro: ' + result.error); return; }
+    const primeiro = slides[0] || {};
+    const payload = {
+      disciplina, nome, imagem_url: primeiro.imagemUrl || null, descricao: primeiro.descricao || null,
+      detalhes: primeiro.detalhes || null, slides_json: slides
+    };
+    const { error } = await sb.from('componentes').update(payload).eq('id', id);
+    if(error){ alert('Erro: ' + error.message); return; }
+    const c = adminComponentesCache.find(x=>x.ID===id);
+    if(c) Object.assign(c, componenteRowToLegacy(Object.assign({ id }, payload, { ativo: c.Ativo==='Sim' })));
+
+    // Vínculo de Quiz/Desafio ainda mora no Apps Script/Sheets (esse módulo ainda não foi migrado)
     const sel = document.getElementById('comp-quiz-vinculo');
     const novoQuizId = sel ? sel.value : '';
     const anteriorQuizId = sel ? (sel.dataset.anterior || '') : '';
@@ -2788,16 +2870,6 @@ async function submitComponenteEdit(id){
         if(r2.error) console.warn('Não foi possível vincular o novo quiz:', r2.error);
       }
     }
-    await refreshCache();
-    const salvo = adminComponentesCache.find(x=>x.ID===id);
-    let slidesSalvos = [];
-    if(salvo){
-      try{ slidesSalvos = salvo.Slides_JSON ? JSON.parse(salvo.Slides_JSON) : []; }catch(e){ slidesSalvos = []; }
-    }
-    if(slides.length > 1 && slidesSalvos.length < slides.length){
-      alert('Atenção: você cadastrou ' + slides.length + ' slide(s), mas o servidor só salvou ' + slidesSalvos.length + '. Isso normalmente significa que o Code.gs do backend está desatualizado.\n\nPeça para reimplantar a última versão (no Apps Script: Implantar › Gerenciar implantações › ✏️ Editar › Versão: Nova versão › Implantar) e tente salvar de novo.\n\nO modal continua aberto para você não perder o que digitou.');
-      return;
-    }
     closeModal(); renderCursosOuDetalhe();
   }catch(e){
     alert('Erro inesperado ao salvar: ' + e.message);
@@ -2805,12 +2877,21 @@ async function submitComponenteEdit(id){
     if(btn && btn.isConnected){ btn.disabled=false; btn.textContent='Salvar alterações'; }
   }
 }
-async function toggleComponente(id){ const r = await callApi('toggleComponenteAtivo', { password: adminPassword, id }); if(r.error){alert('Erro: '+r.error); return;} await refreshCache(); renderCursosOuDetalhe(); }
+async function toggleComponente(id){
+  const c = adminComponentesCache.find(x=>x.ID===id);
+  if(!c) return;
+  const novoAtivo = c.Ativo !== 'Sim';
+  const { error } = await sb.from('componentes').update({ ativo: novoAtivo }).eq('id', id);
+  if(error){ alert('Erro: ' + error.message); return; }
+  c.Ativo = novoAtivo ? 'Sim' : 'Não';
+  renderCursosOuDetalhe();
+}
 async function deleteComponenteConfirm(id, nome){
   if(!confirm(`Excluir a aula "${nome}"? Essa ação não pode ser desfeita.`)) return;
-  const result = await callApi('deleteComponente', { password: adminPassword, id });
-  if(result.error){ alert('Erro: ' + result.error); return; }
-  await refreshCache(); renderCursosOuDetalhe();
+  const { error } = await sb.from('componentes').delete().eq('id', id);
+  if(error){ alert('Erro: ' + error.message); return; }
+  adminComponentesCache = adminComponentesCache.filter(c=>c.ID!==id);
+  renderCursosOuDetalhe();
 }
 
 /* ================= QUIZZES & DESAFIOS (gerenciamento) ================= */
@@ -3542,8 +3623,13 @@ async function refreshCache(){
   adminFormulariosCache = Array.isArray(data.formularios) ? data.formularios : [];
   adminAniversariantesCache = Array.isArray(data.aniversariantes) ? data.aniversariantes : [];
   adminMateriaisCache = Array.isArray(data.materiais) ? data.materiais : [];
-  adminDisciplinasCache = Array.isArray(data.disciplinas) ? data.disciplinas : [];
-  adminComponentesCache = Array.isArray(data.componentes) ? data.componentes : [];
+  try{
+    await carregarDisciplinasEComponentes(); // Disciplinas/Componentes já migrados: Supabase é a fonte de verdade
+  }catch(e){
+    console.error('Falha ao carregar disciplinas/componentes do Supabase, mantendo dados do Sheets como fallback:', e);
+    adminDisciplinasCache = Array.isArray(data.disciplinas) ? data.disciplinas : [];
+    adminComponentesCache = Array.isArray(data.componentes) ? data.componentes : [];
+  }
   window._overview = overview;
   const badge = document.getElementById('tbNotifBadge');
   if(badge) badge.textContent = adminResgatesCache.length;
