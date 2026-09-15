@@ -3,890 +3,222 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Área do Aluno — Curso para Adultos</title>
-<link rel="stylesheet" href="styleadmin.css">
+<title>Acesso do Aluno — Lince Academy</title>
 <style>
-  /* ===== Página inicial de carregamento ===== */
-  .boot-loading{ display:flex; align-items:center; justify-content:center; min-height:100vh; color:var(--muted); font-size:13px; }
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-  /* ===== Cabeçalho de página + avatar ===== */
-  .profile-header{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px; margin-bottom:16px; box-shadow:var(--shadow); display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-  .avatar-upload-wrap{ position:relative; flex-shrink:0; }
-  .avatar-lg{ width:76px; height:76px; border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--blue-dark)); color:#fff; display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:26px; cursor:pointer; }
-  .avatar-photo{ object-fit:cover; }
-  .avatar-edit-btn{ position:absolute; bottom:-2px; right:-2px; width:26px; height:26px; border-radius:50%; background:var(--orange); border:3px solid var(--surface); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; color:#fff; }
-  .ph-info{ flex:1; min-width:180px; }
-  .ph-info h2{ font-family:'Space Grotesk',sans-serif; margin:0 0 3px; font-size:19px; color:var(--ink); }
-  .ph-line{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted); }
-  .ph-actions{ display:flex; gap:8px; margin-left:auto; flex-wrap:wrap; }
-
-  /* ===== Barra de progresso ===== */
-  .progress-strip{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:16px 18px; margin-bottom:18px; display:flex; align-items:center; gap:20px; flex-wrap:wrap; box-shadow:var(--shadow); }
-  .progress-strip .ps-block{ flex:1; min-width:200px; }
-  .ps-label{ font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); text-transform:uppercase; margin-bottom:6px; display:flex; justify-content:space-between; gap:8px; }
-  .bar-track{ height:8px; background:var(--surface-2); border:1px solid var(--border); border-radius:6px; overflow:hidden; }
-  .bar-fill{ height:100%; background:var(--blue); border-radius:6px; transition:width .5s ease; }
-  .bar-fill.green{ background:var(--green); }
-
-  /* ===== Certificado ===== */
-  .cert-box{ background:var(--orange-soft); border:2px dashed var(--orange); border-radius:var(--radius-md); padding:24px; text-align:center; }
-  .cert-box .c-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; color:var(--orange-dark); text-transform:uppercase; }
-  .cert-box h4{ font-family:'Space Grotesk',sans-serif; font-size:20px; margin:8px 0 4px; color:var(--ink); }
-  .cert-box .c-course{ font-size:13px; color:var(--muted); margin-bottom:14px; }
-  .cert-box button{ background:var(--blue); color:#fff; border:none; padding:10px 20px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; }
-  .cert-box button:hover{ background:var(--blue-dark); }
-  .cert-locked{ text-align:center; padding:26px 10px; color:var(--muted); font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; }
-
-  /* ===== Sala de aulas: cards ===== */
-  .sala-aulas-section{ margin-bottom:24px; }
-  .sala-aulas-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
-  .sala-aulas-head .ic{ width:32px; height:32px; border-radius:9px; background:var(--blue-soft); color:var(--blue); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-  .sala-aulas-head h3{ font-family:'Space Grotesk',sans-serif; font-size:15px; margin:0; color:var(--ink); }
-  .aula-cards-row{ display:flex; gap:14px; overflow-x:auto; padding:4px 4px 10px; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; }
-  .aula-card{ flex:0 0 220px; scroll-snap-align:start; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); overflow:hidden; display:flex; flex-direction:column; box-shadow:var(--shadow); }
-  .aula-card img{ width:100%; height:110px; object-fit:cover; display:block; }
-  .aula-card-ph{ width:100%; height:110px; display:flex; align-items:center; justify-content:center; color:var(--muted); background:var(--surface-2); }
-  .aula-card-body{ padding:12px 14px 4px; flex:1; }
-  .aula-card-title{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; color:var(--ink); line-height:1.35; }
-  .aula-card-desc{ font-size:11px; color:var(--muted); margin-top:6px; line-height:1.5; }
-  .aula-card.overview{ flex-basis:250px; background:var(--blue-soft); }
-  .aula-card-btn{ margin:10px 14px 14px; background:var(--blue); color:#fff; border:none; padding:9px; border-radius:8px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; cursor:pointer; }
-  .aula-card-btn:hover{ background:var(--blue-dark); }
-  .aula-dots{ display:flex; justify-content:center; align-items:center; gap:6px; margin:2px 0 8px; }
-  .aula-dot{ width:6px; height:6px; border-radius:50%; background:var(--border); cursor:pointer; transition:all .2s ease; border:none; padding:0; }
-  .aula-dot.active{ width:16px; border-radius:4px; background:var(--orange); }
-
-  /* ===== Sala de aulas: modal tela cheia ===== */
-  .aula-modal-bg{ position:fixed; inset:0; z-index:200; background:#fff; display:flex; flex-direction:column; overflow:hidden; }
-  body.aula-modal-open{ overflow:hidden; }
-  .aula-modal-close{ position:absolute; top:18px; right:18px; z-index:5; width:38px; height:38px; border-radius:50%; background:var(--ink); color:#fff; border:none; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-  .aula-modal-close:hover{ background:var(--red); }
-  .aula-modal-inner{ flex:1; display:grid; grid-template-columns:1fr 1fr; gap:22px; overflow-y:auto; padding:64px 40px 20px; max-width:1200px; margin:0 auto; width:100%; }
-  .aula-slide-img{ border-radius:20px; overflow:hidden; background:var(--surface-2); display:flex; align-items:center; justify-content:center; min-height:280px; }
-  .aula-slide-img img{ width:100%; height:100%; object-fit:cover; display:block; }
-  .aula-slide-ph{ width:100%; height:100%; min-height:280px; display:flex; align-items:center; justify-content:center; color:var(--muted); }
-  .aula-slide-content{ background:var(--surface-2); border-radius:20px; padding:32px; overflow-y:auto; }
-  .aula-slide-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.1em; color:var(--orange-dark); text-transform:uppercase; margin-bottom:8px; }
-  .aula-slide-content h2{ font-family:'Space Grotesk',sans-serif; font-size:24px; color:var(--ink); margin:0 0 14px; }
-  .aula-slide-content h4{ font-family:'Space Grotesk',sans-serif; font-size:12.5px; color:var(--blue); text-transform:uppercase; letter-spacing:.05em; margin:16px 0 6px; }
-  .aula-slide-content p{ font-size:14px; line-height:1.75; color:#475569; margin:0; white-space:pre-wrap; }
-  .aula-modal-nav{ display:flex; align-items:center; justify-content:center; gap:20px; padding:16px; border-top:1px solid var(--border); }
-  .aula-nav-btn{ width:40px; height:40px; border-radius:50%; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:19px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-  .aula-nav-btn:disabled{ opacity:0.25; cursor:not-allowed; }
-  .aula-nav-btn:not(:disabled):hover{ background:var(--blue); border-color:var(--blue); color:#fff; }
-  .aula-modal-dots{ display:flex; gap:7px; flex-wrap:wrap; justify-content:center; max-width:60vw; }
-  .aula-modal-dots .aula-dot.on{ background:var(--orange); width:22px; border-radius:5px; }
-  @media (max-width:760px){
-    .aula-modal-inner{ grid-template-columns:1fr; padding:60px 16px 16px; gap:14px; }
-    .aula-slide-img{ min-height:200px; }
-    .aula-slide-content{ padding:22px; }
-    .aula-slide-content h2{ font-size:20px; }
-    .aula-modal-dots{ max-width:80vw; }
+  :root{
+    --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+    --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
+    --primary:#8B5CF6; --primary-hover:#7C3AED;
+    --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
+    --copper:#D98E3B; --copper-dim:#8A6431;
+    --grid: rgba(139, 92, 246, 0.06);
   }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{ font-family:'Inter', system-ui, sans-serif; color:var(--ink); }
 
-  /* ===== Cursos: detalhe (breadcrumb voltar) ===== */
-  .btn-back{ display:inline-flex; align-items:center; gap:6px; background:none; border:1px solid var(--border); color:var(--ink); font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; padding:7px 12px; border-radius:var(--radius-sm); cursor:pointer; margin-bottom:14px; }
-  .btn-back:hover{ background:var(--surface-2); }
+  .split{ display:grid; grid-template-columns:1fr 1fr; min-height:100vh; }
+  @media (max-width:900px){ .split{ grid-template-columns:1fr; } }
 
-  /* ===== Oportunidades ===== */
-  .oport-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:18px 20px; margin-bottom:14px; box-shadow:var(--shadow); }
-  .oport-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-  .oport-top h4{ font-family:'Space Grotesk',sans-serif; font-size:15px; margin:0; color:var(--ink); }
-  .oport-tag{ font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; background:var(--blue-soft); color:var(--blue); padding:4px 10px; border-radius:20px; white-space:nowrap; }
-  .oport-meta{ font-size:11.5px; color:var(--muted); margin-top:5px; font-family:'JetBrains Mono',monospace; }
-  .oport-desc{ font-size:13px; color:var(--ink); line-height:1.6; margin-top:10px; }
-  .oport-foot{ margin-top:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-  .oport-parceiro{ font-size:11px; color:var(--muted); }
+  /* ---- Lado esquerdo: formulário ---- */
+  .form-side{ background:var(--paper); display:flex; flex-direction:column; padding:40px 56px; }
+  @media (max-width:900px){ .form-side{ padding:32px 22px; } }
+  .brand{ display:flex; align-items:center; gap:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:var(--ink); margin-bottom:auto; text-decoration:none; }
+  .brand .dot{ width:8px; height:8px; border-radius:50%; background:var(--copper); }
 
-  /* ===== Meu Perfil ===== */
-  .perfil-layout{ display:grid; grid-template-columns:220px 1fr; gap:18px; align-items:flex-start; }
-  @media (max-width:760px){ .perfil-layout{ grid-template-columns:1fr; } }
-  .perfil-nav{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:10px; box-shadow:var(--shadow); }
-  .perfil-nav-item{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:9px; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; margin-bottom:2px; }
-  .perfil-nav-item:hover{ background:var(--blue-soft); color:var(--blue); }
-  .perfil-nav-item.on{ background:var(--blue); color:#fff; }
-  .perfil-panel{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:22px; box-shadow:var(--shadow); }
-  .perfil-panel h3{ font-family:'Space Grotesk',sans-serif; font-size:15px; margin:0 0 16px; color:var(--ink); }
-  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media (max-width:520px){ .field-row{ grid-template-columns:1fr; } }
+  .form-wrap{ max-width:400px; margin:0 auto; width:100%; padding:40px 0; }
+  .role-tag{ display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--primary); background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.25); padding:5px 11px; border-radius:20px; margin-bottom:16px; }
+  .form-title{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:32px; line-height:1.15; color:var(--ink); margin:0 0 8px; }
+  .form-sub{ font-size:14.5px; color:rgba(22,35,61,0.55); margin:0 0 28px; line-height:1.5; }
+
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:rgba(22,35,61,0.5); margin-bottom:7px; }
+  .field input{
+    width:100%; padding:12px 14px; border:1.5px solid rgba(22,35,61,0.14); border-radius:10px;
+    font-family:'Inter',sans-serif; font-size:14.5px; color:var(--ink); background:#fff; outline:none; transition:border-color .18s ease;
+  }
+  .field input:focus{ border-color:var(--primary); }
+  .pass-field{ position:relative; }
+  .pass-toggle{ position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; padding:6px; color:rgba(22,35,61,0.45); display:flex; }
+  .field-error{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--red); margin-top:14px; min-height:14px; }
+
+  .btn-submit{
+    width:100%; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; color:#fff;
+    background:var(--primary); border:none; border-radius:12px; padding:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px; transition:all .18s ease; margin-top:6px;
+  }
+  .btn-submit:hover{ background:var(--primary-hover); transform:translateY(-1px); }
+  .btn-submit:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+
+  .help-line{ text-align:center; font-size:13px; color:rgba(22,35,61,0.5); margin-top:24px; line-height:1.6; }
+  .help-line a{ color:var(--primary); font-weight:700; text-decoration:none; }
+  .help-line a:hover{ text-decoration:underline; }
+
+  /* ---- Lado direito: ilustração ---- */
+  .art-side{
+    position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      radial-gradient(circle at 30% 20%, var(--navy-3), var(--navy) 70%);
+  }
+  @media (max-width:900px){ .art-side{ display:none; } }
+
+  .art-scene{ position:relative; width:100%; max-width:460px; padding:40px; }
+  .testi-card{
+    position:absolute; top:8%; right:0; z-index:3; background:#fff; border-radius:16px; padding:20px 22px;
+    max-width:270px; box-shadow:0 20px 44px -10px rgba(0,0,0,0.45);
+  }
+  .testi-quote-mark{ font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:800; color:var(--accent); line-height:1; margin-bottom:4px; }
+  .testi-text{ font-size:13.5px; color:var(--ink); line-height:1.5; margin-bottom:12px; }
+  .testi-who{ display:flex; align-items:center; gap:9px; }
+  .testi-avatar{ width:30px; height:30px; border-radius:50%; background:var(--primary); color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .testi-name{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; color:var(--ink); }
+  .testi-role{ font-size:10.5px; color:rgba(22,35,61,0.5); }
+
+  .stat-strip{ display:flex; gap:10px; margin-top:120px; }
+  .stat-chip{ background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:14px 16px; flex:1; }
+  .stat-chip .n{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:22px; color:#fff; }
+  .stat-chip .l{ font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.05em; text-transform:uppercase; color:rgba(233,229,218,0.5); margin-top:2px; }
+
+  .board-illustration{ display:block; margin-top:28px; filter:drop-shadow(0 20px 40px rgba(0,0,0,0.4)); }
+
+  .art-caption{ position:absolute; bottom:26px; left:40px; right:40px; text-align:center; }
+  .art-caption .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--copper); margin-bottom:8px; }
+  .art-caption h3{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:19px; color:#fff; margin:0; line-height:1.35; }
 </style>
 </head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <body>
 
-<div class="boot-loading" id="pageArea">Carregando...</div>
-<div id="modalRoot"></div>
+<div class="split">
+  <div class="form-side">
+    <a class="brand" href="index.html"><span class="dot"></span>LINCE ACADEMY</a>
+
+    <div class="form-wrap">
+      <span class="role-tag">🎓 Curso para adultos</span>
+      <h1 class="form-title">Acesse sua turma</h1>
+      <p class="form-sub">Entra com seu ID de aluno e senha para acompanhar aulas, frequência e certificado.</p>
+
+      <form id="authForm" onsubmit="return false;">
+        <div class="field">
+          <label>ID do aluno</label>
+          <input type="text" id="stu-id" placeholder="Ex: A0247" autocomplete="username" onkeydown="if(event.key==='Enter') doStudentLogin()">
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <div class="pass-field">
+            <input type="password" id="stu-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter') doStudentLogin()">
+            <button type="button" class="pass-toggle" onclick="togglePass()" id="passToggleBtn">👁</button>
+          </div>
+        </div>
+
+        <button class="btn-submit" id="btnSubmit" onclick="doStudentLogin()">Entrar <span>→</span></button>
+        <div class="field-error" id="formError"></div>
+      </form>
+
+      <div class="help-line">Esqueceu seu ID ou senha? Fala com a coordenação do curso, ou <a href="index.html">volte pra página inicial</a>.</div>
+    </div>
+  </div>
+
+  <div class="art-side">
+    <div class="art-scene">
+      <div class="testi-card">
+        <div class="testi-quote-mark">"</div>
+        <div class="testi-text">Consigo estudar no meu ritmo e ainda acompanho minha frequência e certificado direto pelo celular.</div>
+        <div class="testi-who">
+          <div class="testi-avatar">R</div>
+          <div>
+            <div class="testi-name">Renata, aluna</div>
+            <div class="testi-role">Turma TADM1</div>
+          </div>
+        </div>
+      </div>
+
+      <svg class="board-illustration" width="220" height="200" viewBox="0 0 220 200" fill="none">
+        <rect x="34" y="34" width="152" height="94" rx="10" fill="#241B45" opacity="0.6"/>
+        <rect x="48" y="48" width="124" height="66" rx="5" fill="#0F0A1E"/>
+        <rect x="62" y="66" width="70" height="6" rx="3" fill="#8B5CF6"/>
+        <rect x="62" y="80" width="96" height="6" rx="3" fill="#8B5CF6" opacity="0.6"/>
+        <rect x="62" y="94" width="52" height="6" rx="3" fill="#2DD4BF"/>
+        <path d="M20 138h180l-14 20H34l-14-20Z" fill="#1A1333"/>
+        <path d="M110 6 40 30l70 24 70-24-70-24Z" fill="#D98E3B"/>
+        <path d="M60 38v22c0 8 22 14 50 14s50-6 50-14V38" stroke="#D98E3B" stroke-width="3" fill="none"/>
+        <circle cx="176" cy="34" r="17" fill="#D98E3B"/>
+        <path d="M169 34l5 5 9-10" stroke="#0F0A1E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+
+      <div class="stat-strip">
+        <div class="stat-chip"><div class="n">100%</div><div class="l">Online, no seu ritmo</div></div>
+        <div class="stat-chip"><div class="n">🎓</div><div class="l">Certificado ao concluir</div></div>
+      </div>
+    </div>
+
+    <div class="art-caption">
+      <div class="eyebrow">Projeto Horizonte Carioca</div>
+      <h3>Curso para adultos, em parceria com escolas locais</h3>
+    </div>
+  </div>
+</div>
 
 <script>
-/* ================= DATA MODEL ================= */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
-let loggedStudent = null;
-let currentStudent = null;
-let currentSection = 'home';
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-/* ===== Ícones SVG (mesmo kit visual do admin) ===== */
-const ICONS = {
-  home: '<path d="M3 9.5 10 3l7 6.5V17H3V9.5Z" fill="none"/>',
-  book: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5A2.5 2.5 0 0 0 4 20.5V4.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" fill="none"/>',
-  briefcase: '<rect x="2.5" y="7" width="15" height="10.5" rx="2"/><path d="M7 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 13 5v2M2.5 12h15" fill="none"/>',
-  user: '<circle cx="10" cy="7" r="3.5"/><path d="M3.5 17c0-3.3 3-6 6.5-6s6.5 2.7 6.5 6" fill="none"/>',
-  history: '<circle cx="10" cy="10" r="7.5"/><path d="M10 6v4l3 2" fill="none"/>',
-  award: '<circle cx="10" cy="7.5" r="4.5"/><path d="M7 11.5 6 17l4-2 4 2-1-5.5" fill="none"/>',
-  edit: '<path d="m13 3.5 2.5 2.5L6 16H3.5v-2.5L13 3.5Z" fill="none"/>',
-  lock: '<rect x="4.5" y="8.5" width="10" height="7.5" rx="1.5"/><path d="M6.5 8.5V6a3 3 0 0 1 6 0v2.5" fill="none"/>',
-  logout: '<path d="M8 3H4.5v13H8M12.5 6l3.5 3.5-3.5 3.5M16 9.5H7" fill="none"/>',
-  camera: '<rect x="2.5" y="6" width="15" height="10.5" rx="2"/><circle cx="10" cy="11.3" r="3.2" fill="none"/><path d="M7 6l1-2h4l1 2" fill="none"/>',
-  close: '<path d="M5 5l10 10M15 5 5 15" fill="none"/>',
-  back: '<path d="M12 4 6 10l6 6" fill="none"/>',
-  chevron: '<path d="M6 4l6 6-6 6" fill="none"/>',
-  burger: '<path d="M3 6h14M3 10h14M3 14h14" fill="none"/>',
-  chevdown: '<path d="M5 7.5 10 12.5 15 7.5" fill="none"/>',
-  cursos: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5A2.5 2.5 0 0 0 4 20.5V4.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" fill="none"/>',
-  map: '<path d="M3 5.5 8 3l4 2 5-2.5v12L12 17l-4-2-5 2.5Z" fill="none"/><path d="M8 3v12M12 5v12" fill="none"/>',
-};
-function icon(name, size, cls){
-  size = size || 16;
-  return `<svg class="ic-svg${cls?' '+cls:''}" width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${ICONS[name]||''}</svg>`;
+// Estabelece a sessão real do Supabase por trás, silenciosamente — se falhar, não afeta
+// o login. "Migração preguiçosa": a conta Supabase do aluno vai sendo criada/atualizada
+// a cada login bem-sucedido, sem precisar de reset de senha em massa.
+async function sincronizarSessaoSupabase(email, senha){
+  if(!email) return;
+  try{ await supabaseClient.auth.signInWithPassword({ email, password: senha }); }
+  catch(e){ console.error('Falha ao sincronizar sessão Supabase:', e); }
 }
 
-async function callApi(action, data, tentativa){
-  data = data || {};
-  data.action = action;
-  tentativa = tentativa || 1;
-  try{
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(data)
-    });
-    return await res.json();
-  }catch(err){
-    if(tentativa < 2){
-      await new Promise(r=>setTimeout(r, 700));
-      return callApi(action, data, tentativa + 1);
-    }
-    console.error('Erro na chamada da API:', err);
-    return { error: 'Não foi possível conectar ao servidor (' + err.message + ').' };
-  }
-}
-
-function togglePass(id, btn){
-  const input = document.getElementById(id);
+function togglePass(){
+  const input = document.getElementById('stu-pass');
   const showing = input.type === 'text';
   input.type = showing ? 'password' : 'text';
-  btn.textContent = showing ? '👁' : '🙈';
+  document.getElementById('passToggleBtn').textContent = showing ? '👁' : '🙈';
 }
 
-/* ================= GATE / SESSÃO ================= */
-function renderStudentGate(){
+async function callApi(action, data){
+  data = data || {};
+  data.action = action;
+  try{
+    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
+    return await res.json();
+  }catch(err){
+    return { error: 'Erro de conexão. Tenta de novo em alguns segundos.' };
+  }
+}
+
+async function doStudentLogin(){
+  const id = document.getElementById('stu-id').value.trim();
+  const pass = document.getElementById('stu-pass').value.trim();
+  const errBox = document.getElementById('formError');
+  errBox.textContent = '';
+  if(!id || !pass){ errBox.textContent = 'Preenche o ID e a senha.'; return; }
+
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true; btn.innerHTML = 'Entrando...';
+  const result = await callApi('studentLogin', { id, password: pass });
+  btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
+
+  if(result.error){ errBox.textContent = result.error; return; }
+  await sincronizarSessaoSupabase(result._supabaseEmail, pass);
+  sessionStorage.setItem('loggedStudent', JSON.stringify(result));
+  window.location.href = 'aluno-adulto.html';
+}
+
+(function checkSessaoExistente(){
   const saved = sessionStorage.getItem('loggedStudent');
-  if(!saved){
-    window.location.href = 'aluno-login.html';
-    return;
-  }
-  loggedStudent = JSON.parse(saved);
-  if(loggedStudent.publico !== 'Adulto'){
-    window.location.href = 'aluno.html';
-    return;
-  }
-  boot();
-}
-
-function studentLogout(){
-  pararHeartbeat();
-  if(loggedStudent && loggedStudent.id){
-    try{
-      navigator.sendBeacon(API_URL, new Blob([JSON.stringify({ action:'studentLogout', id: loggedStudent.id })], { type:'text/plain;charset=utf-8' }));
-    }catch(e){ /* best-effort */ }
-  }
-  sessionStorage.removeItem('loggedStudent');
-  loggedStudent=null;
-  window.location.href = 'aluno-login.html';
-}
-
-window.addEventListener('pagehide', function(){
-  if(loggedStudent && loggedStudent.id){
-    try{
-      navigator.sendBeacon(API_URL, new Blob([JSON.stringify({ action:'studentLogout', id: loggedStudent.id })], { type:'text/plain;charset=utf-8' }));
-    }catch(e){ /* best-effort */ }
-  }
-});
-
-/* ================= PRESENÇA (HEARTBEAT) ================= */
-let heartbeatInterval = null;
-function iniciarHeartbeat(){
-  if(heartbeatInterval || !loggedStudent) return;
-  callApi('heartbeat', { id: loggedStudent.id });
-  heartbeatInterval = setInterval(()=>{
-    if(loggedStudent) callApi('heartbeat', { id: loggedStudent.id });
-  }, 45000);
-}
-function pararHeartbeat(){
-  if(heartbeatInterval){ clearInterval(heartbeatInterval); heartbeatInterval = null; }
-}
-
-/* ================= BOOT: carrega dados e monta o shell ================= */
-async function boot(){
-  const s = await callApi('verifyStudent', { id: loggedStudent.id });
-  if(s.error){ document.getElementById('pageArea').innerHTML = `<div class="boot-loading">Erro ao carregar dados: ${s.error}</div>`; return; }
-  if(s.publico !== 'Adulto'){
-    sessionStorage.setItem('loggedStudent', JSON.stringify(s));
-    window.location.href = 'aluno.html';
-    return;
-  }
-  currentStudent = s;
-  iniciarHeartbeat();
-  buildShell();
-  switchSection('home');
-}
-async function refreshStudentData(){
-  const s = await callApi('verifyStudent', { id: loggedStudent.id });
-  if(!s.error) currentStudent = s;
-  return currentStudent;
-}
-
-/* ================= SHELL (sidebar + topbar) ================= */
-const MENU = [
-  { section:'home', icon:'home', label:'Home' },
-  { section:'cursos', icon:'cursos', label:'Cursos' },
-  { section:'oportunidades', icon:'briefcase', label:'Oportunidades' },
-  { section:'perfil', icon:'user', label:'Meu Perfil' },
-];
-function buildShell(){
-  const initials = currentStudent.nome.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
-  document.body.innerHTML = `
-    <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar(false)"></div>
-    <div class="sidebar" id="sidebar">
-      <div class="sb-logo"><span class="sb-logo-ic">${icon('home',17)}</span><span class="sb-logo-text">DASHBOARD</span></div>
-      <div class="sb-menu" id="sbMenu">
-        ${MENU.map(m=>`<div class="sb-item" id="mi-${m.section}" title="${m.label}" onclick="switchSection('${m.section}')"><span class="ic">${icon(m.icon,18)}</span><span>${m.label}</span></div>`).join('')}
-      </div>
-    </div>
-    <div class="topbar" id="topbar">
-      <div class="tb-left">
-        <button class="tb-burger" onclick="toggleSidebar()">${icon('burger',18)}</button>
-        <img class="tb-brand" src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
-      </div>
-      <div class="tb-right">
-        <div class="tb-user" onclick="document.getElementById('tbUserMenu').classList.toggle('show')">
-          <div class="av" id="tbAvatar">${currentStudent.fotoUrl ? `<img src="${currentStudent.fotoUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">` : initials}</div>
-          <div class="tb-welcome"><span class="hi">Bem-vindo(a)</span><span class="name">${currentStudent.nome}</span></div>
-          <span class="chev">${icon('chevdown',13)}</span>
-          <div class="tb-user-menu" id="tbUserMenu">
-            <a href="projetohorizontecarioca.html">${icon('home',15)} Voltar ao site</a>
-            <button onclick="switchSection('perfil'); document.getElementById('tbUserMenu').classList.remove('show');">${icon('user',15)} Meu perfil</button>
-            <button onclick="studentLogout()">${icon('logout',15)} Sair</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="main" id="mainArea"><div class="page" id="pageArea"></div></div>
-    <div id="modalRoot"></div>
-  `;
-}
-function toggleSidebar(force){
-  const open = force !== undefined ? force : !document.body.classList.contains('sidebar-open');
-  document.body.classList.toggle('sidebar-open', open);
-  document.getElementById('sidebar').classList.toggle('open', open);
-  document.getElementById('sbOverlay').classList.toggle('show', open);
-}
-function switchSection(section){
-  currentSection = section;
-  document.querySelectorAll('.sb-item').forEach(el=>el.classList.toggle('on', el.id === 'mi-'+section));
-  toggleSidebar(false);
-  if(section==='home') renderHome();
-  else if(section==='cursos') renderCursos();
-  else if(section==='oportunidades') renderOportunidades();
-  else if(section==='perfil') renderPerfil();
-}
-
-/* ================= HOME ================= */
-function renderHome(){
-  const s = currentStudent;
-  const pctTurma = s.totalAulas > 0 ? Math.round((s.aulaAtualTurma / s.totalAulas) * 100) : 0;
-  const pct = s.progresso;
-  document.getElementById('pageArea').innerHTML = `
-    <h1 style="font-family:'Space Grotesk',sans-serif; font-size:22px; margin:0 0 16px;">Painel principal</h1>
-
-    <div class="progress-strip">
-      <div class="ps-block">
-        <div class="ps-label"><span>${s.curso}</span><span>Aula ${s.aulaAtualTurma} de ${s.totalAulas} — ${pctTurma}%</span></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${pctTurma}%"></div></div>
-      </div>
-      <div class="ps-block">
-        <div class="ps-label"><span>Sua frequência</span><span>${s.aulas} presenças <a href="#" onclick="event.preventDefault(); abrirMinhaFrequencia();" style="color:var(--blue); text-decoration:underline; margin-left:6px;">ver detalhes</a></span></div>
-        <div class="bar-track"><div class="bar-fill green" style="width:${pct}%;"></div></div>
-      </div>
-    </div>
-
-    <div class="stats-row" style="margin-bottom:18px;">
-      <div class="stat-card"><div class="stat-label">Curso</div><div class="stat-value" style="font-size:16px;">${s.curso}</div></div>
-      <div class="stat-card"><div class="stat-label">Turma</div><div class="stat-value" style="font-size:16px;">${s.turma || '—'}</div></div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-head"><h3>${icon('award',15)} Certificado</h3></div>
-      ${s.certificadoLiberado ? `
-        <div class="cert-box">
-          <div class="c-eyebrow">Certificado de conclusão</div>
-          <h4>${s.nome}</h4>
-          <div class="c-course">concluiu o curso de ${s.curso}</div>
-          <button onclick="window.print()">Baixar certificado</button>
-        </div>` : `<div class="cert-locked">${icon('lock',15)} Disponível ao concluir as ${s.totalAulas} aulas do curso (faltam ${Math.max(0, s.totalAulas - s.aulas)}).</div>`}
-    </div>
-  `;
-}
-
-/* ================= CURSOS ================= */
-function renderCursos(){
-  const s = currentStudent;
-  document.getElementById('pageArea').innerHTML = `
-    <h1 style="font-family:'Space Grotesk',sans-serif; font-size:22px; margin:0 0 16px;">Meus cursos</h1>
-    <div class="course-grid">
-      <div class="course-card" onclick="renderCursoDetalhe()">
-        <div class="course-card-top">
-          <h4>${s.curso}</h4>
-          <span class="chev">${icon('chevron',16)}</span>
-        </div>
-        <div class="course-card-meta">Turma ${s.turma || '—'}</div>
-        <div class="course-card-foot">
-          <span>${icon('book',14)} Ver conteúdo do curso</span>
-        </div>
-      </div>
-    </div>
-  `;
-}
-function renderCursoDetalhe(){
-  const s = currentStudent;
-  document.getElementById('pageArea').innerHTML = `
-    <button class="btn-back" onclick="renderCursos()">${icon('back',14)} Meus cursos</button>
-    <h1 style="font-family:'Space Grotesk',sans-serif; font-size:22px; margin:0 0 16px;">${s.curso}</h1>
-    <div id="aulasDisciplinasContainer">
-      <div style="font-size:12px; color:var(--muted); text-align:center; padding:20px 0;">Carregando...</div>
-    </div>
-  `;
-  loadDisciplinas();
-}
-
-/* ================= OPORTUNIDADES ================= */
-async function renderOportunidades(){
-  document.getElementById('pageArea').innerHTML = `
-    <h1 style="font-family:'Space Grotesk',sans-serif; font-size:22px; margin:0 0 16px;">Oportunidades</h1>
-    <div id="oportunidadesBox"><div style="font-size:12px; color:var(--muted); text-align:center; padding:20px 0;">Carregando...</div></div>
-  `;
-  const list = await callApi('listOportunidadesPublic', {});
-  const box = document.getElementById('oportunidadesBox');
-  if(!box) return;
-  if(!Array.isArray(list) || list.length===0){
-    box.innerHTML = `<div class="empty-hint">Nenhuma vaga publicada no momento. Volte aqui mais tarde — nossos parceiros costumam postar oportunidades pra quem está na comunidade.</div>`;
-    return;
-  }
-  box.innerHTML = list.map(v=>`
-    <div class="oport-card">
-      <div class="oport-top">
-        <h4>${v.titulo}</h4>
-        ${v.tipo ? `<span class="oport-tag">${v.tipo}</span>` : ''}
-      </div>
-      <div class="oport-meta">${v.localizacao ? '📍 ' + v.localizacao : ''}${v.criadoEm ? ' · publicada em ' + v.criadoEm : ''}</div>
-      ${v.descricao ? `<div class="oport-desc">${v.descricao}</div>` : ''}
-      <div class="oport-foot">
-        <span class="oport-parceiro">Publicada por ${v.parceiro}</span>
-        ${v.link ? `<a href="${v.link}" target="_blank" rel="noopener" class="btn-sm btn-primary" style="text-decoration:none;">Candidatar-se</a>` : ''}
-      </div>
-    </div>`).join('');
-}
-
-/* ================= MEU PERFIL ================= */
-let fichaSelfAtual = null;
-let fichaSelfTabAtiva = 'dados';
-async function renderPerfil(){
-  document.getElementById('pageArea').innerHTML = `
-    <h1 style="font-family:'Space Grotesk',sans-serif; font-size:22px; margin:0 0 16px;">Meu Perfil</h1>
-    <div class="perfil-layout"><div class="perfil-panel" style="text-align:center; color:var(--muted); grid-column:1/-1;">Carregando...</div></div>
-  `;
-  const result = await callApi('getFichaAlunoSelf', { id: currentStudent.id });
-  if(result.error){ document.getElementById('pageArea').innerHTML = `<div class="empty-hint">Erro ao carregar dados: ${result.error}</div>`; return; }
-  fichaSelfAtual = result;
-  fichaSelfTabAtiva = 'dados';
-  renderPerfilLayout();
-}
-function renderPerfilLayout(){
-  const tabs = [['dados','Dados pessoais','user'],['responsaveis','Responsáveis','user'],['seguranca','Acesso e segurança','lock']];
-  document.getElementById('pageArea').innerHTML = `
-    <h1 style="font-family:'Space Grotesk',sans-serif; font-size:22px; margin:0 0 16px;">Meu Perfil</h1>
-    <div class="perfil-layout">
-      <div class="perfil-nav">
-        ${tabs.map(([k,l,ic])=>`<div class="perfil-nav-item ${fichaSelfTabAtiva===k?'on':''}" onclick="fichaSelfTabAtiva='${k}'; renderPerfilLayout();">${icon(ic,14)} ${l}</div>`).join('')}
-      </div>
-      <div class="perfil-panel" id="perfilPanelContent">${renderFichaSelfTabConteudo()}</div>
-    </div>
-  `;
-}
-function fichaSelfCampoHtml(key, a){
-  const idade = calcularIdade(a.dataNascimento);
-  const campos = {
-    nomeSocial: `<div class="field"><label>NOME SOCIAL</label><input id="fas-nomeSocial" value="${String(a.nome||'').replace(/"/g,'&quot;')}"></div>`,
-    nomeCompleto: `<div class="field"><label>NOME COMPLETO</label><input id="fas-nomeCompleto" value="${String(a.nomeCompleto||'').replace(/"/g,'&quot;')}"></div>`,
-    nascimento: `<div class="field-row">
-        <div class="field"><label>DATA DE NASCIMENTO</label><input id="fas-nasc" type="date" value="${converterParaInputDate(a.dataNascimento)}" onchange="atualizarIdadeDisplaySelf()"></div>
-        <div class="field"><label>IDADE</label><input id="fas-idade" value="${idade!==null?idade+' anos':''}" disabled></div>
-      </div>`,
-    telefone: `<div class="field"><label>TELEFONE/WHATSAPP</label><input id="fas-tel" value="${a.telefone||''}"></div>`,
-    email: `<div class="field"><label>E-MAIL</label><input id="fas-email" value="${a.email||''}"></div>`,
-    endereco: `<div class="field"><label>ENDEREÇO</label><input id="fas-endereco" value="${a.endereco||''}"></div>`,
-    serie: `<div class="field"><label>SÉRIE ESCOLAR</label><input id="fas-serie" value="${a.serieEscolar||''}"></div>`,
-    tipoEscola: `<div class="field"><label>ESCOLA</label><select id="fas-tipoEscola"><option value="" ${!a.tipoEscola?'selected':''}>—</option><option ${a.tipoEscola==='Pública'?'selected':''}>Pública</option><option ${a.tipoEscola==='Particular'?'selected':''}>Particular</option></select></div>`,
-    situacao: `<div class="field"><label>SITUAÇÃO ESCOLAR</label><select id="fas-situacao"><option value="" ${!a.situacaoEscolar?'selected':''}>—</option><option ${a.situacaoEscolar==='Cursando'?'selected':''}>Cursando</option><option ${a.situacaoEscolar==='Concluído'?'selected':''}>Concluído</option></select></div>`,
-    observacoes: `<div class="field"><label>OBSERVAÇÕES</label><textarea id="fas-obs" rows="3">${a.observacoes||''}</textarea></div>`
-  };
-  return campos[key] || '';
-}
-function renderFichaSelfTabConteudo(){
-  const a = fichaSelfAtual.aluno;
-  const initials = currentStudent.nome.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
-  if(fichaSelfTabAtiva==='dados'){
-    const padrao = ['nomeSocial','nomeCompleto','nascimento','telefone','email','endereco','serie','tipoEscola','situacao','observacoes'];
-    const ordem = (Array.isArray(fichaSelfAtual.camposOrdem) && fichaSelfAtual.camposOrdem.length===padrao.length) ? fichaSelfAtual.camposOrdem : padrao;
-    return `<h3>Dados pessoais</h3>
-      <div class="profile-header" style="box-shadow:none; padding:0 0 18px; margin-bottom:18px; border:none; border-bottom:1px solid var(--border); border-radius:0;">
-        <div class="avatar-upload-wrap">
-          ${currentStudent.fotoUrl ? `<img class="avatar-lg avatar-photo" src="${currentStudent.fotoUrl}" onclick="openAvatarZoom('${currentStudent.fotoUrl}')">` : `<div class="avatar-lg">${initials}</div>`}
-          <button class="avatar-edit-btn" onclick="openPhotoChoiceModal('${currentStudent.id}')" title="Trocar foto">${icon('camera',13)}</button>
-        </div>
-        <div class="ph-info"><div class="ph-line">Foto de perfil</div></div>
-      </div>` +
-      ordem.map(k=>fichaSelfCampoHtml(k, a)).join('') +
-      `<div class="field">
-        <label>DOCUMENTO DO ALUNO</label>
-        ${a.documentoUrl ? `<div style="margin-bottom:6px; font-size:12px;"><a href="${a.documentoUrl}" target="_blank" style="color:var(--blue);">📎 ${a.documentoNome||'Ver arquivo'}</a></div>` : ''}
-        <input type="file" onchange="uploadDocumentoAlunoFichaSelf(event)">
-        <div id="fas-doc-status" style="font-size:11px; color:var(--muted); margin-top:4px;"></div>
-      </div>` +
-      `<button class="btn-primary" style="width:100%; margin-top:4px;" onclick="salvarFichaDadosSelf()">Salvar dados</button>`;
-  }
-  if(fichaSelfTabAtiva==='responsaveis'){
-    return `<h3>Responsáveis</h3>
-      <div class="table-scroll"><table>
-        <thead><tr><th>Nome</th><th>Parentesco</th><th>Telefone</th><th>Documento</th><th></th></tr></thead>
-        <tbody>${fichaSelfAtual.responsaveis.length ? fichaSelfAtual.responsaveis.map(r=>`
-          <tr>
-            <td>${r.nome}</td><td>${r.parentesco||''}</td><td>${r.telefone||''}</td>
-            <td>
-              ${r.documentoUrl ? `<a href="${r.documentoUrl}" target="_blank" style="color:var(--blue); font-size:11px; display:block; margin-bottom:4px;">📎 Ver</a>` : ''}
-              <input type="file" style="font-size:10px; width:100px;" onchange="uploadDocumentoResponsavelFichaSelf(event, ${r.row})">
-            </td>
-            <td><button class="btn-sm btn-outline-red" onclick="excluirResponsavelSelf(${r.row})">${icon('close',12)}</button></td>
-          </tr>`).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:12px;">Nenhum responsável cadastrado — ok para alunos maiores de 18 anos.</td></tr>`}</tbody>
-      </table></div>
-      <h3 style="margin-top:18px;">Adicionar responsável</h3>
-      <div class="field"><label>NOME</label><input id="fas-resp-nome"></div>
-      <div class="field"><label>PARENTESCO</label><input id="fas-resp-parentesco" placeholder="Mãe, Pai, Tutor..."></div>
-      <div class="field"><label>TELEFONE</label><input id="fas-resp-tel"></div>
-      <div class="field"><label>EMAIL</label><input id="fas-resp-email"></div>
-      <button class="btn-primary" style="width:100%;" onclick="adicionarResponsavelSelf()">Adicionar</button>
-    `;
-  }
-  if(fichaSelfTabAtiva==='seguranca'){
-    return `<h3>Acesso e segurança</h3>
-      <div class="field"><label>ID DO ALUNO</label><input value="${currentStudent.id}" disabled></div>
-      <div class="field"><label>SENHA ATUAL</label><div class="pass-field"><input id="sec-pass-atual" type="password"><button type="button" class="pass-toggle" onclick="togglePass('sec-pass-atual', this)">👁</button></div></div>
-      <div class="field"><label>NOVA SENHA (mínimo 4 caracteres)</label><div class="pass-field"><input id="sec-pass-nova" type="password"><button type="button" class="pass-toggle" onclick="togglePass('sec-pass-nova', this)">👁</button></div></div>
-      <div class="field"><label>CONFIRME A NOVA SENHA</label><div class="pass-field"><input id="sec-pass-confirma" type="password"><button type="button" class="pass-toggle" onclick="togglePass('sec-pass-confirma', this)">👁</button></div></div>
-      <button class="btn-primary" style="width:100%;" onclick="submitChangePassword()">Salvar nova senha</button>
-      <div id="changePassError" style="color:var(--red); font-size:12px; margin-top:8px; display:none;"></div>
-    `;
-  }
-  return '';
-}
-function calcularIdade(dataBR){
-  if(!dataBR) return null;
-  const partes = String(dataBR).split('/');
-  if(partes.length !== 3) return null;
-  const d = Number(partes[0]), m = Number(partes[1]), y = Number(partes[2]);
-  if(!d || !m || !y) return null;
-  const hoje = new Date();
-  let idade = hoje.getFullYear() - y;
-  const aniversarioEsteAno = new Date(hoje.getFullYear(), m-1, d);
-  if(hoje < aniversarioEsteAno) idade--;
-  return idade;
-}
-function atualizarIdadeDisplaySelf(){
-  const nascInput = document.getElementById('fas-nasc');
-  const idadeInput = document.getElementById('fas-idade');
-  if(!nascInput || !idadeInput) return;
-  const idade = calcularIdade(converterDateParaBR(nascInput.value));
-  idadeInput.value = idade !== null ? idade + ' anos' : '';
-}
-function converterDateParaBR(dataInput){
-  if(!dataInput) return '';
-  const [y,m,d] = dataInput.split('-');
-  return `${d}/${m}/${y}`;
-}
-async function salvarFichaDadosSelf(){
-  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const payload = {
-    id: currentStudent.id,
-    nomeSocial: document.getElementById('fas-nomeSocial').value.trim(),
-    nomeCompleto: document.getElementById('fas-nomeCompleto').value.trim(),
-    dataNascimento: converterDateParaBR(document.getElementById('fas-nasc').value),
-    telefone: document.getElementById('fas-tel').value.trim(),
-    email: document.getElementById('fas-email').value.trim(),
-    endereco: document.getElementById('fas-endereco').value.trim(),
-    serieEscolar: document.getElementById('fas-serie').value.trim(),
-    tipoEscola: document.getElementById('fas-tipoEscola').value,
-    situacaoEscolar: document.getElementById('fas-situacao').value,
-    observacoes: document.getElementById('fas-obs').value.trim()
-  };
-  const result = await callApi('atualizarFichaAlunoSelf', payload);
-  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar dados'; return; }
-  await refreshStudentData();
-  buildShell();
-  switchSection('perfil');
-}
-async function adicionarResponsavelSelf(){
-  const nome = document.getElementById('fas-resp-nome').value.trim();
-  if(!nome){ alert('Informe o nome do responsável.'); return; }
-  const btn = event.target; btn.disabled = true; btn.textContent = 'Adicionando...';
-  const result = await callApi('addResponsavelSelf', {
-    alunoId: currentStudent.id, nome,
-    parentesco: document.getElementById('fas-resp-parentesco').value.trim(),
-    telefone: document.getElementById('fas-resp-tel').value.trim(),
-    email: document.getElementById('fas-resp-email').value.trim()
-  });
-  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Adicionar'; return; }
-  renderPerfil();
-}
-async function excluirResponsavelSelf(row){
-  if(!confirm('Remover este responsável?')) return;
-  const result = await callApi('deleteResponsavelSelf', { row });
-  if(result.error){ alert('Erro: '+result.error); return; }
-  renderPerfil();
-}
-function lerArquivoBase64(file){
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-async function uploadDocumentoAlunoFichaSelf(event){
-  const file = event.target.files[0];
-  if(!file) return;
-  const statusEl = document.getElementById('fas-doc-status');
-  if(statusEl) statusEl.textContent = 'Enviando...';
-  try{
-    const base64 = await lerArquivoBase64(file);
-    const result = await callApi('uploadDocumento', { alunoId: currentStudent.id, base64, mimeType: file.type, fileName: file.name, tipo: 'aluno' });
-    if(result.error){ alert('Erro: '+result.error); if(statusEl) statusEl.textContent=''; return; }
-    fichaSelfAtual.aluno.documentoUrl = result.url;
-    fichaSelfAtual.aluno.documentoNome = result.fileName;
-    document.getElementById('perfilPanelContent').innerHTML = renderFichaSelfTabConteudo();
-  }catch(e){ alert('Erro ao enviar arquivo.'); if(statusEl) statusEl.textContent=''; }
-}
-async function uploadDocumentoResponsavelFichaSelf(event, row){
-  const file = event.target.files[0];
-  if(!file) return;
-  try{
-    const base64 = await lerArquivoBase64(file);
-    const result = await callApi('uploadDocumento', { row, base64, mimeType: file.type, fileName: file.name, tipo: 'responsavel' });
-    if(result.error){ alert('Erro: '+result.error); return; }
-    renderPerfil();
-  }catch(e){ alert('Erro ao enviar arquivo.'); }
-}
-function converterParaInputDate(dataBR){
-  if(!dataBR) return '';
-  const [d,m,y] = dataBR.split('/');
-  if(!d||!m||!y) return '';
-  return `${y}-${m}-${d}`;
-}
-async function submitChangePassword(){
-  const atual = document.getElementById('sec-pass-atual').value;
-  const nova = document.getElementById('sec-pass-nova').value;
-  const confirma = document.getElementById('sec-pass-confirma').value;
-  const errBox = document.getElementById('changePassError');
-  errBox.style.display = 'none';
-  if(nova !== confirma){ errBox.textContent = 'As senhas novas não coincidem.'; errBox.style.display='block'; return; }
-  const btn = event.target;
-  btn.disabled = true; btn.textContent = 'Salvando...';
-  const result = await callApi('alterarSenhaAluno', { studentId: currentStudent.id, senhaAtual: atual, senhaNova: nova });
-  if(result.error){ btn.disabled=false; btn.textContent='Salvar nova senha'; errBox.textContent = result.error; errBox.style.display='block'; return; }
-  btn.disabled=false; btn.textContent='Salvar nova senha';
-  document.getElementById('sec-pass-atual').value = '';
-  document.getElementById('sec-pass-nova').value = '';
-  document.getElementById('sec-pass-confirma').value = '';
-  alert('Senha alterada com sucesso!');
-}
-
-/* ================= SALA DE AULAS: cards + modal 100% tela ================= */
-let aulasDataCache = [];
-let aulaModalSlides = [];
-let aulaModalIndex = 0;
-
-async function loadDisciplinas(){
-  const box = document.getElementById('aulasDisciplinasContainer');
-  if(!box) return;
-  box.innerHTML = `<div style="font-size:12px; color:var(--muted); text-align:center; padding:20px 0;">Carregando...</div>`;
-  const list = await callApi('listDisciplinasPublic', { curso: currentStudent ? currentStudent.curso : '' });
-  if(!Array.isArray(list) || list.length===0){
-    box.innerHTML = `<div class="empty-hint">Nenhuma aula disponível ainda para este curso.</div>`;
-    return;
-  }
-  aulasDataCache = list.map(d=>({ disciplina:d, componentes:[] }));
-  box.innerHTML = list.map((d,i)=>`
-    <div class="sala-aulas-section">
-      <div class="sala-aulas-head"><div class="ic">${icon('book',16)}</div><h3>${d.Nome}</h3></div>
-      <div class="aula-cards-row" id="aulaCardsRow-${i}">
-        <div class="aula-card overview">
-          ${d.Imagem_URL ? `<img src="${d.Imagem_URL}">` : `<div class="aula-card-ph">${icon('book',26)}</div>`}
-          <div class="aula-card-body">
-            <div class="aula-card-title">${d.Nome}</div>
-            ${d.Descricao ? `<div class="aula-card-desc">${d.Descricao.slice(0,90)}</div>` : ''}
-          </div>
-          <button class="aula-card-btn" onclick="openAulaModal(${i},null)">Saiba mais sobre o curso</button>
-        </div>
-        <div class="aula-loading-ph" style="font-size:11px; color:var(--muted); padding:20px; flex-shrink:0;">Carregando aulas...</div>
-      </div>
-      <div class="aula-dots" id="aulaDots-${i}"></div>
-    </div>`).join('');
-  list.forEach((d,i)=>loadComponentesDaDisciplina(d,i));
-}
-
-async function loadComponentesDaDisciplina(d, i){
-  const comps = await callApi('listComponentesPublic', { disciplina: d.Nome });
-  const row = document.getElementById(`aulaCardsRow-${i}`);
-  if(!row) return;
-  aulasDataCache[i].componentes = Array.isArray(comps) ? comps : [];
-  row.querySelectorAll('.aula-card:not(.overview)').forEach(e=>e.remove());
-  const loading = row.querySelector('.aula-loading-ph');
-  if(loading) loading.remove();
-  if(!Array.isArray(comps) || comps.length===0){
-    row.insertAdjacentHTML('beforeend', `<div style="font-size:11px; color:var(--muted); padding:20px; flex-shrink:0;">Nenhuma aula cadastrada ainda.</div>`);
-    initAulaDots(i);
-    return;
-  }
-  comps.forEach((c,ci)=>{
-    row.insertAdjacentHTML('beforeend', `
-      <div class="aula-card">
-        ${c.Imagem_URL ? `<img src="${c.Imagem_URL}">` : `<div class="aula-card-ph">${icon('cursos',26)}</div>`}
-        <div class="aula-card-body">
-          <div class="aula-card-title">${c.Nome}</div>
-          ${c.Descricao ? `<div class="aula-card-desc">${String(c.Descricao).slice(0,90)}</div>` : ''}
-        </div>
-        <button class="aula-card-btn" onclick="openAulaModal(${i}, '${c.ID}')">Acessa aula</button>
-      </div>`);
-  });
-  initAulaDots(i);
-}
-
-function initAulaDots(i){
-  const row = document.getElementById(`aulaCardsRow-${i}`);
-  const dotsBox = document.getElementById(`aulaDots-${i}`);
-  if(!row || !dotsBox) return;
-  const cards = Array.from(row.querySelectorAll('.aula-card'));
-  if(cards.length <= 1){ dotsBox.innerHTML = ''; return; }
-  dotsBox.innerHTML = cards.map((_,ci)=>`<button class="aula-dot" data-idx="${ci}" onclick="scrollAulaCard(${i},${ci})" aria-label="Ir para o card ${ci+1}"></button>`).join('');
-  updateAulaDotsActive(i);
-  row.onscroll = () => {
-    clearTimeout(row._dotTimer);
-    row._dotTimer = setTimeout(()=>updateAulaDotsActive(i), 100);
-  };
-}
-function scrollAulaCard(i, ci){
-  const row = document.getElementById(`aulaCardsRow-${i}`);
-  const card = row ? row.querySelectorAll('.aula-card')[ci] : null;
-  if(card) card.scrollIntoView({ behavior:'smooth', inline:'start', block:'nearest' });
-}
-function updateAulaDotsActive(i){
-  const row = document.getElementById(`aulaCardsRow-${i}`);
-  const dotsBox = document.getElementById(`aulaDots-${i}`);
-  if(!row || !dotsBox) return;
-  const cards = Array.from(row.querySelectorAll('.aula-card'));
-  let closest = 0, closestDist = Infinity;
-  cards.forEach((c,ci)=>{
-    const dist = Math.abs(c.offsetLeft - row.scrollLeft);
-    if(dist < closestDist){ closestDist = dist; closest = ci; }
-  });
-  dotsBox.querySelectorAll('.aula-dot').forEach((dot,ci)=> dot.classList.toggle('active', ci===closest));
-}
-
-async function openAulaModal(discIndex, componentId){
-  const data = aulasDataCache[discIndex];
-  if(!data) return;
-
-  if(!componentId){
-    const d = data.disciplina;
-    aulaModalSlides = [{ type:'overview', nome:d.Nome, imagem:d.Imagem_URL, video:d.Video_URL, texto:d.Descricao }];
-  } else {
-    const c = (data.componentes || []).find(x=>x.ID===componentId);
-    if(!c) return;
-    const slides = (Array.isArray(c.slides) && c.slides.length) ? c.slides : [{ descricao:c.Descricao||'', detalhes:c.Detalhes||'', imagemUrl:c.Imagem_URL||'' }];
-    aulaModalSlides = slides.map((sl,idx)=>({ type:'componente', nome: sl.titulo || c.Nome, imagem: sl.imagemUrl || c.Imagem_URL, video: sl.videoUrl || '', descricao: sl.descricao, labelSobre: sl.labelSobre, detalhes: sl.detalhes, labelDetalhes: sl.labelDetalhes, parte: idx+1, totalPartes: slides.length }));
-  }
-  aulaModalIndex = 0;
-  renderAulaModal();
-}
-
-function renderAulaModal(){
-  document.body.classList.add('aula-modal-open');
-  document.getElementById('modalRoot').innerHTML = `
-    <div class="aula-modal-bg">
-      <button class="aula-modal-close" onclick="closeAulaModal()">${icon('close',16)}</button>
-      <div class="aula-modal-inner" id="aulaModalInner"></div>
-      <div class="aula-modal-nav">
-        <button class="aula-nav-btn" onclick="aulaModalPrev()">‹</button>
-        <div class="aula-modal-dots" id="aulaModalDots"></div>
-        <button class="aula-nav-btn" onclick="aulaModalNext()">›</button>
-      </div>
-    </div>`;
-  renderAulaModalSlide();
-}
-
-function renderAulaMidia(s, iconePlaceholder){
-  if(s.video){
-    const url = String(s.video).trim();
-    const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/);
-    if(yt){
-      return `<div style="position:relative; width:100%; height:100%;">
-        <iframe src="https://www.youtube.com/embed/${yt[1]}" style="width:100%; height:100%; border:0; display:block;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-        <a href="https://www.youtube.com/watch?v=${yt[1]}" target="_blank" rel="noopener" style="position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.75); color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11px; padding:7px 12px; border-radius:20px; text-decoration:none; display:flex; align-items:center; gap:5px;">▶ Abrir no YouTube</a>
-      </div>`;
-    }
-    if(url.indexOf('drive.google.com') > -1){
-      let embedUrl = url;
-      if(url.indexOf('/preview') === -1){
-        const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-        if(m) embedUrl = 'https://drive.google.com/file/d/' + m[1] + '/preview';
-      }
-      return `<div style="position:relative; width:100%; height:100%;">
-        <iframe src="${embedUrl}" style="width:100%; height:100%; border:0; display:block;" allow="autoplay" allowfullscreen></iframe>
-        <a href="${url}" target="_blank" rel="noopener" style="position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.75); color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11px; padding:7px 12px; border-radius:20px; text-decoration:none;">↗ Abrir vídeo</a>
-      </div>`;
-    }
-    return `<video src="${url}" controls style="width:100%; height:100%; object-fit:contain; background:#000;"></video>`;
-  }
-  if(s.imagem) return `<img src="${s.imagem}">`;
-  return `<div class="aula-slide-ph">${iconePlaceholder}</div>`;
-}
-function renderAulaModalSlide(){
-  const s = aulaModalSlides[aulaModalIndex];
-  const inner = document.getElementById('aulaModalInner');
-  if(!inner || !s) return;
-  if(s.type==='overview'){
-    inner.innerHTML = `
-      <div class="aula-slide-img">${renderAulaMidia(s, icon('book',48))}</div>
-      <div class="aula-slide-content">
-        <div class="aula-slide-eyebrow">Visão geral</div>
-        <h2>${s.nome}</h2>
-        <p style="white-space:pre-wrap;">${s.texto || 'Ainda não há uma descrição detalhada para esta aula.'}</p>
-      </div>`;
-  } else {
-    inner.innerHTML = `
-      <div class="aula-slide-img">${renderAulaMidia(s, icon('cursos',48))}</div>
-      <div class="aula-slide-content">
-        <div class="aula-slide-eyebrow">Aula${s.totalPartes>1 ? ' · parte ' + s.parte + '/' + s.totalPartes : ''}</div>
-        <h2>${s.nome}</h2>
-        ${s.descricao ? `<h4>${s.labelSobre || 'Sobre'}</h4><p>${s.descricao}</p>` : ''}
-        ${s.detalhes ? `<h4>${s.labelDetalhes || 'Detalhes'}</h4><p style="white-space:pre-wrap;">${s.detalhes}</p>` : ''}
-        ${(!s.descricao && !s.detalhes) ? `<p style="opacity:0.5;">Este slide ainda não tem conteúdo cadastrado.</p>` : ''}
-      </div>`;
-  }
-  const dots = document.getElementById('aulaModalDots');
-  if(dots) dots.innerHTML = aulaModalSlides.map((_,i)=>`<div class="aula-dot ${i===aulaModalIndex?'on':''}" onclick="aulaModalGoTo(${i})"></div>`).join('');
-  const btns = document.querySelectorAll('.aula-nav-btn');
-  if(btns.length===2){ btns[0].disabled = aulaModalIndex===0; btns[1].disabled = aulaModalIndex===aulaModalSlides.length-1; }
-}
-function aulaModalPrev(){ if(aulaModalIndex>0){ aulaModalIndex--; renderAulaModalSlide(); } }
-function aulaModalNext(){ if(aulaModalIndex<aulaModalSlides.length-1){ aulaModalIndex++; renderAulaModalSlide(); } }
-function aulaModalGoTo(i){ aulaModalIndex=i; renderAulaModalSlide(); }
-function closeAulaModal(){
-  document.getElementById('modalRoot').innerHTML='';
-  document.body.classList.remove('aula-modal-open');
-}
-
-/* ================= FREQUÊNCIA ================= */
-async function abrirMinhaFrequencia(){
-  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:420px; text-align:center;"><p style="padding:30px 0; color:var(--muted);">Carregando...</p></div></div>`;
-  const r = await callApi('getFrequenciaAluno', { id: loggedStudent.id });
-  if(r.error){ document.getElementById('modalRoot').innerHTML = `<div class="modal-bg" onclick="closeModal()"><div class="modal"><p>Erro: ${r.error}</p></div></div>`; return; }
-  const cores = { 'Presente':'var(--green)', 'Falta':'var(--red)', 'Ainda não registrada':'var(--muted)' };
-  document.getElementById('modalRoot').innerHTML = `
-    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-      <div class="modal" style="max-width:420px;">
-        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
-        <h3>Minha frequência</h3>
-        <div style="display:flex; gap:10px; margin-bottom:16px;">
-          <div style="flex:1; background:var(--surface-2); border-radius:10px; padding:12px; text-align:center;"><div style="font-size:20px; font-weight:700; color:var(--green);">${r.presencas}</div><div style="font-size:10.5px; color:var(--muted);">presenças</div></div>
-          <div style="flex:1; background:var(--surface-2); border-radius:10px; padding:12px; text-align:center;"><div style="font-size:20px; font-weight:700; color:var(--red);">${r.faltas}</div><div style="font-size:10.5px; color:var(--muted);">faltas</div></div>
-        </div>
-        <div style="max-height:280px; overflow-y:auto;">
-          ${r.detalhado.length ? r.detalhado.map(d=>`
-            <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border);">
-              <div><b style="font-size:13px;">${d.titulo}</b><div style="font-size:10.5px; color:var(--muted);">${d.data}</div></div>
-              <span style="font-size:11.5px; font-weight:700; color:${cores[d.status]||'var(--muted)'};">${d.status}</span>
-            </div>`).join('') : `<div style="font-size:12px; color:var(--muted); text-align:center; padding:14px 0;">Nenhuma chamada registrada ainda.</div>`}
-        </div>
-      </div>
-    </div>`;
-}
-
-/* ================= UPLOAD DE FOTO ================= */
-function openAvatarZoom(url){
-  document.getElementById('modalRoot').innerHTML = `
-    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-      <div style="position:relative; max-width:90vw; max-height:90vh;">
-        <button onclick="closeModal()" style="position:absolute; top:-14px; right:-14px; width:34px; height:34px; border-radius:50%; background:var(--blue); border:3px solid #fff; color:#fff; font-size:15px; font-weight:700; cursor:pointer;">${icon('close',14)}</button>
-        <img src="${url}" style="max-width:90vw; max-height:90vh; border-radius:16px; display:block;">
-      </div>
-    </div>`;
-}
-function openPhotoChoiceModal(studentId){
-  document.getElementById('modalRoot').innerHTML = `
-    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-      <div class="modal" style="max-width:340px; text-align:center;">
-        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
-        <h3>Alterar foto</h3>
-        <button class="btn-primary" style="width:100%; margin-bottom:10px;" onclick="closeModal(); document.getElementById('photoInputCamera').click();">📷 Tirar foto</button>
-        <button class="btn-primary" style="width:100%; background:var(--surface-2); color:var(--ink); box-shadow:none;" onclick="closeModal(); document.getElementById('photoInputGallery').click();">🖼️ Escolher da galeria</button>
-        <input type="file" id="photoInputCamera" accept="image/*" capture="user" style="display:none;" onchange="handlePhotoUpload(event, '${studentId}')">
-        <input type="file" id="photoInputGallery" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event, '${studentId}')">
-      </div>
-    </div>`;
-}
-async function handlePhotoUpload(event, studentId){
-  const file = event.target.files[0];
-  if(!file) return;
-  const dataUrl = await new Promise((resolve, reject)=>{
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const size = 300;
-        const canvas = document.createElement('canvas');
-        canvas.width = size; canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        const scale = Math.max(size/img.width, size/img.height);
-        const w = img.width*scale, h = img.height*scale;
-        ctx.drawImage(img, (size-w)/2, (size-h)/2, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.85));
-      };
-      img.onerror = reject;
-      img.src = reader.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-  const result = await callApi('uploadPhoto', { id: studentId, imageBase64: dataUrl, mimeType: 'image/jpeg' });
-  if(result.error){ alert('Erro ao enviar foto: ' + result.error); return; }
-  closeModal();
-  await refreshStudentData();
-  buildShell();
-  switchSection(currentSection);
-}
-
-function closeModal() { document.getElementById('modalRoot').innerHTML = ''; document.body.classList.remove('aula-modal-open'); }
-
-window.onload = renderStudentGate;
+  if(saved) window.location.href = 'aluno-adulto.html';
+})();
 </script>
 </body>
 </html>
