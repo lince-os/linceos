@@ -90,6 +90,7 @@
   .art-caption h3{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:19px; color:#fff; margin:0; line-height:1.35; }
 </style>
 </head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <body>
 
 <div class="split">
@@ -168,6 +169,19 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Estabelece a sessão real do Supabase por trás, silenciosamente — se falhar, não afeta
+// o login (a senha antiga continua sendo quem decide se pode entrar). É uma "migração
+// preguiçosa": a conta Supabase do aluno vai sendo criada/atualizada a cada login bem-sucedido.
+async function sincronizarSessaoSupabase(email, senha){
+  if(!email) return;
+  try{ await supabaseClient.auth.signInWithPassword({ email, password: senha }); }
+  catch(e){ console.error('Falha ao sincronizar sessão Supabase:', e); }
+}
+
 const depoimentos = [
   { texto:'Toda semana eu ganho XP montando circuito de verdade. É muito mais legal que jogo de celular!', nome:'Lucas, 11 anos', papel:'Turma TSAB2 — Introdução à Eletrônica', inicial:'L' },
   { texto:'Eu gosto de ver meu nome no ranking da turma. Já cheguei no nível 3!', nome:'Sofia, 9 anos', papel:'Turma TSAB1 — Introdução à Eletrônica', inicial:'S' },
@@ -214,6 +228,7 @@ async function doStudentLogin(){
   btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
 
   if(result.error){ errBox.textContent = result.error; return; }
+  await sincronizarSessaoSupabase(result._supabaseEmail, pass);
   sessionStorage.setItem('loggedStudent', JSON.stringify(result));
   window.location.href = result.publico === 'Adulto' ? 'aluno-adulto.html' : 'aluno.html';
 }
