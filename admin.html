@@ -315,6 +315,16 @@ function renderAdminGate(){
   }
   window.location.href = 'admin-login.html';
 }
+// O access_token do Supabase expira (~1h) e o supabase-js renova ele sozinho por trás dos
+// panos, mas sem isso aqui o "adminPassword" ficava congelado no valor antigo pra sempre —
+// aí chamadas via sb.rpc(...) passavam um token expirado, e as RPCs (ex: admin_get_leads_data)
+// voltavam com dado vazio (não erro), o que fazia o painel parecer "sem leads" silenciosamente.
+sb.auth.onAuthStateChange((event, session) => {
+  if(session && session.access_token){
+    adminPassword = session.access_token;
+    sessionStorage.setItem('adminPassword', session.access_token);
+  }
+});
 function adminLogout(){
   sessionStorage.removeItem('adminPassword');
   sessionStorage.removeItem('adminNome');
@@ -2068,6 +2078,11 @@ async function criarEstagio(){
 
 async function loadLeadsData(){
   try{
+    const { data: sessData } = await sb.auth.getSession();
+    if(sessData && sessData.session && sessData.session.access_token){
+      adminPassword = sessData.session.access_token;
+      sessionStorage.setItem('adminPassword', adminPassword);
+    }
     const r = await sb.rpc('admin_get_leads_data', { p_password: adminPassword });
     if(r.error){
       const root = document.getElementById('kanbanRoot');
