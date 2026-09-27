@@ -133,7 +133,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5bXlnZ2xod2ZxZmVmYXpheGRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwNzUyODQsImV4cCI6MjEwMTY1MTI4NH0.Fo0gIT_gggaeETxnWLP6bVLPp-rJpU43WekDypBaLxQ';
+const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN'; // era a chave JWT legada — trocada pra bater com o resto do site
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
@@ -336,12 +336,7 @@ function selectChip(id, valor){
 }
 
 async function submitLead(){
-  goTo(steps.findIndex(s=>s.id==='thanks'));
-  const wa = respostas.whatsapp.replace(/\D/g,'');
-  const waFull = wa.startsWith('55') ? wa : ('55'+wa);
-  const link = document.getElementById('thanksWaLink');
-  if(link) link.href = `https://wa.me/${waFull}`;
-  await sb.rpc('public_submit_lead', {
+  const { error } = await sb.rpc('public_submit_lead', {
     p_nome: respostas.nome,
     p_whatsapp: respostas.whatsapp,
     p_email: respostas.email,
@@ -350,6 +345,26 @@ async function submitLead(){
     p_curso_interesse: respostas.curso_interesse,
     p_observacoes: respostas.observacoes
   });
+
+  if (error) {
+    console.error('Falha ao salvar lead no Supabase:', error);
+    const idx = steps.findIndex(s=>s.id==='thanks');
+    const el = document.getElementById(`step-${steps[idx].id}`);
+    goTo(idx);
+    // mostra o erro na própria tela de agradecimento, em vez de fingir que deu certo
+    const sub = el ? el.querySelector('.thanks-sub') : null;
+    if (sub) {
+      sub.textContent = 'Seus dados foram preenchidos, mas não conseguimos salvar agora. Chama a gente direto pelo WhatsApp, por favor — não perde o que você digitou.';
+      sub.style.color = 'var(--red)';
+    }
+    return;
+  }
+
+  goTo(steps.findIndex(s=>s.id==='thanks'));
+  const wa = respostas.whatsapp.replace(/\D/g,'');
+  const waFull = wa.startsWith('55') ? wa : ('55'+wa);
+  const link = document.getElementById('thanksWaLink');
+  if(link) link.href = `https://wa.me/${waFull}`;
 }
 
 document.addEventListener('keydown', (e)=>{
