@@ -295,6 +295,7 @@ function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
 let adminStudentsCache = [], adminPartnersCache = [], adminTurmasCache = [], adminInstructorsCache = [], adminConquistasCache = [];
 let adminCursosDetalhadoCache = [];
 let adminProjetosCache = [], adminNovidadesCache = [], adminFormulariosCache = [], adminCursosCache = [], adminRecompensasCache = [], adminResgatesCache = [], adminAniversariantesCache = [], adminMateriaisCache = [], adminDisciplinasCache = [], adminComponentesCache = [];
+let lojaCursosCache = [], lojaCursosCarregado = false;
 let adminDesafiosCache = [];
 let adminQuizQuestionCount = 0;
 
@@ -397,6 +398,7 @@ const MENU = [
   { section:'cursos',      icon:'cursos',      label:'Cursos' },
   { section:'instrutores', icon:'instrutores', label:'Instrutores' },
   { section:'parceiros',   icon:'parceiros',   label:'Parceiros' },
+  { section:'loja',        icon:'wallet',      label:'Loja' },
   { section:'leads',       icon:'leads',       label:'Leads (CRM)' },
   { section:'conquistas',  icon:'conquistas',  label:'Conquistas' },
   { section:'recompensas', icon:'recompensas', label:'Recompensas' },
@@ -489,14 +491,14 @@ function switchSection(section){
     dashboard: renderSectionDashboard, alunos: renderSectionAlunos, cursos: renderSectionCursos,
     turmas: renderSectionCursos, instrutores: renderSectionInstrutores, parceiros: renderSectionParceiros,
     conquistas: renderSectionConquistas, recompensas: renderSectionRecompensas, site: renderSectionSite,
-    leads: renderSectionLeads, acessos: renderSectionAcessos
+    leads: renderSectionLeads, acessos: renderSectionAcessos, loja: renderSectionLoja
   };
   Object.keys(chartInstances).forEach(destroyChart);
   (map[section] || renderSectionDashboard)();
   window.scrollTo({top:0, behavior:'instant'});
 }
 
-const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', instrutores:'Instrutores', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)', acessos:'Solicitações de Acesso' };
+const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', instrutores:'Instrutores', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)', acessos:'Solicitações de Acesso', loja:'Loja' };
 function pageHead(section){
   return `<div class="page-head"><h1>${MENU_TITLES[section]}</h1><div class="breadcrumb">Painel <b>›</b> ${MENU_TITLES[section]}</div></div>`;
 }
@@ -1917,6 +1919,153 @@ async function setAcessoParceiro(id, liberado, btn){
   const result = await callApi('setPartnerAccess', { password: adminPassword, id, liberado });
   if(result.error){ alert('Erro: ' + result.error); }
   await refreshParceiroAcessoUI();
+}
+
+/* ================= LOJA (Fase B: card Cursos) ================= */
+function formatarPrecoCentavos(centavos){
+  centavos = Number(centavos) || 0;
+  if(centavos === 0) return 'Gratuito';
+  return 'R$ ' + (centavos/100).toFixed(2).replace('.', ',');
+}
+function acessoDiasLabel(dias){
+  if(!dias && dias !== 0) return 'Vitalício';
+  if(dias === 0) return 'Vitalício';
+  if(dias === 180) return '6 meses';
+  if(dias === 365) return '1 ano';
+  return dias + ' dias';
+}
+async function renderSectionLoja(){
+  document.getElementById('pageArea').innerHTML = `
+    ${pageHead('loja')}
+    <div class="stats-row" style="cursor:pointer;">
+      <div class="stat-card" onclick="abrirLojaCursos()">
+        <div class="stat-label">${icon('cursos',13)} CURSOS</div>
+        <div class="stat-value" id="lojaCursosStat">…</div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Gerenciar disponibilidade e preço</div>
+      </div>
+      <div class="stat-card" style="opacity:.55; cursor:default;">
+        <div class="stat-label">${icon('book',13)} E-BOOKS</div>
+        <div class="stat-value">0</div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Em construção — próxima fase</div>
+      </div>
+      <div class="stat-card" style="opacity:.55; cursor:default;">
+        <div class="stat-label">${icon('gift',13)} PRODUTOS</div>
+        <div class="stat-value">0</div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Em construção — próxima fase</div>
+      </div>
+    </div>
+    <div id="lojaCursosPanel"></div>
+  `;
+  await abrirLojaCursos();
+}
+async function carregarLojaCursos(forcar){
+  if(lojaCursosCarregado && !forcar) return;
+  const r = await sb.rpc('admin_listar_produtos_cursos', { p_password: adminPassword });
+  if(r.error){
+    document.getElementById('lojaCursosPanel').innerHTML = `<div class="panel"><div class="empty-hint">Erro ao carregar cursos da loja: ${r.error.message}</div></div>`;
+    return false;
+  }
+  lojaCursosCache = r.data || [];
+  lojaCursosCarregado = true;
+  return true;
+}
+async function abrirLojaCursos(){
+  const statEl = document.getElementById('lojaCursosStat');
+  const ok = await carregarLojaCursos();
+  if(statEl) statEl.textContent = lojaCursosCache.filter(c=>c.disponivel).length + ' / ' + lojaCursosCache.length;
+  if(ok) renderLojaCursosLista();
+}
+function renderLojaCursosLista(){
+  const panel = document.getElementById('lojaCursosPanel');
+  if(!panel) return;
+  panel.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h3>Cursos na loja</h3></div>
+      ${lojaCursosCache.length ? `<div class="course-grid">${lojaCursosCache.map(lojaCursoCardHtml).join('')}</div>`
+        : `<div class="empty-hint">Nenhum curso cadastrado na plataforma ainda.</div>`}
+    </div>`;
+}
+function lojaCursoCardHtml(c){
+  const nomeEsc = c.curso.replace(/'/g,"\\'");
+  return `
+    <div class="course-card" style="cursor:default;">
+      <div class="course-card-top">
+        <h4 style="cursor:pointer;" onclick="openLojaCursoForm('${nomeEsc}')">${c.curso}</h4>
+        <span class="status-pill clickable ${c.disponivel?'active':'inactive'}" onclick="toggleLojaCursoDisponivel('${nomeEsc}')">
+          <span class="dot"></span>${c.disponivel?'DISPONÍVEL':'INDISPONÍVEL'}
+        </span>
+      </div>
+      <div class="course-card-meta">${formatarPrecoCentavos(c.preco_centavos)}${c.preco_centavos>0 ? ' · '+acessoDiasLabel(c.acesso_dias) : ''}</div>
+      <div class="course-card-foot">
+        <span onclick="openLojaCursoForm('${nomeEsc}')" style="cursor:pointer;">${icon('edit',13)} Editar na loja</span>
+      </div>
+    </div>`;
+}
+async function toggleLojaCursoDisponivel(nomeCurso){
+  const c = lojaCursosCache.find(x=>x.curso===nomeCurso);
+  if(!c) return;
+  const r = await sb.rpc('admin_upsert_produto_curso', {
+    p_password: adminPassword, p_curso: nomeCurso, p_disponivel: !c.disponivel,
+    p_preco_centavos: c.preco_centavos || 0, p_acesso_dias: c.acesso_dias || null
+  });
+  if(r.error){ alert('Erro: ' + r.error.message); return; }
+  await carregarLojaCursos(true);
+  renderLojaCursosLista();
+  const statEl = document.getElementById('lojaCursosStat');
+  if(statEl) statEl.textContent = lojaCursosCache.filter(x=>x.disponivel).length + ' / ' + lojaCursosCache.length;
+}
+function openLojaCursoForm(nomeCurso){
+  const c = lojaCursosCache.find(x=>x.curso===nomeCurso);
+  if(!c) return;
+  const pago = (c.preco_centavos||0) > 0;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+        <h3>${c.curso}</h3>
+        <div class="field"><label>DISPONÍVEL NA LOJA</label>
+          <select id="loja-curso-disponivel">
+            <option value="1" ${c.disponivel?'selected':''}>Sim</option>
+            <option value="0" ${!c.disponivel?'selected':''}>Não</option>
+          </select>
+        </div>
+        <div class="field"><label>TIPO</label>
+          <select id="loja-curso-tipo" onchange="document.getElementById('loja-curso-preco-wrap').style.display = this.value==='pago' ? 'block' : 'none';">
+            <option value="gratuito" ${!pago?'selected':''}>Gratuito</option>
+            <option value="pago" ${pago?'selected':''}>Pago</option>
+          </select>
+        </div>
+        <div id="loja-curso-preco-wrap" style="display:${pago?'block':'none'};">
+          <div class="field"><label>PREÇO (R$)</label><input id="loja-curso-preco" type="number" min="0" step="0.01" value="${((c.preco_centavos||0)/100).toFixed(2)}"></div>
+          <div class="field"><label>PERÍODO DE ACESSO</label>
+            <select id="loja-curso-acesso">
+              <option value="180" ${c.acesso_dias===180?'selected':''}>6 meses</option>
+              <option value="365" ${(!c.acesso_dias || c.acesso_dias===365)?'selected':''}>1 ano</option>
+              <option value="" ${c.acesso_dias===null?'selected':''}>Vitalício</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-primary" style="width:100%;" onclick="salvarLojaCurso('${nomeCurso.replace(/'/g,"\\'")}')">Salvar</button>
+      </div>
+    </div>`;
+}
+async function salvarLojaCurso(nomeCurso){
+  const disponivel = document.getElementById('loja-curso-disponivel').value === '1';
+  const pago = document.getElementById('loja-curso-tipo').value === 'pago';
+  const precoReais = pago ? parseFloat(document.getElementById('loja-curso-preco').value || '0') : 0;
+  const acessoValRaw = document.getElementById('loja-curso-acesso').value;
+  const acessoDias = pago && acessoValRaw !== '' ? parseInt(acessoValRaw, 10) : null;
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const r = await sb.rpc('admin_upsert_produto_curso', {
+    p_password: adminPassword, p_curso: nomeCurso, p_disponivel: disponivel,
+    p_preco_centavos: Math.round((precoReais||0) * 100), p_acesso_dias: acessoDias
+  });
+  if(r.error){ alert('Erro: ' + r.error.message); btn.disabled=false; btn.textContent='Salvar'; return; }
+  closeModal();
+  await carregarLojaCursos(true);
+  renderLojaCursosLista();
+  const statEl = document.getElementById('lojaCursosStat');
+  if(statEl) statEl.textContent = lojaCursosCache.filter(x=>x.disponivel).length + ' / ' + lojaCursosCache.length;
 }
 
 async function renderSectionLeads(){
