@@ -296,6 +296,7 @@ let adminStudentsCache = [], adminPartnersCache = [], adminTurmasCache = [], adm
 let adminCursosDetalhadoCache = [];
 let adminProjetosCache = [], adminNovidadesCache = [], adminFormulariosCache = [], adminCursosCache = [], adminRecompensasCache = [], adminResgatesCache = [], adminAniversariantesCache = [], adminMateriaisCache = [], adminDisciplinasCache = [], adminComponentesCache = [];
 let lojaCursosCache = [], lojaCursosCarregado = false;
+let pedidosCache = [];
 let adminDesafiosCache = [];
 let adminQuizQuestionCount = 0;
 
@@ -398,7 +399,8 @@ const MENU = [
   { section:'cursos',      icon:'cursos',      label:'Cursos' },
   { section:'instrutores', icon:'instrutores', label:'Instrutores' },
   { section:'parceiros',   icon:'parceiros',   label:'Parceiros' },
-  { section:'loja',        icon:'wallet',      label:'Loja' },
+  { section:'loja',        icon:'gift',        label:'Loja' },
+  { section:'financeiro',  icon:'wallet',      label:'Financeiro' },
   { section:'leads',       icon:'leads',       label:'Leads (CRM)' },
   { section:'conquistas',  icon:'conquistas',  label:'Conquistas' },
   { section:'recompensas', icon:'recompensas', label:'Recompensas' },
@@ -491,14 +493,14 @@ function switchSection(section){
     dashboard: renderSectionDashboard, alunos: renderSectionAlunos, cursos: renderSectionCursos,
     turmas: renderSectionCursos, instrutores: renderSectionInstrutores, parceiros: renderSectionParceiros,
     conquistas: renderSectionConquistas, recompensas: renderSectionRecompensas, site: renderSectionSite,
-    leads: renderSectionLeads, acessos: renderSectionAcessos, loja: renderSectionLoja
+    leads: renderSectionLeads, acessos: renderSectionAcessos, loja: renderSectionLoja, financeiro: renderSectionFinanceiro
   };
   Object.keys(chartInstances).forEach(destroyChart);
   (map[section] || renderSectionDashboard)();
   window.scrollTo({top:0, behavior:'instant'});
 }
 
-const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', instrutores:'Instrutores', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)', acessos:'Solicitações de Acesso', loja:'Loja' };
+const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', instrutores:'Instrutores', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)', acessos:'Solicitações de Acesso', loja:'Loja', financeiro:'Financeiro' };
 function pageHead(section){
   return `<div class="page-head"><h1>${MENU_TITLES[section]}</h1><div class="breadcrumb">Painel <b>›</b> ${MENU_TITLES[section]}</div></div>`;
 }
@@ -2066,6 +2068,133 @@ async function salvarLojaCurso(nomeCurso){
   renderLojaCursosLista();
   const statEl = document.getElementById('lojaCursosStat');
   if(statEl) statEl.textContent = lojaCursosCache.filter(x=>x.disponivel).length + ' / ' + lojaCursosCache.length;
+}
+
+/* ================= FINANCEIRO (Fase C) ================= */
+const STATUS_PEDIDO_META = {
+  pago:        { label:'PAGO',        cls:'active' },
+  gratuito:    { label:'GRATUITO',    cls:'active' },
+  pendente:    { label:'PENDENTE',    cls:'inactive' },
+  cancelado:   { label:'CANCELADO',   cls:'inactive' },
+  reembolsado: { label:'REEMBOLSADO', cls:'inactive' }
+};
+async function renderSectionFinanceiro(){
+  document.getElementById('pageArea').innerHTML = `
+    ${pageHead('financeiro')}
+    <div class="admin-actions">
+      <button onclick="openNovoPedidoForm()">${icon('plus',14)} Registrar venda</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">TOTAL DE PEDIDOS</div><div class="stat-value" id="finTotalPedidos">…</div></div>
+      <div class="stat-card"><div class="stat-label">PAGOS</div><div class="stat-value" id="finTotalPagos">…</div></div>
+      <div class="stat-card"><div class="stat-label">GRATUITOS</div><div class="stat-value" id="finTotalGratuitos">…</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Pedidos</h3></div>
+      <div id="finPedidosPanel" class="table-scroll"><div class="empty-hint">Carregando pedidos...</div></div>
+    </div>
+  `;
+  await carregarPedidos();
+  renderPedidosTabela();
+}
+async function carregarPedidos(){
+  const r = await sb.rpc('admin_listar_pedidos', { p_password: adminPassword });
+  if(r.error){
+    document.getElementById('finPedidosPanel').innerHTML = `<div class="empty-hint">Erro ao carregar pedidos: ${r.error.message}</div>`;
+    return false;
+  }
+  pedidosCache = r.data || [];
+  return true;
+}
+function renderPedidosTabela(){
+  document.getElementById('finTotalPedidos').textContent = pedidosCache.length;
+  document.getElementById('finTotalPagos').textContent = pedidosCache.filter(p=>p.status==='pago').length;
+  document.getElementById('finTotalGratuitos').textContent = pedidosCache.filter(p=>p.status==='gratuito').length;
+  const panel = document.getElementById('finPedidosPanel');
+  if(!pedidosCache.length){ panel.innerHTML = `<div class="empty-hint">Nenhum pedido registrado ainda.</div>`; return; }
+  panel.innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Cliente</th><th>Item(ns)</th><th>Valor</th><th>Origem</th><th>Status</th><th>Data</th></tr></thead>
+      <tbody>
+        ${pedidosCache.map(p=>{
+          const meta = STATUS_PEDIDO_META[p.status] || { label:String(p.status||'').toUpperCase(), cls:'inactive' };
+          const itens = (p.itens||[]).map(i=>i.produto).join(', ') || '—';
+          return `<tr>
+            <td>#${p.numero}</td>
+            <td>${p.cliente_nome || p.cliente_email || '—'}</td>
+            <td>${itens}</td>
+            <td>${formatarPrecoCentavos(p.total_centavos)}${p.motivo_gratuito ? ' <span style="color:var(--muted); font-size:11px;">('+p.motivo_gratuito+')</span>' : ''}</td>
+            <td>${p.origem === 'externa' ? 'Externa' : 'LinceAcad'}</td>
+            <td><span class="status-pill ${meta.cls}"><span class="dot"></span>${meta.label}</span></td>
+            <td>${new Date(p.criado_em).toLocaleDateString('pt-BR')}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+async function openNovoPedidoForm(){
+  if(!lojaCursosCarregado) await carregarLojaCursos();
+  const cursosDisponiveis = lojaCursosCache.filter(c=>c.disponivel);
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+        <h3>Registrar venda</h3>
+        <div class="field"><label>ALUNO (precisa já ter feito login ao menos uma vez)</label>
+          <input list="pedido-alunos-list" id="pedido-aluno-id" placeholder="Digite o nome ou ID do aluno">
+          <datalist id="pedido-alunos-list">
+            ${adminStudentsCache.map(a=>`<option value="${a.id}" label="${(a.nomeCompleto||a.nome||'').replace(/"/g,'&quot;')} — ${a.id}">`).join('')}
+          </datalist>
+        </div>
+        <div class="field"><label>CURSO</label>
+          <select id="pedido-curso">
+            <option value="">Selecione</option>
+            ${cursosDisponiveis.map(c=>`<option value="${c.curso}" data-preco="${c.preco_centavos}">${c.curso} — ${formatarPrecoCentavos(c.preco_centavos)}</option>`).join('')}
+          </select>
+          ${!cursosDisponiveis.length ? `<div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Nenhum curso disponível na loja ainda — vá em Loja &gt; Cursos primeiro.</div>` : ''}
+        </div>
+        <div class="field"><label>STATUS</label>
+          <select id="pedido-status" onchange="
+            document.getElementById('pedido-valor-wrap').style.display = this.value==='pago' ? 'block' : 'none';
+            document.getElementById('pedido-motivo-wrap').style.display = this.value==='gratuito' ? 'block' : 'none';
+          ">
+            <option value="pago">Pago</option>
+            <option value="gratuito">Gratuito</option>
+          </select>
+        </div>
+        <div id="pedido-valor-wrap" class="field"><label>VALOR (R$)</label><input id="pedido-valor" type="number" min="0" step="0.01" value="0"></div>
+        <div id="pedido-motivo-wrap" class="field" style="display:none;"><label>MOTIVO (gratuito)</label>
+          <select id="pedido-motivo">
+            <option value="promocional">Promocional</option>
+            <option value="bolsa">Bolsa</option>
+            <option value="cortesia">Cortesia</option>
+          </select>
+        </div>
+        <button class="btn-primary" style="width:100%;" onclick="salvarNovoPedido()">Salvar</button>
+      </div>
+    </div>`;
+  document.getElementById('pedido-curso').addEventListener('change', function(){
+    const opt = this.selectedOptions[0];
+    const preco = opt ? Number(opt.dataset.preco||0) : 0;
+    document.getElementById('pedido-valor').value = (preco/100).toFixed(2);
+  });
+}
+async function salvarNovoPedido(){
+  const alunoId = document.getElementById('pedido-aluno-id').value.trim();
+  const curso = document.getElementById('pedido-curso').value;
+  const status = document.getElementById('pedido-status').value;
+  if(!alunoId || !curso){ alert('Selecione o aluno e o curso.'); return; }
+  const valorReais = status === 'pago' ? parseFloat(document.getElementById('pedido-valor').value || '0') : 0;
+  const motivo = status === 'gratuito' ? document.getElementById('pedido-motivo').value : null;
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const r = await sb.rpc('admin_registrar_pedido', {
+    p_password: adminPassword, p_aluno_id: alunoId, p_curso: curso, p_status: status,
+    p_valor_centavos: Math.round((valorReais||0)*100), p_motivo_gratuito: motivo
+  });
+  if(r.error){ alert('Erro: ' + r.error.message); btn.disabled=false; btn.textContent='Salvar'; return; }
+  closeModal();
+  await carregarPedidos();
+  renderPedidosTabela();
 }
 
 async function renderSectionLeads(){
