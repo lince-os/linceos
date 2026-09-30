@@ -517,6 +517,7 @@
         .aula-modal-dots{ max-width:80vw; }
       }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
     <div id="salaGameRoot"></div>
@@ -535,6 +536,9 @@
 /* ================= DATA MODEL (inalterado) ================= */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 const SITE_URL = 'https://linceos.linceacad.workers.dev';
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const LOGO_URL_PADRAO = 'https://i.ibb.co/LD3Xs86z/linceacad.png';
 let logoUrlAtual = LOGO_URL_PADRAO;
 
@@ -613,18 +617,29 @@ function calcularNivel(xp){
   return { nivel: indiceAtual+1, nome: atual.nome, icone: atual.icone, percentual, xpFaltante, proximoNome };
 }
 
-function renderStudentGate(){
+async function renderStudentGate(){
   const saved = sessionStorage.getItem('loggedStudent');
-  if(!saved){
-    window.location.href = 'aluno-login.html';
+  if(saved){
+    loggedStudent = JSON.parse(saved);
+    if(loggedStudent.publico === 'Adulto'){ window.location.href = 'aluno-adulto.html'; return; }
+    renderStudentArea();
     return;
   }
-  loggedStudent = JSON.parse(saved);
-  if(loggedStudent.publico === 'Adulto'){
-    window.location.href = 'aluno-adulto.html';
-    return;
+  // Sem sessão de aluno salva neste navegador: antes de mandar pro login por ID,
+  // confere se já existe uma sessão Supabase válida (ex: veio de minha-conta.html
+  // clicando em "Meus cursos") — assim não pede login duas vezes.
+  const { data } = await supabaseClient.auth.getSession();
+  if(data && data.session){
+    const resultado = await callApi('alunoLoginPorSessao', { token: data.session.access_token });
+    if(!resultado.error){
+      sessionStorage.setItem('loggedStudent', JSON.stringify(resultado));
+      loggedStudent = resultado;
+      if(loggedStudent.publico === 'Adulto'){ window.location.href = 'aluno-adulto.html'; return; }
+      renderStudentArea();
+      return;
+    }
   }
-  renderStudentArea();
+  window.location.href = 'aluno-login.html';
 }
 
 function studentLogout(){
