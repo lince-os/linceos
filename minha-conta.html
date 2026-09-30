@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minha Conta — Lince Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+  :root{
+    --navy:#0F0A1E; --navy-2:#1A1333; --navy-3:#241B45;
+    --paper:#FAF6ED; --ink:#16233D; --cloud:#E9E5DA;
+    --primary:#8B5CF6; --primary-hover:#7C3AED;
+    --accent:#2DD4BF; --green:#10B981; --red:#EF4444;
+    --copper:#D98E3B;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; min-height:100%; }
+  body{ font-family:'Inter', system-ui, sans-serif; color:var(--ink); background:var(--paper); }
+  .brand{ display:flex; align-items:center; gap:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:var(--ink); text-decoration:none; }
+  .brand .dot{ width:8px; height:8px; border-radius:50%; background:var(--copper); }
+
+  /* ---- Tela de login/cadastro ---- */
+  #authView{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .auth-card{ width:100%; max-width:400px; }
+  .auth-card .brand{ margin-bottom:28px; justify-content:center; }
+  .tabs{ display:flex; gap:6px; background:#fff; border:1.5px solid rgba(22,35,61,0.1); border-radius:12px; padding:4px; margin-bottom:22px; }
+  .tab{ flex:1; text-align:center; padding:9px; border-radius:9px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13.5px; cursor:pointer; color:rgba(22,35,61,0.5); }
+  .tab.active{ background:var(--primary); color:#fff; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:rgba(22,35,61,0.5); margin-bottom:7px; }
+  .field input{ width:100%; padding:12px 14px; border:1.5px solid rgba(22,35,61,0.14); border-radius:10px; font-size:14.5px; background:#fff; outline:none; }
+  .field input:focus{ border-color:var(--primary); }
+  .btn-primary{ width:100%; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; color:#fff; background:var(--primary); border:none; border-radius:12px; padding:13px; cursor:pointer; margin-top:4px; }
+  .btn-primary:hover{ background:var(--primary-hover); }
+  .btn-primary:disabled{ opacity:.5; }
+  .btn-google{ width:100%; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13.5px; color:var(--ink); background:#fff; border:1.5px solid rgba(22,35,61,0.14); border-radius:12px; padding:12px; cursor:pointer; margin-top:10px; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .divider{ display:flex; align-items:center; gap:10px; margin:18px 0 4px; color:rgba(22,35,61,0.4); font-size:11.5px; }
+  .divider::before, .divider::after{ content:''; flex:1; height:1px; background:rgba(22,35,61,0.12); }
+  .auth-msg{ font-family:'JetBrains Mono',monospace; font-size:12px; margin-top:14px; min-height:14px; }
+  .auth-msg.error{ color:var(--red); }
+  .auth-msg.ok{ color:var(--green); }
+
+  /* ---- Hub da conta ---- */
+  #accountView{ display:none; max-width:920px; margin:0 auto; padding:28px 20px 60px; }
+  .acc-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; }
+  .acc-greeting h1{ font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:24px; margin:0 0 2px; }
+  .acc-greeting p{ margin:0; font-size:13px; color:rgba(22,35,61,0.55); }
+  .btn-ghost{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px; color:rgba(22,35,61,0.6); background:#fff; border:1.5px solid rgba(22,35,61,0.14); border-radius:10px; padding:9px 14px; cursor:pointer; }
+  .papeis-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px; }
+  .papel-link{ font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary); background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.25); border-radius:20px; padding:6px 12px; text-decoration:none; }
+  .panel{ background:#fff; border-radius:16px; padding:20px; margin-bottom:18px; border:1px solid rgba(22,35,61,0.06); }
+  .panel h3{ font-family:'Space Grotesk',sans-serif; font-size:16px; margin:0 0 14px; }
+  .empty-hint{ font-size:13px; color:rgba(22,35,61,0.5); padding:10px 0; }
+  .list-row{ display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-bottom:1px solid rgba(22,35,61,0.06); }
+  .list-row:last-child{ border-bottom:none; }
+  .list-row .t{ font-weight:600; font-size:13.5px; }
+  .list-row .s{ font-size:11.5px; color:rgba(22,35,61,0.5); }
+  .pill{ font-family:'JetBrains Mono',monospace; font-size:10.5px; text-transform:uppercase; padding:4px 10px; border-radius:20px; }
+  .pill.ativo, .pill.pago, .pill.gratuito{ background:rgba(16,185,129,0.12); color:var(--green); }
+  .pill.pendente{ background:rgba(217,142,59,0.15); color:var(--copper); }
+  .btn-sm{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; color:#fff; background:var(--primary); border:none; border-radius:8px; padding:8px 13px; cursor:pointer; }
+  .vitrine-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+  .vitrine-card{ border:1px solid rgba(22,35,61,0.08); border-radius:12px; padding:14px; }
+  .vitrine-card h4{ font-size:13.5px; margin:0 0 6px; }
+  .vitrine-card .preco{ font-family:'Space Grotesk',sans-serif; font-weight:700; color:var(--primary); font-size:14px; margin-bottom:10px; }
+  .vitrine-card button{ width:100%; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12px; padding:8px; border-radius:8px; border:1.5px solid rgba(22,35,61,0.14); background:#fff; color:rgba(22,35,61,0.5); cursor:not-allowed; }
+  textarea#nota-texto{ width:100%; min-height:140px; border:1.5px solid rgba(22,35,61,0.14); border-radius:10px; padding:12px; font-family:'Inter',sans-serif; font-size:13.5px; resize:vertical; outline:none; }
+  textarea#nota-texto:focus{ border-color:var(--primary); }
+  .nota-status{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--green); margin-top:6px; min-height:14px; }
+</style>
+</head>
+<body>
+
+<div id="gateLoading" style="min-height:100vh; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:12.5px; color:rgba(22,35,61,0.5);">Carregando...</div>
+
+<div id="authView">
+  <div class="auth-card">
+    <a class="brand" href="index.html"><span class="dot"></span>LINCE ACADEMY</a>
+    <div class="tabs">
+      <div class="tab active" id="tabEntrar" onclick="mudarAba('entrar')">Entrar</div>
+      <div class="tab" id="tabCriar" onclick="mudarAba('criar')">Criar conta</div>
+    </div>
+    <div class="field"><label>E-mail</label><input type="email" id="auth-email" autocomplete="username"></div>
+    <div class="field"><label>Senha</label><input type="password" id="auth-senha" autocomplete="current-password" onkeydown="if(event.key==='Enter') submeterAuth()"></div>
+    <button class="btn-primary" id="btnAuthSubmit" onclick="submeterAuth()">Entrar</button>
+    <div class="divider">ou</div>
+    <button class="btn-google" onclick="entrarComGoogle()">Entrar com Google</button>
+    <div class="auth-msg" id="authMsg"></div>
+  </div>
+</div>
+
+<div id="accountView">
+  <div class="acc-header">
+    <div class="acc-greeting">
+      <h1 id="accNome">Minha Conta</h1>
+      <p id="accEmail"></p>
+    </div>
+    <button class="btn-ghost" onclick="sairDaConta()">Sair</button>
+  </div>
+  <div class="papeis-row" id="accPapeis"></div>
+
+  <div class="panel" id="painelCursos" style="display:none;">
+    <h3>Meus cursos</h3>
+    <div id="listaCursos"></div>
+  </div>
+
+  <div class="panel" id="painelVitrine" style="display:none;">
+    <h3>Dê uma olhada no que temos disponível</h3>
+    <div class="vitrine-grid" id="vitrineGrid"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Minhas compras</h3>
+    <div id="listaCompras"></div>
+  </div>
+
+  <div class="panel" id="painelNovidades" style="display:none;">
+    <h3>Novidades</h3>
+    <div id="listaNovidades"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Minhas anotações</h3>
+    <textarea id="nota-texto" placeholder="Escreva o que quiser guardar aqui..." onkeyup="agendarSalvarNota()"></textarea>
+    <div class="nota-status" id="notaStatus"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+
+async function callApi(action, data){
+  data = data || {}; data.action = action;
+  try{
+    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
+    return await res.json();
+  }catch(e){ return { error: 'Erro de conexão.' }; }
+}
+function formatarPreco(centavos){
+  centavos = Number(centavos)||0;
+  return centavos === 0 ? 'Gratuito' : 'R$ ' + (centavos/100).toFixed(2).replace('.', ',');
+}
+
+/* ---------- Login / cadastro ---------- */
+let abaAtual = 'entrar';
+function mudarAba(aba){
+  abaAtual = aba;
+  document.getElementById('tabEntrar').classList.toggle('active', aba==='entrar');
+  document.getElementById('tabCriar').classList.toggle('active', aba==='criar');
+  document.getElementById('btnAuthSubmit').textContent = aba==='entrar' ? 'Entrar' : 'Criar conta';
+  document.getElementById('authMsg').textContent = '';
+}
+async function submeterAuth(){
+  const email = document.getElementById('auth-email').value.trim();
+  const senha = document.getElementById('auth-senha').value.trim();
+  const msg = document.getElementById('authMsg');
+  msg.className = 'auth-msg'; msg.textContent = '';
+  if(!email || !senha){ msg.className='auth-msg error'; msg.textContent='Preenche e-mail e senha.'; return; }
+
+  const btn = document.getElementById('btnAuthSubmit');
+  btn.disabled = true;
+
+  if(abaAtual === 'entrar'){
+    const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+    btn.disabled = false;
+    if(error){ msg.className='auth-msg error'; msg.textContent = 'E-mail ou senha incorretos.'; return; }
+    await iniciarContaLogada();
+  } else {
+    const { data, error } = await sb.auth.signUp({ email, password: senha });
+    btn.disabled = false;
+    if(error){ msg.className='auth-msg error'; msg.textContent = error.message; return; }
+    if(data.session){ await iniciarContaLogada(); return; }
+    msg.className='auth-msg ok'; msg.textContent = 'Conta criada! Confirma seu e-mail e depois volta aqui pra entrar.';
+  }
+}
+async function entrarComGoogle(){
+  await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: window.location.href } });
+}
+function sairDaConta(){
+  sb.auth.signOut().then(()=> window.location.reload());
+}
+
+/* ---------- Hub ---------- */
+async function iniciarContaLogada(){
+  document.getElementById('authView').style.display = 'none';
+  document.getElementById('gateLoading').style.display = 'flex';
+
+  const { data: sessData } = await sb.auth.getSession();
+  const dados = await sb.rpc('minha_conta_dados');
+  document.getElementById('gateLoading').style.display = 'none';
+
+  if(dados.error){
+    document.getElementById('authView').style.display = 'flex';
+    document.getElementById('authMsg').className = 'auth-msg error';
+    document.getElementById('authMsg').textContent = 'Não foi possível carregar sua conta: ' + dados.error.message;
+    return;
+  }
+
+  const d = dados.data;
+  document.getElementById('accountView').style.display = 'block';
+  document.getElementById('accNome').textContent = 'Olá, ' + (d.nome || d.email.split('@')[0]);
+  document.getElementById('accEmail').textContent = d.email;
+
+  const outrosPapeis = { admin:{label:'Painel Admin', href:'admin-login.html'}, instrutor:{label:'Painel Instrutor', href:'instrutor-login.html'}, parceiro:{label:'Painel Parceiro', href:'parceiro-login.html'} };
+  const papeisRow = document.getElementById('accPapeis');
+  papeisRow.innerHTML = (d.papeis||[]).filter(p=>outrosPapeis[p]).map(p=>`<a class="papel-link" href="${outrosPapeis[p].href}">${outrosPapeis[p].label} →</a>`).join('');
+
+  const temAlunoOuCompra = !!d.aluno || (d.pedidos && d.pedidos.length);
+
+  if(temAlunoOuCompra){
+    document.getElementById('painelCursos').style.display = 'block';
+    const lista = document.getElementById('listaCursos');
+    if(d.matriculas && d.matriculas.length){
+      lista.innerHTML = d.matriculas.map(m=>`
+        <div class="list-row">
+          <div><div class="t">${m.curso}</div><div class="s">${m.turma ? 'Turma '+m.turma : 'Curso online'}</div></div>
+          <button class="btn-sm" onclick="abrirMeusCursos()">Abrir</button>
+        </div>`).join('');
+    } else {
+      lista.innerHTML = `<div class="empty-hint">Você ainda não está matriculado em nenhum curso.</div>`;
+    }
+    document.getElementById('painelVitrine').style.display = 'none';
+  } else {
+    document.getElementById('painelVitrine').style.display = 'block';
+    carregarVitrine();
+  }
+
+  const compras = document.getElementById('listaCompras');
+  if(d.pedidos && d.pedidos.length){
+    compras.innerHTML = d.pedidos.map(p=>`
+      <div class="list-row">
+        <div><div class="t">${(p.itens||[]).join(', ')}</div><div class="s">Pedido #${p.numero} — ${new Date(p.criado_em).toLocaleDateString('pt-BR')}</div></div>
+        <div><span class="pill ${p.status}">${p.status}</span> &nbsp; ${formatarPreco(p.total_centavos)}</div>
+      </div>`).join('');
+  } else {
+    compras.innerHTML = `<div class="empty-hint">Nenhuma compra registrada ainda.</div>`;
+  }
+
+  document.getElementById('nota-texto').value = d.anotacao || '';
+
+  carregarNovidades();
+}
+
+function abrirMeusCursos(){
+  window.location.href = 'aluno.html';
+}
+
+async function carregarVitrine(){
+  const grid = document.getElementById('vitrineGrid');
+  const { data, error } = await sb.from('produtos').select('nome,preco_centavos,imagem_url').eq('disponivel', true).limit(9);
+  if(error || !data || !data.length){ grid.innerHTML = `<div class="empty-hint">Em breve, novidades por aqui.</div>`; return; }
+  grid.innerHTML = data.map(p=>`
+    <div class="vitrine-card">
+      <h4>${p.nome}</h4>
+      <div class="preco">${formatarPreco(p.preco_centavos)}</div>
+      <button disabled>Comprar (em breve)</button>
+    </div>`).join('');
+}
+async function carregarNovidades(){
+  const r = await callApi('listNovidadesPublic');
+  if(!Array.isArray(r) || !r.length) return;
+  document.getElementById('painelNovidades').style.display = 'block';
+  document.getElementById('listaNovidades').innerHTML = r.slice(0,5).map(n=>`
+    <div class="list-row"><div><div class="t">${n.Icone||'📢'} ${n.Titulo}</div><div class="s">${n.Texto||''}</div></div></div>
+  `).join('');
+}
+
+/* ---------- Anotações (salva sozinho, com um pequeno atraso após parar de digitar) ---------- */
+let notaTimer = null;
+function agendarSalvarNota(){
+  clearTimeout(notaTimer);
+  document.getElementById('notaStatus').textContent = '';
+  notaTimer = setTimeout(salvarNota, 900);
+}
+async function salvarNota(){
+  const texto = document.getElementById('nota-texto').value;
+  const r = await sb.rpc('salvar_minha_anotacao', { p_texto: texto });
+  document.getElementById('notaStatus').textContent = r.error ? 'Não foi possível salvar agora.' : 'Salvo.';
+}
+
+/* ---------- Início ---------- */
+(async function init(){
+  const { data } = await sb.auth.getSession();
+  document.getElementById('gateLoading').style.display = 'none';
+  if(data && data.session){
+    await iniciarContaLogada();
+  } else {
+    document.getElementById('authView').style.display = 'flex';
+  }
+})();
+</script>
+</body>
+</html>
