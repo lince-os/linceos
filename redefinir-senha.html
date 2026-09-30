@@ -94,7 +94,7 @@
     <h1 style="font-size:22px;">Link inválido ou expirado</h1>
     <p class="sub">Pede um novo link de recuperação de senha na tela de login.</p>
     <div class="links">
-      <a href="parceiro-login.html">Voltar pro login</a>
+      <a href="parceiro-login.html" id="linkVoltarLogin">Voltar pro login</a>
     </div>
   </div>
 </div>
@@ -103,6 +103,8 @@
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+document.getElementById('linkVoltarLogin').href = new URLSearchParams(window.location.search).get('next') || 'parceiro-login.html';
 
 function showState(id){
   ['loadingState','formState','successState','invalidState'].forEach(s => {
@@ -159,7 +161,8 @@ async function salvarNovaSenha(){
 
   await sb.auth.signOut();
   showState('successState');
-  setTimeout(() => { window.location.href = 'parceiro-login.html'; }, 1800);
+  const proximo = new URLSearchParams(window.location.search).get('next') || 'parceiro-login.html';
+  setTimeout(() => { window.location.href = proximo; }, 1800);
 }
 </script>
 </body>
