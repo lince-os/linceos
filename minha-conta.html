@@ -121,33 +121,7 @@
   </div>
 </div>
 
-<div id="dashboardRoot" style="display:none;">
-  <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar(false)"></div>
-  <div class="sidebar" id="sidebar">
-    <div class="sb-logo"><img src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy"></div>
-    <div class="sb-menu" id="sbMenu"></div>
-  </div>
-  <div class="topbar" id="topbar">
-    <div class="tb-left">
-      <button class="tb-burger" onclick="toggleSidebar()">☰</button>
-      <div class="tb-search"><span>🔍</span><input placeholder="Buscar..." disabled></div>
-    </div>
-    <div class="tb-right">
-      <div class="tb-icon" onclick="switchSection('novidades')">🔔</div>
-      <div class="tb-user" onclick="document.getElementById('tbUserMenu').classList.toggle('show')">
-        <div class="av" id="tbAv">?</div>
-        <span id="tbUserName">Minha Conta</span>
-        <div class="tb-user-menu" id="tbUserMenu">
-          <a href="index.html">🏠 Voltar ao site</a>
-          <button onclick="sairDaConta()">↪ Sair</button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="main" id="mainArea"><div class="page" id="pageArea"></div></div>
-</div>
-
-<div id="modalRoot"></div>
+<div id="dashboardRoot" style="display:none;"></div>
 
 <script>
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
@@ -164,6 +138,9 @@ const ICONS = {
   bell: '<path d="M10 3a4 4 0 0 0-4 4v3c0 1-.5 2-1.5 3h11c-1-1-1.5-2-1.5-3V7a4 4 0 0 0-4-4Z" fill="none"/><path d="M8.5 17a1.5 1.5 0 0 0 3 0"/>',
   clipboard: '<rect x="4" y="3" width="12" height="14" rx="1.5"/><path d="M7 3V2h6v1M6.5 9h7M6.5 12.5h5" fill="none"/>',
   chevron: '<path d="M6 4l6 6-6 6" fill="none"/>',
+  logout: '<path d="M8 3H4v14h4M13 6l4 4-4 4M17 10H7" fill="none"/>',
+  burger: '<path d="M3 6h14M3 10h14M3 14h14" fill="none"/>',
+  chevdown: '<path d="M5 7.5 10 12.5 15 7.5" fill="none"/>',
 };
 function icon(name, size, cls){
   size = size || 18;
@@ -274,19 +251,55 @@ async function iniciarContaLogada(){
   buildShell();
   document.getElementById('dashboardRoot').style.display = 'block';
   switchSection('inicio');
+  mostrarRetornoCheckout();
 }
 
+function toggleSidebarCollapse(){
+  const collapsed = document.body.classList.toggle('sidebar-collapsed');
+  localStorage.setItem('contaSidebarCollapsed', collapsed ? '1' : '0');
+}
 function buildShell(){
   const d = contaCache;
-  document.getElementById('tbUserName').textContent = d.nome || d.email.split('@')[0];
-  document.getElementById('tbAv').textContent = (d.nome || d.email).charAt(0).toUpperCase();
-  document.getElementById('sbMenu').innerHTML = MENU.map(m =>
-    `<div class="sb-item" id="sb-${m.section}" onclick="switchSection('${m.section}')">${icon(m.icon,17,'ic')}<span>${m.label}</span></div>`
-  ).join('');
+  const nome = d.nome || d.email.split('@')[0];
+  const inicial = nome.charAt(0).toUpperCase();
+  document.getElementById('dashboardRoot').innerHTML = `
+    <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar(false)"></div>
+    <div class="sidebar" id="sidebar">
+      <div class="sb-logo"><span class="sb-logo-ic">${icon('home',17)}</span><span class="sb-logo-text">MINHA CONTA</span><button class="sb-collapse-btn" onclick="toggleSidebarCollapse()" title="Recolher/expandir menu">«</button></div>
+      <div class="sb-menu" id="sbMenu">
+        <div class="sb-label">Menu</div>
+        ${MENU.map(m=>`<div class="sb-item" id="mi-${m.section}" title="${m.label}" onclick="switchSection('${m.section}')"><span class="ic">${icon(m.icon,18)}</span><span>${m.label}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="topbar" id="topbar">
+      <div class="tb-left">
+        <button class="tb-burger" onclick="toggleSidebar()">${icon('burger',18)}</button>
+        <img class="tb-brand" src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
+      </div>
+      <div class="tb-right">
+        <div class="tb-icon" onclick="switchSection('novidades')">${icon('bell',18)}<span class="tb-badge" id="tbNotifBadge">0</span></div>
+        <div class="tb-user" onclick="document.getElementById('tbUserMenu').classList.toggle('show')">
+          <div class="av">${inicial}</div>
+          <div class="tb-welcome"><span class="hi">Bem-vindo(a)</span><span class="name">${nome}</span></div>
+          <span class="chev">${icon('chevdown',13)}</span>
+          <div class="tb-user-menu" id="tbUserMenu">
+            <a href="projetohorizontecarioca.html">${icon('home',15)} Voltar ao site</a>
+            <button onclick="sairDaConta()">${icon('logout',15)} Sair</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="main" id="mainArea"><div class="page" id="pageArea"></div></div>
+  `;
+  if(localStorage.getItem('contaSidebarCollapsed')==='1') document.body.classList.add('sidebar-collapsed');
+  document.addEventListener('click', (e)=>{
+    const um = document.getElementById('tbUserMenu');
+    if(um && !e.target.closest('.tb-user')) um.classList.remove('show');
+  });
 }
 function switchSection(section){
   currentSection = section;
-  document.querySelectorAll('.sb-item').forEach(el => el.classList.toggle('on', el.id === 'sb-'+section));
+  document.querySelectorAll('.sb-item').forEach(el => el.classList.toggle('on', el.id === 'mi-'+section));
   toggleSidebar(false);
   ({ inicio: renderSectionInicio, cursos: renderSectionCursos, compras: renderSectionCompras,
      loja: renderSectionLoja, novidades: renderSectionNovidades, notas: renderSectionNotas }[section] || renderSectionInicio)();
@@ -359,14 +372,36 @@ function renderSectionLoja(){
 }
 async function carregarVitrine(elId){
   const grid = document.getElementById(elId);
-  const { data, error } = await sb.from('produtos').select('nome,preco_centavos').eq('disponivel', true).limit(12);
+  const { data, error } = await sb.from('produtos').select('nome,preco_centavos,curso_ref,tipo').eq('disponivel', true).limit(12);
   if(error || !data || !data.length){ grid.innerHTML = `<div class="empty-hint">Em breve, novidades por aqui.</div>`; return; }
-  grid.innerHTML = data.map(p => `
+  grid.innerHTML = data.map(p => {
+    const cursoRefEsc = String(p.curso_ref||'').replace(/'/g,"\\'");
+    const podeMatricularGratis = p.tipo === 'curso' && (Number(p.preco_centavos)||0) === 0 && p.curso_ref;
+    const podeComprar = p.tipo === 'curso' && (Number(p.preco_centavos)||0) > 0 && p.curso_ref;
+    const botao = podeMatricularGratis
+      ? `<button class="btn-sm btn-primary" style="width:100%;" onclick="comprarGratis('${cursoRefEsc}', this)">Matricular grátis</button>`
+      : podeComprar
+      ? `<button class="btn-sm btn-primary" style="width:100%;" onclick="iniciarCheckout('${cursoRefEsc}', this)">Comprar</button>`
+      : `<button class="btn-sm" style="width:100%; background:var(--surface-2); color:var(--muted); cursor:not-allowed;" disabled>Em breve</button>`;
+    return `
     <div class="course-card" style="cursor:default;">
       <h4 style="font-family:'Space Grotesk',sans-serif; font-size:13.5px; margin:0 0 8px;">${p.nome}</h4>
       <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; color:var(--blue); margin-bottom:10px;">${formatarPreco(p.preco_centavos)}</div>
-      <button class="btn-sm" style="width:100%; background:var(--surface-2); color:var(--muted); cursor:not-allowed;" disabled>Comprar (em breve)</button>
-    </div>`).join('');
+      ${botao}
+    </div>`;
+  }).join('');
+}
+async function comprarGratis(cursoRef, btn){
+  btn.disabled = true; btn.textContent = 'Matriculando...';
+  const r = await sb.rpc('comprar_curso_gratuito', { p_curso: cursoRef });
+  if(r.error){
+    alert('Não foi possível concluir: ' + r.error.message);
+    btn.disabled = false; btn.textContent = 'Matricular grátis';
+    return;
+  }
+  const resp = await sb.rpc('minha_conta_dados');
+  if(!resp.error) contaCache = resp.data;
+  switchSection('cursos');
 }
 
 async function renderSectionNovidades(){
@@ -397,6 +432,36 @@ async function salvarNota(){
   const r = await sb.rpc('salvar_minha_anotacao', { p_texto: texto });
   const s = document.getElementById('notaStatus');
   if(s) s.textContent = r.error ? 'Não foi possível salvar agora.' : 'Salvo.';
+}
+
+async function iniciarCheckout(cursoRef, btn){
+  btn.disabled = true; btn.textContent = 'Abrindo pagamento...';
+  const { data: sessData } = await sb.auth.getSession();
+  const token = sessData?.session?.access_token;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/criar-checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, 'apikey': SUPABASE_ANON_KEY },
+      body: JSON.stringify({ curso: cursoRef })
+    });
+    const r = await res.json();
+    if(r.error){ alert('Não foi possível iniciar o pagamento: ' + r.error); btn.disabled = false; btn.textContent = 'Comprar'; return; }
+    window.location.href = r.checkoutUrl;
+  } catch(e) {
+    alert('Erro de conexão ao iniciar o pagamento.');
+    btn.disabled = false; btn.textContent = 'Comprar';
+  }
+}
+function mostrarRetornoCheckout(){
+  const status = new URLSearchParams(window.location.search).get('checkout');
+  if(!status) return;
+  const mensagens = {
+    sucesso: 'Pagamento aprovado! Pode levar alguns instantes pra aparecer em Minhas Compras.',
+    falha: 'O pagamento não foi concluído. Você pode tentar novamente na Loja.',
+    pendente: 'Seu pagamento está em análise. Assim que for aprovado, o curso aparece em Meus Cursos.'
+  };
+  if(mensagens[status]) setTimeout(() => alert(mensagens[status]), 300);
+  window.history.replaceState({}, '', window.location.pathname);
 }
 
 /* ================= INÍCIO ================= */
