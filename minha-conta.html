@@ -372,17 +372,39 @@ function renderSectionLoja(){
 }
 async function carregarVitrine(elId){
   const grid = document.getElementById(elId);
-  const { data, error } = await sb.from('produtos').select('nome,preco_centavos,curso_ref,tipo').eq('disponivel', true).limit(12);
+  const { data, error } = await sb.from('produtos').select('id,nome,preco_centavos,curso_ref,tipo').eq('disponivel', true).limit(12);
   if(error || !data || !data.length){ grid.innerHTML = `<div class="empty-hint">Em breve, novidades por aqui.</div>`; return; }
+
+  // Acessos do próprio usuário (RLS já restringe aos dele) — pra saber, por produto, se o
+  // acesso está ativo agora, ou se já teve e expirou (nesse caso o botão vira "comprar de novo").
+  const { data: acessos } = await sb.from('acessos').select('produto_id,expira_em,revogado_em');
+  const agora = Date.now();
+  const statusPorProduto = {};
+  (acessos || []).forEach(a => {
+    const ativo = !a.revogado_em && (!a.expira_em || new Date(a.expira_em).getTime() > agora);
+    const atual = statusPorProduto[a.produto_id];
+    if(ativo) statusPorProduto[a.produto_id] = 'ativo';
+    else if(!atual) statusPorProduto[a.produto_id] = 'expirado';
+  });
+
   grid.innerHTML = data.map(p => {
     const cursoRefEsc = String(p.curso_ref||'').replace(/'/g,"\\'");
-    const podeMatricularGratis = p.tipo === 'curso' && (Number(p.preco_centavos)||0) === 0 && p.curso_ref;
-    const podeComprar = p.tipo === 'curso' && (Number(p.preco_centavos)||0) > 0 && p.curso_ref;
-    const botao = podeMatricularGratis
-      ? `<button class="btn-sm btn-primary" style="width:100%;" onclick="comprarGratis('${cursoRefEsc}', this)">Matricular grátis</button>`
-      : podeComprar
-      ? `<button class="btn-sm btn-primary" style="width:100%;" onclick="iniciarCheckout('${cursoRefEsc}', this)">Comprar</button>`
-      : `<button class="btn-sm" style="width:100%; background:var(--surface-2); color:var(--muted); cursor:not-allowed;" disabled>Em breve</button>`;
+    const statusAcesso = statusPorProduto[p.id]; // 'ativo' | 'expirado' | undefined
+    const ehCurso = p.tipo === 'curso' && !!p.curso_ref;
+    const gratuito = (Number(p.preco_centavos)||0) === 0;
+
+    let botao;
+    if(ehCurso && statusAcesso === 'ativo'){
+      botao = `<button class="btn-sm btn-primary" style="width:100%;" onclick="abrirMeusCursos()">Acessar curso</button>`;
+    } else if(ehCurso && gratuito){
+      botao = `<button class="btn-sm btn-primary" style="width:100%;" onclick="comprarGratis('${cursoRefEsc}', this)">Matricular grátis</button>`;
+    } else if(ehCurso && !gratuito){
+      const rotulo = statusAcesso === 'expirado' ? 'Comprar novamente' : 'Comprar';
+      botao = `<button class="btn-sm btn-primary" style="width:100%;" onclick="iniciarCheckout('${cursoRefEsc}', this)">${rotulo}</button>`;
+    } else {
+      botao = `<button class="btn-sm" style="width:100%; background:var(--surface-2); color:var(--muted); cursor:not-allowed;" disabled>Em breve</button>`;
+    }
+
     return `
     <div class="course-card" style="cursor:default;">
       <h4 style="font-family:'Space Grotesk',sans-serif; font-size:13.5px; margin:0 0 8px;">${p.nome}</h4>
