@@ -518,6 +518,7 @@
       }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="lince-data.js"></script>
 </head>
 <body>
     <div id="salaGameRoot"></div>
@@ -539,6 +540,7 @@ const SITE_URL = 'https://linceos.linceacad.workers.dev';
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const lince = LinceData.create(supabaseClient); // leituras públicas já migradas do Apps Script (config, conquistas, recompensas)
 const LOGO_URL_PADRAO = 'https://i.ibb.co/LD3Xs86z/linceacad.png';
 let logoUrlAtual = LOGO_URL_PADRAO;
 
@@ -548,6 +550,7 @@ let activeTab = 'geral';
 
 async function callApi(action, data, tentativa){
   data = data || {};
+  if(lince.handles(action)) return lince.call(action, data);
   data.action = action;
   tentativa = tentativa || 1;
   try{
