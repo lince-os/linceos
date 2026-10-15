@@ -43,6 +43,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="lince-data.js"></script>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
@@ -50,6 +51,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUP
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const lince = LinceData.create(sb); // ações já migradas do Apps Script (projetos, novidades, formulários, recompensas, conquistas, materiais, site)
 
 /* ================= CURSOS & TURMAS — direto no Supabase (RLS: só admin escreve) =================
    Essas duas tabelas foram as primeiras a sair do Google Sheets/Apps Script. O resto do
@@ -271,6 +273,8 @@ function togglePass(id, btn){
 
 async function callApi(action, data, tentativa){
   data = data || {};
+  // Já migrou pro Supabase direto (ver lince-data.js)? Então nem passa pelo Apps Script.
+  if(lince.handles(action)) return lince.call(action, data);
   data.action = action;
   tentativa = tentativa || 1;
   try{
@@ -279,7 +283,13 @@ async function callApi(action, data, tentativa){
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(data)
     });
-    return await res.json();
+    const resultado = await res.json();
+    // As seis listas do grupo migrado agora vêm direto do Supabase; se falhar, fica o que o Apps Script mandou.
+    if(action === 'getAdminDashboardData' && resultado && !resultado.error){
+      try{ Object.assign(resultado, await lince.adminListas()); }
+      catch(e){ console.error('Falha ao ler as listas direto do Supabase:', e); }
+    }
+    return resultado;
   }catch(err){
     if(tentativa < 2){
       await new Promise(r=>setTimeout(r, 700));
