@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Acesso do Parceiro — Lince Academy</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="lince-data.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
@@ -191,6 +192,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUP
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const lince = LinceData.create(sb);
 
 function togglePass(){
   const input = document.getElementById('pt-pass');
@@ -220,10 +222,10 @@ function traduzErro(msg){
 }
 
 // Depois que o Supabase confirma o login (Google ou e-mail/senha), confere no
-// Code.gs se esse usuário tem role='parceiro' e um cadastro vinculado, e só então libera.
+// banco (link_or_verify_parceiro) se esse e-mail é de um parceiro cadastrado e confirmado, e só então libera.
 async function finalizarLogin(session){
   const errBox = document.getElementById('formError');
-  const result = await callApi('partnerVerifySession', { token: session.access_token });
+  const result = await lince.call('partnerVerifySession');
   if(result.error){
     errBox.style.color = '';
     errBox.textContent = result.error;
