@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel do Parceiro — Lince Academy</title>
 <link rel="stylesheet" href="styleadmin.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="lince-data.js"></script>
 <style>
   .boot-loading{ display:flex; align-items:center; justify-content:center; min-height:100vh; color:var(--muted); font-size:13px; }
   .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px; }
@@ -38,6 +40,10 @@
 <script>
 /* ================= DATA MODEL & API ================= */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const lince = LinceData.create(sb); // painel do parceiro sem Apps Script: tudo pela sessão do Supabase
 
 let loggedPartner = null;
 let partnerHistoryCache = [];
@@ -64,6 +70,7 @@ function icon(name, size, cls){
 
 async function callApi(action, data, tentativa){
   data = data || {};
+  if(lince.handles(action)) return lince.call(action, data);
   data.action = action;
   tentativa = tentativa || 1;
   try{
@@ -92,24 +99,27 @@ function togglePass(id, btn){
 function closeModal(){ document.getElementById('modalRoot').innerHTML = ''; }
 
 /* ================= GATE / SESSÃO ================= */
-function renderPartnerGate(){
+async function renderPartnerGate(){
   const saved = sessionStorage.getItem('loggedPartner');
   if(saved){
     try {
       loggedPartner = JSON.parse(saved);
-      if (loggedPartner && loggedPartner.id) {
+      // além do cadastro guardado no navegador, precisa existir uma sessão REAL do Supabase
+      const { data } = await sb.auth.getSession();
+      if (loggedPartner && loggedPartner.id && data && data.session) {
         boot();
         return;
       }
     } catch(e) {}
   }
+  sessionStorage.removeItem('loggedPartner');
   window.location.href = 'parceiro-login.html';
 }
 
 function partnerLogout(){
   sessionStorage.removeItem('loggedPartner');
   loggedPartner = null;
-  window.location.href = 'parceiro-login.html';
+  sb.auth.signOut().finally(() => { window.location.href = 'parceiro-login.html'; });
 }
 
 /* ================= BOOT: monta o shell e carrega dados ================= */
@@ -274,7 +284,7 @@ async function verifyStudent(){
   const box = document.getElementById('verifyResult');
   box.classList.add('show');
   box.innerHTML = `<div style="text-align:center; padding:10px 0;">Verificando...</div>`;
-  const s = await callApi('verifyStudent', { id });
+  const s = await callApi('verifyStudentParceiro', { id });
   if(s.error){ box.innerHTML = `<div style="color:var(--red); font-size:12.5px;">✕ ${s.error}</div>`; currentVerified=null; return; }
   currentVerified = s;
   box.innerHTML = `
