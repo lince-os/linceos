@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Acesso do Parceiro — Lince Academy</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="lince-data.js"></script>
+<script src="lince-data.js?v=20261020"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
@@ -192,7 +192,13 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUP
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-const lince = LinceData.create(sb);
+const lince = (typeof LinceData !== 'undefined') ? LinceData.create(sb) : null;
+if(!lince){
+  window.addEventListener('DOMContentLoaded', () => {
+    const e = document.getElementById('formError');
+    if(e) e.textContent = 'Erro de instalação: o arquivo lince-data.js não foi carregado. Suba-o na mesma pasta das páginas e recarregue com Ctrl+F5.';
+  });
+}
 
 function togglePass(){
   const input = document.getElementById('pt-pass');
@@ -225,15 +231,22 @@ function traduzErro(msg){
 // banco (link_or_verify_parceiro) se esse e-mail é de um parceiro cadastrado e confirmado, e só então libera.
 async function finalizarLogin(session){
   const errBox = document.getElementById('formError');
-  const result = await lince.call('partnerVerifySession');
-  if(result.error){
-    errBox.style.color = '';
-    errBox.textContent = result.error;
-    await sb.auth.signOut();
-    return;
+  errBox.style.color = '';
+  try{
+    if(!lince || !lince.handles('partnerVerifySession')){
+      throw new Error('o arquivo lince-data.js está ausente ou desatualizado no site (suba a versão nova e recarregue com Ctrl+F5)');
+    }
+    const result = await lince.call('partnerVerifySession');
+    if(result.error){
+      errBox.textContent = result.error;
+      await sb.auth.signOut();
+      return;
+    }
+    sessionStorage.setItem('loggedPartner', JSON.stringify({ token: session.access_token, id: result.id, nome: result.nome, desconto: result.desconto }));
+    window.location.href = 'parceiro.html';
+  }catch(e){
+    errBox.textContent = 'Não foi possível concluir o acesso: ' + (e && e.message ? e.message : e);
   }
-  sessionStorage.setItem('loggedPartner', JSON.stringify({ token: session.access_token, id: result.id, nome: result.nome, desconto: result.desconto }));
-  window.location.href = 'parceiro.html';
 }
 
 async function loginComGoogle(){
