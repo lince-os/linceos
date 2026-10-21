@@ -6,7 +6,7 @@
 <title>Painel do Parceiro — Lince Academy</title>
 <link rel="stylesheet" href="styleadmin.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="lince-data.js"></script>
+<script src="lince-data.js?v=20261020"></script>
 <style>
   .boot-loading{ display:flex; align-items:center; justify-content:center; min-height:100vh; color:var(--muted); font-size:13px; }
   .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px; }
@@ -43,6 +43,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUP
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+if(typeof LinceData === 'undefined'){
+  document.body.innerHTML = '<div style="font-family:system-ui,sans-serif; padding:32px; max-width:560px;"><h3>Erro de instalação</h3><p>O arquivo <b>lince-data.js</b> não foi carregado. Suba-o na mesma pasta das páginas e recarregue com Ctrl+F5.</p><p><a href="parceiro-login.html">Voltar ao login</a></p></div>';
+  throw new Error('lince-data.js ausente');
+}
 const lince = LinceData.create(sb); // painel do parceiro sem Apps Script: tudo pela sessão do Supabase
 
 let loggedPartner = null;
