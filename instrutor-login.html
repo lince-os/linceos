@@ -356,6 +356,13 @@ supabaseClient.auth.onAuthStateChange((event) => {
 // Sessão já ativa (voltando à página, retorno do Google ou link de recuperação)
 (async function checkSessaoExistente(){
   if(VEIO_DE_RECUPERACAO){ mostrarTelaNovaSenha(); return; }
+  // Veio do botão "Sair" do painel: garante que a sessão foi encerrada e NÃO reentra sozinho.
+  if(new URLSearchParams(window.location.search).has('saiu')){
+    sessionStorage.removeItem('loggedInstructor');
+    try{ await supabaseClient.auth.signOut({ scope: 'local' }); }catch(e){}
+    history.replaceState(null, '', window.location.pathname);
+    return;
+  }
   const { data } = await supabaseClient.auth.getSession();
   if(data && data.session) await finalizarLogin(data.session);
 })();
