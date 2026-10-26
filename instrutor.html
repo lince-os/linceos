@@ -55,9 +55,16 @@
 <div class="boot-loading" id="pageArea">Carregando...</div>
 <div id="modalRoot"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ================= DATA MODEL & API ================= */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
+
+/* Supabase: usado aqui só pra encerrar a sessão no "Sair" (chave pública) */
+const supabaseClient = window.supabase.createClient(
+  'https://gymygglhwfqfefazaxde.supabase.co',
+  'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN'
+);
 
 let loggedInstructor = null;
 let adminStudentsCache = [];
@@ -195,10 +202,17 @@ function renderInstructorGate() {
   window.location.href = 'instrutor-login.html';
 }
 
-function instructorLogout() {
+async function instructorLogout() {
   sessionStorage.removeItem('loggedInstructor');
   loggedInstructor = null;
-  window.location.href = 'instrutor-login.html';
+  try {
+    await Promise.race([
+      supabaseClient.auth.signOut({ scope: 'local' }),
+      new Promise(r => setTimeout(r, 1500))
+    ]);
+  } catch(e) {}
+  Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k));
+  window.location.href = 'instrutor-login.html?saiu=1';
 }
 
 /* ================= BOOT: carrega dados e monta o shell ================= */
