@@ -639,13 +639,14 @@ function renderSectionAlunos(){
       </div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th></th><th>ID</th><th>Nome</th><th>Acesso</th><th>Curso</th><th>Aulas</th><th>Projetos</th><th>Progresso</th><th>🪙/⚡</th><th>Status</th><th>Ações</th></tr></thead>
+          <thead><tr><th></th><th>ID</th><th>Nome</th><th>Acesso</th><th>E-mail</th><th>Curso</th><th>Aulas</th><th>Projetos</th><th>Progresso</th><th>🪙/⚡</th><th>Status</th><th>Ações</th></tr></thead>
           <tbody id="adminAlunosBody"></tbody>
         </table>
       </div>
     </div>
   `;
   renderAdminAlunosTable();
+  carregarEmailsAlunos();
   if(alunosOnlinePollInterval) clearInterval(alunosOnlinePollInterval);
   alunosOnlinePollInterval = setInterval(atualizarStatusOnlineAlunos, 30000);
 
@@ -691,6 +692,7 @@ function renderAdminAlunosTable(){
       <td><button class="btn-sm btn-primary" title="Ver ficha de matrícula" onclick="openFichaAluno('${s.id}')">📋</button></td>
       <td>${s.id}</td><td>${s.nomeCompleto}</td>
       <td><span class="status-pill ${s.online?'active':'inactive'}"><span class="dot"></span>${s.online?'ONLINE':'OFFLINE'}</span></td>
+      <td>${emailAlunoCelula(s)}</td>
       <td>${s.curso}</td>
       <td>${s.aulas} presenças <span style="color:var(--muted); font-size:10.5px;">(aula ${s.aulaAtualTurma}/${s.totalAulas})</span></td>
       <td>${s.projetos} <button class="btn-sm btn-outline-blue" style="margin-left:6px;" onclick="incrementProjeto('${s.id}')">+1</button></td>
@@ -701,14 +703,53 @@ function renderAdminAlunosTable(){
       <td>
         <button class="btn-sm" style="border:1px solid var(--border); color:var(--muted);" onclick="resetPasswordConfirm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}', false)">🔑 Resetar</button>
       </td>
-    </tr>`).join('') : `<tr><td colspan="11" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum aluno encontrado com esses filtros.</td></tr>`;
+    </tr>`).join('') : `<tr><td colspan="12" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum aluno encontrado com esses filtros.</td></tr>`;
 }
 async function atualizarStatusOnlineAlunos(){
   if(currentSection !== 'alunos') return;
+  if(document.activeElement && document.activeElement.classList.contains('aluno-email-input')) return;
   const result = await callApi('listStudents', { password: adminPassword });
   if(result.error || !Array.isArray(result)) return;
   adminStudentsCache = result;
   renderAdminAlunosTable();
+}
+
+/* ================= E-MAIL DOS ALUNOS (vínculo com a Minha Conta) ================= */
+let adminAlunosEmails = {}; // id -> { email, vinculado }
+async function carregarEmailsAlunos(){
+  const { data, error } = await sb.from('alunos').select('id,email,auth_user_id');
+  if(error){ console.error('Erro ao carregar e-mails dos alunos:', error.message); return; }
+  adminAlunosEmails = {};
+  data.forEach(a => { adminAlunosEmails[a.id] = { email: a.email || '', vinculado: !!a.auth_user_id }; });
+  renderAdminAlunosTable();
+}
+function emailAlunoCelula(s){
+  const e = adminAlunosEmails[s.id] || { email:'', vinculado:false };
+  const v = String(e.email).replace(/"/g,'&quot;');
+  return `<input class="aluno-email-input" type="email" value="${v}" placeholder="aluno@email.com"
+      style="width:190px; padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px; font-family:'Inter',sans-serif;"
+      onchange="salvarEmailAluno('${s.id}', this)">
+    ${e.vinculado ? '<span title="Conta já vinculada" style="color:var(--green); margin-left:4px;">✓</span>' : ''}`;
+}
+async function salvarEmailAluno(id, input){
+  const anterior = (adminAlunosEmails[id] && adminAlunosEmails[id].email) || '';
+  const email = input.value.trim().toLowerCase();
+  if(email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+    alert('E-mail inválido.'); input.value = anterior; return;
+  }
+  if(email){
+    const dup = Object.entries(adminAlunosEmails).find(([k,v]) => k !== id && String(v.email||'').toLowerCase() === email);
+    if(dup){
+      alert('Esse e-mail já está cadastrado no aluno ' + dup[0] + '. Cada aluno precisa de um e-mail próprio para a conta ser vinculada.');
+      input.value = anterior; return;
+    }
+  }
+  input.disabled = true;
+  const { error } = await sb.from('alunos').update({ email: email || null }).eq('id', id);
+  input.disabled = false;
+  if(error){ alert('Erro ao salvar: ' + error.message); input.value = anterior; return; }
+  adminAlunosEmails[id] = Object.assign(adminAlunosEmails[id] || { vinculado:false }, { email });
+  input.value = email;
 }
 
 /* ================= FICHA DE MATRÍCULA DO ALUNO ================= */
