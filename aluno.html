@@ -1636,4 +1636,254 @@ function openPhotoChoiceModal(studentId){
 async function handlePhotoUpload(event, studentId){
   const file = event.target.files[0];
   if(!file) return;
-  const
+  const statusEl = document.getElementById('photoUploadStatus');
+  if(statusEl) statusEl.textContent = 'Enviando foto...';
+
+  const dataUrl = await new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 300;
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.max(size/img.width, size/img.height);
+        const w = img.width*scale, h = img.height*scale;
+        ctx.drawImage(img, (size-w)/2, (size-h)/2, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  const result = await callApi('uploadPhoto', { id: studentId, imageBase64: dataUrl, mimeType: 'image/jpeg' });
+  if(result.error){ if(statusEl) statusEl.textContent = 'Erro ao enviar foto: ' + result.error; return; }
+  renderStudentArea();
+}
+
+/* ================= PERFIL / SENHA (inalterado) ================= */
+/* ================= FICHA DE MATRÍCULA (PAINEL DO ALUNO) — só Dados + Responsáveis ================= */
+let fichaSelfAtual = null;
+let fichaSelfTabAtiva = 'dados';
+async function openEditProfileForm(){
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:520px; text-align:center;"><p style="padding:30px 0; color:rgba(22,35,61,0.5);">Carregando...</p></div></div>`;
+  const result = await callApi('getFichaAlunoSelf', { id: currentStudent.id });
+  if(result.error){ alert('Erro: '+result.error); closeModal(); return; }
+  fichaSelfAtual = result;
+  fichaSelfTabAtiva = 'dados';
+  renderFichaSelfModal();
+}
+function renderFichaSelfModal(){
+  if(!fichaSelfAtual) return;
+  const a = fichaSelfAtual.aluno;
+  const tabs = [['dados','Dados'],['responsaveis','Responsáveis']];
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" style="padding:0;" onclick="if(event.target===this) closeModal()">
+      <div class="modal" style="max-width:100%; width:100%; height:100%; max-height:100%; border-radius:0; margin:0; box-sizing:border-box; overflow-x:hidden; overflow-y:auto;">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; letter-spacing:1px; color:rgba(22,35,61,0.45); margin-bottom:4px;">MATRÍCULA</div>
+        <h3 style="margin:0 0 4px; color:var(--ink);">${a.nomeCompleto}</h3>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(22,35,61,0.5); margin-bottom:14px;">ID ${a.id} · ${a.curso}${a.turma?' · Turma '+a.turma:''}</div>
+        <div style="display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;">
+          ${tabs.map(([k,l])=>`<button style="font-size:12px; font-weight:700; font-family:'Space Grotesk',sans-serif; padding:8px 16px; border-radius:20px; cursor:pointer; ${fichaSelfTabAtiva===k?'background:var(--primary); color:#fff; border:none;':'background:none; color:rgba(22,35,61,0.55); border:1px solid rgba(22,35,61,0.15);'}" onclick="fichaSelfTabAtiva='${k}'; renderFichaSelfModal();">${l}</button>`).join('')}
+        </div>
+        <div id="fichaSelfTabContent" style="max-width:100%; overflow-x:hidden;">${renderFichaSelfTabConteudo()}</div>
+      </div>
+    </div>`;
+}
+function fichaSelfCampoHtml(key, a){
+  const idade = calcularIdade(a.dataNascimento);
+  const campos = {
+    nomeSocial: `<div class="field" style="margin-bottom:10px;"><label>NOME SOCIAL</label><input id="fas-nomeSocial" value="${String(a.nome||'').replace(/"/g,'&quot;')}"></div>`,
+    nomeCompleto: `<div class="field" style="margin-bottom:10px;"><label>NOME COMPLETO</label><input id="fas-nomeCompleto" value="${String(a.nomeCompleto||'').replace(/"/g,'&quot;')}"></div>`,
+    nascimento: `<div style="display:flex; gap:10px; min-width:0;">
+        <div class="field" style="flex:2; margin-bottom:10px; min-width:0;"><label>DATA DE NASCIMENTO</label><input id="fas-nasc" type="date" value="${converterParaInputDate(a.dataNascimento)}" onchange="atualizarIdadeDisplaySelf()" style="width:100%; box-sizing:border-box;"></div>
+        <div class="field" style="flex:1; margin-bottom:10px; min-width:0;"><label>IDADE</label><input id="fas-idade" value="${idade!==null?idade+' anos':''}" disabled style="width:100%; box-sizing:border-box;"></div>
+      </div>`,
+    telefone: `<div class="field" style="margin-bottom:10px;"><label>TELEFONE/WHATSAPP</label><input id="fas-tel" value="${a.telefone||''}"></div>`,
+    email: `<div class="field" style="margin-bottom:10px;"><label>E-MAIL</label><input id="fas-email" value="${a.email||''}"></div>`,
+    endereco: `<div class="field" style="margin-bottom:10px;"><label>ENDEREÇO</label><input id="fas-endereco" value="${a.endereco||''}"></div>`,
+    serie: `<div class="field" style="margin-bottom:10px;"><label>SÉRIE ESCOLAR</label><input id="fas-serie" value="${a.serieEscolar||''}"></div>`,
+    tipoEscola: `<div class="field" style="margin-bottom:10px;"><label>ESCOLA</label><select id="fas-tipoEscola"><option value="" ${!a.tipoEscola?'selected':''}>—</option><option ${a.tipoEscola==='Pública'?'selected':''}>Pública</option><option ${a.tipoEscola==='Particular'?'selected':''}>Particular</option></select></div>`,
+    situacao: `<div class="field" style="margin-bottom:10px;"><label>SITUAÇÃO ESCOLAR</label><select id="fas-situacao"><option value="" ${!a.situacaoEscolar?'selected':''}>—</option><option ${a.situacaoEscolar==='Cursando'?'selected':''}>Cursando</option><option ${a.situacaoEscolar==='Concluído'?'selected':''}>Concluído</option></select></div>`,
+    observacoes: `<div class="field" style="margin-bottom:10px;"><label>OBSERVAÇÕES</label><textarea id="fas-obs" rows="3">${a.observacoes||''}</textarea></div>`
+  };
+  return campos[key] || '';
+}
+function renderFichaSelfTabConteudo(){
+  const a = fichaSelfAtual.aluno;
+  if(fichaSelfTabAtiva==='dados'){
+    const padrao = ['nomeSocial','nomeCompleto','nascimento','telefone','email','endereco','serie','tipoEscola','situacao','observacoes'];
+    const ordem = (Array.isArray(fichaSelfAtual.camposOrdem) && fichaSelfAtual.camposOrdem.length===padrao.length) ? fichaSelfAtual.camposOrdem : padrao;
+    return ordem.map(k=>fichaSelfCampoHtml(k, a)).join('') +
+      `<div class="field" style="margin-bottom:10px;">
+        <label>DOCUMENTO DO ALUNO</label>
+        ${a.documentoUrl ? `<div style="margin-bottom:6px; font-size:12px;"><a href="${a.documentoUrl}" target="_blank" style="color:var(--teal);">📎 ${a.documentoNome||'Ver arquivo'}</a></div>` : ''}
+        <input type="file" onchange="uploadDocumentoAlunoFichaSelf(event)">
+        <div id="fas-doc-status" style="font-size:11px; color:rgba(22,35,61,0.5); margin-top:4px;"></div>
+      </div>` +
+      `<button class="btn-primary" style="width:100%; margin-top:4px;" onclick="salvarFichaDadosSelf()">Salvar dados</button>`;
+  }
+  if(fichaSelfTabAtiva==='responsaveis'){
+    return `
+      <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+        <thead><tr style="text-align:left; color:rgba(22,35,61,0.5); font-size:10.5px;"><th style="padding:6px 8px;">Nome</th><th style="padding:6px 8px;">Parentesco</th><th style="padding:6px 8px;">Telefone</th><th style="padding:6px 8px;">Documento</th><th></th></tr></thead>
+        <tbody>${fichaSelfAtual.responsaveis.length ? fichaSelfAtual.responsaveis.map(r=>`
+          <tr style="border-top:1px solid rgba(255,255,255,0.08);">
+            <td style="padding:6px 8px;">${r.nome}</td><td style="padding:6px 8px;">${r.parentesco||''}</td><td style="padding:6px 8px;">${r.telefone||''}</td>
+            <td style="padding:6px 8px;">
+              ${r.documentoUrl ? `<a href="${r.documentoUrl}" target="_blank" style="color:var(--teal); font-size:11px; display:block; margin-bottom:4px;">📎 Ver</a>` : ''}
+              <input type="file" style="font-size:10px; width:100px;" onchange="uploadDocumentoResponsavelFichaSelf(event, ${r.row})">
+            </td>
+            <td style="padding:6px 8px;"><button class="btn-sm" style="background:none; border:1px solid rgba(22,35,61,0.15); color:rgba(22,35,61,0.6); border-radius:6px; padding:4px 8px; cursor:pointer;" onclick="excluirResponsavelSelf(${r.row})">🗑</button></td>
+          </tr>`).join('') : `<tr><td colspan="5" style="text-align:center; color:rgba(22,35,61,0.45); padding:12px;">Nenhum responsável cadastrado — ok para alunos maiores de 18 anos.</td></tr>`}</tbody>
+      </table></div>
+      <h4 style="margin:16px 0 8px; font-size:13px;">Adicionar responsável</h4>
+      <div class="field" style="margin-bottom:10px;"><label>NOME</label><input id="fas-resp-nome"></div>
+      <div class="field" style="margin-bottom:10px;"><label>PARENTESCO</label><input id="fas-resp-parentesco" placeholder="Mãe, Pai, Tutor..."></div>
+      <div class="field" style="margin-bottom:10px;"><label>TELEFONE</label><input id="fas-resp-tel"></div>
+      <div class="field" style="margin-bottom:10px;"><label>EMAIL</label><input id="fas-resp-email"></div>
+      <button class="btn-primary" style="width:100%;" onclick="adicionarResponsavelSelf()">Adicionar</button>
+    `;
+  }
+  return '';
+}
+function calcularIdade(dataBR){
+  if(!dataBR) return null;
+  const partes = String(dataBR).split('/');
+  if(partes.length !== 3) return null;
+  const d = Number(partes[0]), m = Number(partes[1]), y = Number(partes[2]);
+  if(!d || !m || !y) return null;
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - y;
+  const aniversarioEsteAno = new Date(hoje.getFullYear(), m-1, d);
+  if(hoje < aniversarioEsteAno) idade--;
+  return idade;
+}
+function atualizarIdadeDisplaySelf(){
+  const nascInput = document.getElementById('fas-nasc');
+  const idadeInput = document.getElementById('fas-idade');
+  if(!nascInput || !idadeInput) return;
+  const idade = calcularIdade(converterDateParaBR(nascInput.value));
+  idadeInput.value = idade !== null ? idade + ' anos' : '';
+}
+function converterDateParaBR(dataInput){
+  if(!dataInput) return '';
+  const [y,m,d] = dataInput.split('-');
+  return `${d}/${m}/${y}`;
+}
+async function salvarFichaDadosSelf(){
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
+  const payload = {
+    id: currentStudent.id,
+    nomeSocial: document.getElementById('fas-nomeSocial').value.trim(),
+    nomeCompleto: document.getElementById('fas-nomeCompleto').value.trim(),
+    dataNascimento: converterDateParaBR(document.getElementById('fas-nasc').value),
+    telefone: document.getElementById('fas-tel').value.trim(),
+    email: document.getElementById('fas-email').value.trim(),
+    endereco: document.getElementById('fas-endereco').value.trim(),
+    serieEscolar: document.getElementById('fas-serie').value.trim(),
+    tipoEscola: document.getElementById('fas-tipoEscola').value,
+    situacaoEscolar: document.getElementById('fas-situacao').value,
+    observacoes: document.getElementById('fas-obs').value.trim()
+  };
+  const result = await callApi('atualizarFichaAlunoSelf', payload);
+  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar dados'; return; }
+  closeModal();
+  renderStudentArea();
+}
+async function adicionarResponsavelSelf(){
+  const nome = document.getElementById('fas-resp-nome').value.trim();
+  if(!nome){ alert('Informe o nome do responsável.'); return; }
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Adicionando...';
+  const result = await callApi('addResponsavelSelf', {
+    alunoId: currentStudent.id, nome,
+    parentesco: document.getElementById('fas-resp-parentesco').value.trim(),
+    telefone: document.getElementById('fas-resp-tel').value.trim(),
+    email: document.getElementById('fas-resp-email').value.trim()
+  });
+  if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Adicionar'; return; }
+  openEditProfileForm();
+}
+async function excluirResponsavelSelf(row){
+  if(!confirm('Remover este responsável?')) return;
+  const result = await callApi('deleteResponsavelSelf', { row });
+  if(result.error){ alert('Erro: '+result.error); return; }
+  openEditProfileForm();
+}
+function lerArquivoBase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+async function uploadDocumentoAlunoFichaSelf(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById('fas-doc-status');
+  if(statusEl) statusEl.textContent = 'Enviando...';
+  try{
+    const base64 = await lerArquivoBase64(file);
+    const result = await callApi('uploadDocumento', { alunoId: currentStudent.id, base64, mimeType: file.type, fileName: file.name, tipo: 'aluno' });
+    if(result.error){ alert('Erro: '+result.error); if(statusEl) statusEl.textContent=''; return; }
+    fichaSelfAtual.aluno.documentoUrl = result.url;
+    fichaSelfAtual.aluno.documentoNome = result.fileName;
+    document.getElementById('fichaSelfTabContent').innerHTML = renderFichaSelfTabConteudo();
+  }catch(e){ alert('Erro ao enviar arquivo.'); if(statusEl) statusEl.textContent=''; }
+}
+async function uploadDocumentoResponsavelFichaSelf(event, row){
+  const file = event.target.files[0];
+  if(!file) return;
+  try{
+    const base64 = await lerArquivoBase64(file);
+    const result = await callApi('uploadDocumento', { row, base64, mimeType: file.type, fileName: file.name, tipo: 'responsavel' });
+    if(result.error){ alert('Erro: '+result.error); return; }
+    openEditProfileForm();
+  }catch(e){ alert('Erro ao enviar arquivo.'); }
+}
+function converterParaInputDate(dataBR){
+  if(!dataBR) return '';
+  const [d,m,y] = dataBR.split('/');
+  if(!d||!m||!y) return '';
+  return `${y}-${m}-${d}`;
+}
+
+function openChangePasswordForm(){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3>Trocar senha</h3>
+        <div class="field" style="margin-bottom:10px;"><label>NOVA SENHA (mínimo 6 caracteres)</label><div class="pass-field"><input id="change-pass-nova" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-nova', this)">👁</button></div></div>
+        <div class="field" style="margin-bottom:10px;"><label>CONFIRME A NOVA SENHA</label><div class="pass-field"><input id="change-pass-confirma" type="password"><button type="button" class="pass-toggle" onclick="togglePass('change-pass-confirma', this)">👁</button></div></div>
+        <button class="btn-primary" style="width:100%;" onclick="submitChangePassword()">Salvar nova senha</button>
+        <div id="changePassError" style="color:var(--red); font-size:12px; margin-top:8px; display:none;"></div>
+      </div>
+    </div>`;
+}
+async function submitChangePassword(){
+  const nova = document.getElementById('change-pass-nova').value;
+  const confirma = document.getElementById('change-pass-confirma').value;
+  const errBox = document.getElementById('changePassError');
+  errBox.style.display = 'none';
+  if(nova !== confirma){ errBox.textContent = 'As senhas novas não coincidem.'; errBox.style.display='block'; return; }
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  const result = await callApi('alterarSenhaAluno', { senhaNova: nova });
+  if(result.error){ btn.disabled=false; btn.textContent='Salvar nova senha'; errBox.textContent = result.error; errBox.style.display='block'; return; }
+  closeModal();
+  alert('Senha alterada com sucesso!');
+}
+
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; document.body.classList.remove('aula-modal-open'); }
+
+window.onload = renderStudentGate;
+    </script>
+</body>
+</html>
