@@ -88,8 +88,31 @@
   .art-caption{ position:absolute; bottom:26px; left:40px; right:40px; text-align:center; }
   .art-caption .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--copper); margin-bottom:8px; }
   .art-caption h3{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:19px; color:#fff; margin:0; line-height:1.35; }
+
+  .btn-google{
+    width:100%; display:flex; align-items:center; justify-content:center; gap:10px;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; color:var(--ink);
+    background:#fff; border:1.5px solid rgba(22,35,61,0.14); border-radius:12px; padding:13px;
+    cursor:pointer; transition:all .18s ease;
+  }
+  .btn-google:hover{ border-color:var(--ink); transform:translateY(-1px); }
+  .btn-google svg{ flex-shrink:0; }
+  .divider{ display:flex; align-items:center; gap:12px; margin:22px 0; }
+  .divider::before, .divider::after{ content:''; flex:1; height:1px; background:rgba(22,35,61,0.12); }
+  .divider span{ font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:rgba(22,35,61,0.4); }
+  .btn-secondary{
+    width:100%; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; color:var(--primary);
+    background:transparent; border:1.5px solid var(--primary); border-radius:12px; padding:12px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px; transition:all .18s ease; margin-top:10px;
+  }
+  .btn-secondary:hover{ background:rgba(139,92,246,0.08); }
+  .help-line a{ cursor:pointer; }
 </style>
 </head>
+<script>
+// Precisa ser lido ANTES de criar o client: o Supabase limpa o #hash da URL ao processar o link.
+const VEIO_DE_RECUPERACAO = /type=recovery/.test(window.location.hash);
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <body>
 
@@ -98,27 +121,50 @@
     <a class="brand" href="index.html"><span class="dot"></span>LINCE ACADEMY</a>
 
     <div class="form-wrap">
-      <h1 class="form-title">Acesse sua turma</h1>
-      <p class="form-sub">Entra com o seu ID e senha pra ver suas aulas e seu progresso.</p>
+      <h1 class="form-title" id="formTitle">Acesse sua turma</h1>
+      <p class="form-sub" id="formSub">Entra com sua conta Google ou e-mail e senha pra ver suas aulas e seu progresso.</p>
 
-      <form id="authForm" onsubmit="return false;">
+      <div id="blocoLogin">
+        <button class="btn-google" onclick="loginComGoogle()" id="btnGoogle">
+          <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.56 2.7-3.86 2.7-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.16.28-1.7V4.97H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.03l2.99-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97l2.99 2.33C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
+          Continuar com Google
+        </button>
+
+        <div class="divider"><span>ou</span></div>
+
+        <form id="authForm" onsubmit="return false;">
+          <div class="field">
+            <label>E-mail</label>
+            <input type="email" id="stu-email" placeholder="voce@email.com" autocomplete="username" onkeydown="if(event.key==='Enter') doEmailLogin()">
+          </div>
+          <div class="field">
+            <label>Senha</label>
+            <div class="pass-field">
+              <input type="password" id="stu-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter') doEmailLogin()">
+              <button type="button" class="pass-toggle" onclick="togglePass('stu-pass')">👁</button>
+            </div>
+          </div>
+          <button class="btn-submit" id="btnSubmit" onclick="doEmailLogin()">Entrar <span>→</span></button>
+          <div class="field-error" id="formError"></div>
+        </form>
+
+        <button class="btn-secondary" id="btnToggle" onclick="toggleMode()">Primeiro acesso? Criar minha senha</button>
+
+        <div class="help-line" id="forgotLine">Esqueceu a senha? <a onclick="recuperarSenha()">Recuperar acesso</a></div>
+        <div class="help-line">Seu e-mail precisa ser o mesmo que a coordenação cadastrou pra você. <a href="index.html">Voltar pra página inicial</a>.</div>
+      </div>
+
+      <div id="blocoNovaSenha" style="display:none;">
         <div class="field">
-          <label>ID do aluno</label>
-          <input type="text" id="stu-id" placeholder="Ex: A0247" autocomplete="username" onkeydown="if(event.key==='Enter') doStudentLogin()">
-        </div>
-        <div class="field">
-          <label>Senha</label>
+          <label>Nova senha</label>
           <div class="pass-field">
-            <input type="password" id="stu-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter') doStudentLogin()">
-            <button type="button" class="pass-toggle" onclick="togglePass()">👁</button>
+            <input type="password" id="new-pass" placeholder="Mínimo 6 caracteres" autocomplete="new-password" onkeydown="if(event.key==='Enter') salvarNovaSenha()">
+            <button type="button" class="pass-toggle" onclick="togglePass('new-pass')">👁</button>
           </div>
         </div>
-
-        <button class="btn-submit" id="btnSubmit" onclick="doStudentLogin()">Entrar <span>→</span></button>
-        <div class="field-error" id="formError"></div>
-      </form>
-
-      <div class="help-line">Esqueceu seu ID ou senha? Fala com a coordenação, ou <a href="index.html">volte pra página inicial</a>.</div>
+        <button class="btn-submit" id="btnNovaSenha" onclick="salvarNovaSenha()">Salvar nova senha <span>→</span></button>
+        <div class="field-error" id="novaSenhaError"></div>
+      </div>
     </div>
   </div>
 
@@ -167,20 +213,10 @@
 </div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
-
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-// Estabelece a sessão real do Supabase por trás, silenciosamente — se falhar, não afeta
-// o login (a senha antiga continua sendo quem decide se pode entrar). É uma "migração
-// preguiçosa": a conta Supabase do aluno vai sendo criada/atualizada a cada login bem-sucedido.
-async function sincronizarSessaoSupabase(email, senha){
-  if(!email) return;
-  try{ await supabaseClient.auth.signInWithPassword({ email, password: senha }); }
-  catch(e){ console.error('Falha ao sincronizar sessão Supabase:', e); }
-}
+const URL_RETORNO = window.location.origin + window.location.pathname;
 
 const depoimentos = [
   { texto:'Toda semana eu ganho XP montando circuito de verdade. É muito mais legal que jogo de celular!', nome:'Lucas, 11 anos', papel:'Turma TSAB2 — Introdução à Eletrônica', inicial:'L' },
@@ -198,48 +234,132 @@ setInterval(()=>{
   document.querySelectorAll('.testi-dot').forEach((el,i)=> el.classList.toggle('active', i===testiIndex));
 }, 5000);
 
-function togglePass(){
-  const input = document.getElementById('stu-pass');
-  const showing = input.type === 'text';
-  input.type = showing ? 'password' : 'text';
+
+let isSignup = false;
+
+function mostrarErro(msg, ok){
+  const box = document.getElementById('formError');
+  box.style.color = ok ? 'var(--green)' : '';
+  box.textContent = msg;
 }
 
-async function callApi(action, data){
-  data = data || {};
-  data.action = action;
-  try{
-    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
-    return await res.json();
-  }catch(err){
-    return { error: 'Erro de conexão. Tenta de novo em alguns segundos.' };
+function toggleMode(){
+  isSignup = !isSignup;
+  mostrarErro('');
+  document.getElementById('btnSubmit').innerHTML = isSignup ? 'Criar minha senha <span>→</span>' : 'Entrar <span>→</span>';
+  document.getElementById('formTitle').textContent = isSignup ? 'Primeiro acesso' : 'Acesse sua turma';
+  document.getElementById('formSub').textContent = isSignup
+    ? 'Use o MESMO e-mail que a coordenação cadastrou pra você. Crie uma senha e confirme o e-mail que vamos enviar.'
+    : 'Entra com sua conta Google ou e-mail e senha pra ver suas aulas e seu progresso.';
+  document.getElementById('btnToggle').textContent = isSignup ? '← Já tenho senha, quero entrar' : 'Primeiro acesso? Criar minha senha';
+  document.getElementById('forgotLine').style.display = isSignup ? 'none' : '';
+  document.getElementById('stu-pass').autocomplete = isSignup ? 'new-password' : 'current-password';
+}
+
+function togglePass(id){
+  const input = document.getElementById(id);
+  input.type = input.type === 'text' ? 'password' : 'text';
+}
+
+// Depois que o Supabase confirma a identidade, o banco liga a conta ao cadastro de aluno pelo
+// e-mail confirmado e devolve os dados. Se não existir aluno com esse e-mail, não entra.
+async function finalizarLogin(){
+  const { data, error } = await supabaseClient.rpc('aluno_painel_dados');
+  if(error || !data || data.error){
+    await supabaseClient.auth.signOut();
+    mostrarErro((data && data.error) || 'Esse e-mail não está cadastrado como aluno. Confira se é o e-mail que a coordenação cadastrou, ou fale com a coordenação.');
+    return false;
+  }
+  window.location.href = 'aluno.html';
+  return true;
+}
+
+async function loginComGoogle(){
+  await supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: URL_RETORNO } });
+}
+
+async function doEmailLogin(){
+  const email = document.getElementById('stu-email').value.trim();
+  const pass = document.getElementById('stu-pass').value;
+  mostrarErro('');
+  if(!email || !pass){ mostrarErro('Preenche o e-mail e a senha.'); return; }
+  if(isSignup && pass.length < 6){ mostrarErro('A senha precisa ter pelo menos 6 caracteres.'); return; }
+
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true; btn.innerHTML = isSignup ? 'Criando...' : 'Entrando...';
+
+  if(isSignup){
+    const { data, error } = await supabaseClient.auth.signUp({ email, password: pass, options: { emailRedirectTo: URL_RETORNO } });
+    btn.disabled = false; btn.innerHTML = 'Criar minha senha <span>→</span>';
+    if(error){ mostrarErro(traduzErro(error.message)); return; }
+    if(!data.session){
+      toggleMode();
+      mostrarErro('Quase lá! Confirma seu e-mail pelo link que enviamos e depois volta aqui pra entrar.', true);
+      return;
+    }
+    await finalizarLogin();
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
+  if(error){ mostrarErro(traduzErro(error.message)); return; }
+  await finalizarLogin();
+}
+
+async function recuperarSenha(){
+  const email = document.getElementById('stu-email').value.trim();
+  if(!email){ mostrarErro('Digita seu e-mail no campo acima primeiro.'); return; }
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: URL_RETORNO });
+  mostrarErro(error ? traduzErro(error.message) : 'Se esse e-mail tiver conta, enviamos um link de recuperação. Se nunca criou senha, use "Primeiro acesso" ou o Google.', !error);
+}
+
+function mostrarTelaNovaSenha(){
+  document.getElementById('blocoLogin').style.display = 'none';
+  document.getElementById('blocoNovaSenha').style.display = '';
+  document.getElementById('formTitle').textContent = 'Criar nova senha';
+  document.getElementById('formSub').textContent = 'Escolhe uma senha nova pra voltar a acessar suas aulas.';
+}
+
+async function salvarNovaSenha(){
+  const pass = document.getElementById('new-pass').value;
+  const box = document.getElementById('novaSenhaError');
+  box.style.color = '';
+  if(pass.length < 6){ box.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+  const btn = document.getElementById('btnNovaSenha');
+  btn.disabled = true;
+  const { error } = await supabaseClient.auth.updateUser({ password: pass });
+  btn.disabled = false;
+  if(error){ box.textContent = traduzErro(error.message); return; }
+  const ok = await finalizarLogin();
+  if(!ok){
+    document.getElementById('blocoNovaSenha').style.display = 'none';
+    document.getElementById('blocoLogin').style.display = '';
   }
 }
 
-async function doStudentLogin(){
-  const id = document.getElementById('stu-id').value.trim();
-  const pass = document.getElementById('stu-pass').value.trim();
-  const errBox = document.getElementById('formError');
-  errBox.textContent = '';
-  if(!id || !pass){ errBox.textContent = 'Preenche o ID e a senha.'; return; }
-
-  const btn = document.getElementById('btnSubmit');
-  btn.disabled = true; btn.innerHTML = 'Entrando...';
-  const result = await callApi('studentLogin', { id, password: pass });
-  btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
-
-  if(result.error){ errBox.textContent = result.error; return; }
-  await sincronizarSessaoSupabase(result._supabaseEmail, pass);
-  sessionStorage.setItem('loggedStudent', JSON.stringify(result));
-  window.location.href = result.publico === 'Adulto' ? 'aluno-adulto.html' : 'aluno.html';
+function traduzErro(msg){
+  if(/invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.';
+  if(/email not confirmed/i.test(msg)) return 'Confirma seu e-mail antes de entrar.';
+  if(/already registered|already exists/i.test(msg)) return 'Esse e-mail já tem conta. Tenta entrar ou use "Recuperar acesso".';
+  if(/password should be at least/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if(/rate limit|too many/i.test(msg)) return 'Muitas tentativas. Espera um pouco e tenta de novo.';
+  return 'Não foi possível continuar: ' + msg;
 }
 
-(function checkSessaoExistente(){
-  const saved = sessionStorage.getItem('loggedStudent');
-  if(!saved) return;
-  try{
-    const s = JSON.parse(saved);
-    window.location.href = s.publico === 'Adulto' ? 'aluno-adulto.html' : 'aluno.html';
-  }catch(e){ sessionStorage.removeItem('loggedStudent'); }
+supabaseClient.auth.onAuthStateChange((event) => {
+  if(event === 'PASSWORD_RECOVERY') mostrarTelaNovaSenha();
+});
+
+(async function checkSessaoExistente(){
+  if(VEIO_DE_RECUPERACAO){ mostrarTelaNovaSenha(); return; }
+  if(new URLSearchParams(window.location.search).has('saiu')){
+    try{ await supabaseClient.auth.signOut({ scope: 'local' }); }catch(e){}
+    history.replaceState(null, '', window.location.pathname);
+    return;
+  }
+  const { data } = await supabaseClient.auth.getSession();
+  if(data && data.session) await finalizarLogin();
 })();
 </script>
 </body>
