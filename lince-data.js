@@ -14,6 +14,8 @@
  *     ... fetch do Code.gs como antes ...
  *   }
  *
+ * Painel do aluno (lince.aluno): sessão Supabase + funções aluno_* do banco.
+ *
  * Grupos migrados: projetos, novidades, formulários, recompensas, conquistas, materiais,
  * configurações do site, parceiros (leitura pública), home pública e o painel do PARCEIRO
  * (login por e-mail, vendas com desconto, histórico e oportunidades).
@@ -184,6 +186,22 @@
         return error ? { error: msgErro(error) } : { ok: true };
       },
 
+      /* ===== CHECK-IN DIÁRIO (bônus configurável pelo admin) ===== */
+      getCheckinConfig: async () => {
+        const rows = await ler('config_site', (q) => q.in('chave', ['checkin_moedas', 'checkin_xp']));
+        const m = {}; rows.forEach((r) => { m[r.chave] = r.valor; });
+        const num = (v, padrao) => (v === undefined || v === null || String(v).trim() === '' || isNaN(Number(v)) ? padrao : Number(v));
+        return { moedas: num(m.checkin_moedas, 5), xp: num(m.checkin_xp, 1) };
+      },
+      salvarCheckinConfig: async (b) => {
+        const linhas = [
+          { chave: 'checkin_moedas', valor: String(Math.max(0, Math.floor(Number(b.moedas) || 0))) },
+          { chave: 'checkin_xp', valor: String(Math.max(0, Math.floor(Number(b.xp) || 0))) },
+        ];
+        const { error } = await sb.from('config_site').upsert(linhas, { onConflict: 'chave' });
+        return error ? { error: msgErro(error) } : { ok: true };
+      },
+
       /* ===== PARCEIRO ===== */
       // Vincula (se for a primeira vez) e confere o acesso — a função do banco exige e-mail confirmado.
       partnerVerifySession: async () => {
@@ -223,6 +241,118 @@
       },
     };
 
+    /* ================= PAINEL DO ALUNO =================
+     * Tudo roda pela SESSÃO do Supabase: quem é o aluno vem do login (nunca de um ID digitado) e
+     * as regras (moedas, XP, check-in, correção do quiz, resgates) ficam em funções do banco.
+     * Fica num "namespace" próprio (lince.aluno) para não se misturar com os outros painéis. */
+    const BUCKET = 'uploads';
+    let alunoIdCache = null;
+    function msgErroAluno(err) {
+      const texto = (err && err.message) || String(err || '');
+      if ((err && err.code === '42501') || /JWT|not authenticated|permission denied|row-level security/i.test(texto)) {
+        return 'Sua sessão expirou ou não tem permissão. Entre novamente.';
+      }
+      return texto || 'Erro inesperado.';
+    }
+    async function rpc(fn, args) {
+      const { data, error } = await sb.rpc(fn, args || {});
+      return error ? { error: msgErroAluno(error) } : data;
+    }
+    async function meuAlunoId() {
+      if (alunoIdCache) return alunoIdCache;
+      const { data, error } = await sb.rpc('aluno_atual_id');
+      if (error || !data) throw new Error('Essa conta ainda não está vinculada a nenhum aluno.');
+      alunoIdCache = data;
+      return data;
+    }
+    const novoUuid = () => (global.crypto && global.crypto.randomUUID ? global.crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+    const nomeArquivoSeguro = (n) => String(n || 'arquivo').replace(/[^a-zA-Z0-9.\-_]/g, '_');
+    async function dataUrlParaBlob(dataUrl) { return (await fetch(dataUrl)).blob(); }
+    function base64ParaBlob(b64, tipo) {
+      const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: tipo || 'application/octet-stream' });
+    }
+    async function enviarArquivo(caminho, blob, tipo) {
+      const { error } = await sb.storage.from(BUCKET).upload(caminho, blob, { contentType: tipo || 'application/octet-stream', upsert: true });
+      if (error) throw error;
+      return sb.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl;
+    }
+    const toDisciplina = (d) => ({ ID: d.id, Nome: d.nome, Curso: d.curso, Imagem_URL: d.imagem_url || '', Video_URL: d.video_url || '', Descricao: d.descricao || '', Ativo: sim(d.ativo) });
+    const toComponente = (c) => {
+      const slides = Array.isArray(c.slides_json) && c.slides_json.length ? c.slides_json : [{ descricao: c.descricao || '', detalhes: c.detalhes || '', imagemUrl: c.imagem_url || '' }];
+      return { ID: c.id, Disciplina: c.disciplina, Nome: c.nome, Imagem_URL: c.imagem_url || '', Descricao: c.descricao || '', Detalhes: c.detalhes || '', Ativo: sim(c.ativo), Slides_JSON: JSON.stringify(slides), slides };
+    };
+
+    const A = {
+      /* dados e presença */
+      verifyStudent: () => rpc('aluno_painel_dados'),
+      alunoLoginPorSessao: () => rpc('aluno_painel_dados'),
+      heartbeat: () => rpc('aluno_heartbeat'),
+      studentLogout: () => rpc('aluno_saiu'),
+      checkinAluno: () => rpc('aluno_checkin'),
+      getFrequenciaAluno: () => rpc('aluno_frequencia'),
+      getStudentHistory: () => rpc('aluno_historico_compras'),
+      getRanking: (b) => rpc('aluno_ranking', { p_turma: b.turma || null }),
+      /* aulas, quizzes e desafios */
+      getMapaAulas: (b) => rpc('aluno_mapa_aulas', { p_disciplina: b.disciplina }),
+      listDesafios: () => rpc('aluno_listar_desafios'),
+      getDesafioQuestions: (b) => rpc('aluno_perguntas', { p_desafio_id: b.desafioId }),
+      submitDesafioAnswers: (b) => rpc('aluno_enviar_quiz', { p_desafio_id: b.desafioId, p_respostas: b.respostas || [] }),
+      submitTarefaResposta: (b) => rpc('aluno_enviar_tarefa', { p_desafio_id: b.desafioId, p_texto: b.texto || '', p_imagem_url: b.imagemUrl || '' }),
+      listDisciplinasPublic: async (b) => {
+        let q = sb.from('disciplinas').select('*').eq('ativo', true);
+        if (b && b.curso) q = q.eq('curso', b.curso);
+        const { data, error } = await q;
+        if (error) throw error;
+        return (data || []).map(toDisciplina);
+      },
+      listComponentesPublic: async (b) => {
+        const { data, error } = await sb.from('componentes').select('*').eq('ativo', true).eq('disciplina', b.disciplina).order('created_at');
+        if (error) throw error;
+        return (data || []).map(toComponente);
+      },
+      listQuizzesPorComponente: async (b) => {
+        if (!b.componenteId) return [];
+        const { data, error } = await sb.from('desafios').select('id,titulo,moedas,xp,premio').eq('componente_id', b.componenteId).eq('ativo', true).eq('tipo', 'Quiz');
+        if (error) throw error;
+        return (data || []).map((d) => ({ id: d.id, titulo: d.titulo, moedas: Number(d.moedas) || 0, xp: Number(d.xp) || 0, premio: d.premio || '' }));
+      },
+      /* loja */
+      resgatarRecompensa: (b) => rpc('aluno_resgatar', { p_recompensa_id: b.recompensaId }),
+      listMeusResgates: () => rpc('aluno_meus_resgates'),
+      /* ficha */
+      getFichaAlunoSelf: () => rpc('aluno_ficha'),
+      atualizarFichaAlunoSelf: (b) => rpc('aluno_atualizar_ficha', { p_dados: b }),
+      addResponsavelSelf: (b) => rpc('aluno_add_responsavel', { p_nome: b.nome || '', p_parentesco: b.parentesco || '', p_telefone: b.telefone || '', p_email: b.email || '' }),
+      deleteResponsavelSelf: (b) => rpc('aluno_del_responsavel', { p_row: b.row }),
+      /* arquivos: vão direto pro Storage com a sessão do aluno; o banco só confere e guarda o endereço */
+      uploadPhoto: async (b) => {
+        const id = await meuAlunoId();
+        const url = await enviarArquivo('fotos-alunos/' + id + '.jpg', await dataUrlParaBlob(b.imageBase64), 'image/jpeg');
+        return rpc('aluno_set_foto', { p_url: url + '?t=' + Date.now() });
+      },
+      uploadRespostaImage: async (b) => {
+        const id = await meuAlunoId();
+        const url = await enviarArquivo('respostas/' + id + '/' + novoUuid() + '.jpg', await dataUrlParaBlob(b.imageBase64), 'image/jpeg');
+        return { ok: true, url };
+      },
+      uploadDocumento: async (b) => {
+        if (!b.base64 || !b.fileName) return { error: 'Arquivo inválido' };
+        if (b.base64.length > 14000000) return { error: 'Arquivo muito grande (máx. ~10MB)' };
+        const id = await meuAlunoId();
+        const url = await enviarArquivo('documentos/' + id + '/' + novoUuid() + '-' + nomeArquivoSeguro(b.fileName), base64ParaBlob(b.base64, b.mimeType), b.mimeType);
+        return rpc('aluno_set_documento', { p_tipo: b.tipo === 'responsavel' ? 'responsavel' : 'aluno', p_row: b.row || null, p_url: url, p_nome: b.fileName });
+      },
+      /* senha: agora é a senha da conta (Supabase) */
+      alterarSenhaAluno: async (b) => {
+        const nova = String(b.senhaNova || '');
+        if (nova.length < 6) return { error: 'A nova senha precisa ter pelo menos 6 caracteres.' };
+        const { error } = await sb.auth.updateUser({ password: nova });
+        return error ? { error: msgErroAluno(error) } : { ok: true };
+      },
+    };
+
     // Home pública = composição das leituras acima (mesmo formato do Code.gs)
     H.getHomeData = async () => {
       const [config, projetos, parceiros, novidades, formularioDestaque] = await Promise.all([
@@ -234,6 +364,13 @@
     return {
       handlers: H,
       handles: (action) => Object.prototype.hasOwnProperty.call(H, action),
+      aluno: {
+        handles: (action) => Object.prototype.hasOwnProperty.call(A, action),
+        call: async (action, body) => {
+          try { return await A[action](body || {}); }
+          catch (e) { return { error: msgErroAluno(e) }; }
+        },
+      },
       call: async (action, body) => {
         try { return await H[action](body || {}); }
         catch (e) { return { error: msgErro(e) || 'Erro inesperado.' }; }
