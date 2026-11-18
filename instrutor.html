@@ -56,15 +56,20 @@
 <div id="modalRoot"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="lince-data.js?v=instr1"></script>
 <script>
-/* ================= DATA MODEL & API ================= */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
-
-/* Supabase: usado aqui só pra encerrar a sessão no "Sair" (chave pública) */
+/* ================= DATA MODEL & API =================
+ * Tudo pela sessão do Supabase: o banco sabe quem é o instrutor (pelo login) e só deixa mexer
+ * nas turmas dele. Este painel não usa mais o Apps Script. */
 const supabaseClient = window.supabase.createClient(
   'https://gymygglhwfqfefazaxde.supabase.co',
   'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN'
 );
+if(typeof LinceData === 'undefined' || typeof LinceData.create(supabaseClient).handles !== 'function' || !LinceData.create(supabaseClient).handles('getInstructorDashboardData')){
+  document.getElementById('pageArea').innerHTML = 'Erro de instalação: o arquivo <b>lince-data.js</b> não está publicado (ou está desatualizado). Avise a coordenação.';
+  throw new Error('lince-data.js ausente ou desatualizado');
+}
+const lince = LinceData.create(supabaseClient);
 
 let loggedInstructor = null;
 let adminStudentsCache = [];
@@ -156,25 +161,11 @@ function icon(name, size, cls){
   return `<svg class="ic-svg${cls?' '+cls:''}" width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${ICONS[name]||''}</svg>`;
 }
 
-async function callApi(action, data, tentativa) {
+async function callApi(action, data) {
   data = data || {};
-  data.action = action;
-  tentativa = tentativa || 1;
-  try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(data)
-    });
-    return await res.json();
-  } catch (err) {
-    if (tentativa < 2) {
-      await new Promise(r => setTimeout(r, 700));
-      return callApi(action, data, tentativa + 1);
-    }
-    console.error('Erro na chamada da API:', err);
-    return { error: 'Não foi possível conectar ao servidor (' + err.message + ').' };
-  }
+  if (lince.handles(action)) return lince.call(action, data);
+  console.error('Ação não disponível no painel do instrutor:', action);
+  return { error: 'Ação não disponível: ' + action };
 }
 
 function togglePass(id, btn) {
@@ -186,7 +177,9 @@ function togglePass(id, btn) {
 function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
 
 /* ================= GATE / SESSÃO ================= */
-function renderInstructorGate() {
+async function renderInstructorGate() {
+  const { data: sess } = await supabaseClient.auth.getSession();
+  if (!sess || !sess.session) { sessionStorage.removeItem('loggedInstructor'); window.location.href = 'instrutor-login.html'; return; }
   const saved = sessionStorage.getItem('loggedInstructor');
   if (saved) {
     try {
@@ -792,7 +785,7 @@ function renderAlunosSection(){
       </div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>ID</th><th>Nome</th><th>Acesso</th><th>Turma</th><th>Presenças</th><th>Projetos</th><th>Progresso</th><th>🪙/⚡</th><th>Status</th><th>Senha</th></tr></thead>
+          <thead><tr><th>ID</th><th>Nome</th><th>Acesso</th><th>Turma</th><th>Presenças</th><th>Projetos</th><th>Progresso</th><th>🪙/⚡</th><th>Status</th></tr></thead>
           <tbody id="alunosInstrutorBody"></tbody>
         </table>
       </div>
@@ -843,8 +836,7 @@ function renderAlunosInstrutorTable() {
         <button class="btn-sm btn-outline-orange" style="padding:2px 6px; margin-left:4px;" onclick="openRewardForm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}')">${icon('gift',12)}</button>
       </td>
       <td><span class="status-pill clickable ${s.status === 'ativo' ? 'active' : 'inactive'}" onclick="toggleStatusInstructor('${s.id}')">${s.status.toUpperCase()}</span></td>
-      <td><button class="btn-sm" style="border:1px solid var(--border); color:var(--muted); background:none;" onclick="resetPasswordConfirm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}', true)">Reset</button></td>
-    </tr>`).join('') : `<tr><td colspan="10" style="text-align:center; padding:16px; color:var(--muted);">Nenhum aluno encontrado com esses filtros.</td></tr>`;
+    </tr>`).join('') : `<tr><td colspan="9" style="text-align:center; padding:16px; color:var(--muted);">Nenhum aluno encontrado com esses filtros.</td></tr>`;
 }
 
 async function incrementProjetoInstructor(id) { await callApi('incrementProjeto', { id, instructorId: loggedInstructor.id, delta: 1 }); renderInstructorDashboard(); }
@@ -858,14 +850,6 @@ async function atualizarStatusOnlineInstrutor(){
   if(currentSection === 'alunos') renderAlunosInstrutorTable();
 }
 setInterval(atualizarStatusOnlineInstrutor, 30000);
-
-async function resetPasswordConfirm(id, nome, isInstructor) {
-  const novaSenha = prompt(`Digite a nova senha para ${nome} (vazio para "1234"):`);
-  if (novaSenha === null) return;
-  const result = await callApi('resetarSenhaAluno', { id, novaSenha: novaSenha || '1234', instructorId: loggedInstructor.id });
-  if (result.error) alert('Erro: ' + result.error);
-  else { alert('Senha resetada com sucesso!'); renderInstructorDashboard(); }
-}
 
 function openRewardForm(id, nome) {
   document.getElementById('modalRoot').innerHTML = `
