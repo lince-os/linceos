@@ -186,6 +186,88 @@
         return error ? { error: msgErro(error) } : { ok: true };
       },
 
+      /* ===== CHAMADA, ALUNOS, DESAFIOS E CONTEÚDO (instrutor da turma ou admin; as regras ficam no banco) ===== */
+      listChamadasDaTurma: (b) => rpc('chamadas_listar', { p_turma: b.turma }),
+      criarChamada: (b) => rpc('chamada_criar', { p_turma: b.turma, p_titulo: b.titulo || '', p_data: b.data || null }),
+      getChamadaDetalhe: (b) => rpc('chamada_detalhe', { p_id: b.chamadaId }),
+      salvarChamada: (b) => rpc('chamada_salvar', { p_id: b.chamadaId, p_presencas: b.presencas || [] }),
+      excluirChamada: (b) => rpc('chamada_excluir', { p_id: b.chamadaId }),
+      getChamadaConfig: async () => {
+        const rows = await ler('config_site', (q) => q.in('chave', ['chamada_moedas', 'chamada_xp']));
+        const m = {}; rows.forEach((r) => { m[r.chave] = r.valor; });
+        const num = (v, padrao) => (v === undefined || v === null || String(v).trim() === '' || isNaN(Number(v)) ? padrao : Number(v));
+        return { moedas: num(m.chamada_moedas, 5), xp: num(m.chamada_xp, 2) };
+      },
+      salvarChamadaConfig: async (b) => {
+        const linhas = [
+          { chave: 'chamada_moedas', valor: String(Math.max(0, Math.floor(Number(b.moedas) || 0))) },
+          { chave: 'chamada_xp', valor: String(Math.max(0, Math.floor(Number(b.xp) || 0))) },
+        ];
+        const { error } = await sb.from('config_site').upsert(linhas, { onConflict: 'chave' });
+        return error ? { error: msgErro(error) } : { ok: true };
+      },
+      incrementProjeto: (b) => rpc('instr_incrementar_projeto', { p_id: b.id, p_delta: b.delta == null ? 1 : Number(b.delta) }),
+      toggleStatus: (b) => rpc('instr_alternar_status', { p_id: b.id }),
+      adjustRewards: (b) => rpc('instr_ajustar_recompensas', { p_id: b.id, p_moedas: Number(b.moedas) || 0, p_xp: Number(b.xp) || 0 }),
+      resetarSenhaAluno: async () => ({ error: 'Os alunos agora entram com e-mail ou Google. Para trocar a senha, o próprio aluno usa "Recuperar acesso" na tela de login.' }),
+      listStudentsForInstructor: () => rpc('instr_listar_alunos'),
+      getInstructorDashboardData: () => rpc('instr_dashboard'),
+      listDesafiosAdmin: () => rpc('desafios_listar'),
+      listDesafiosInstrutor: () => rpc('desafios_listar'),
+      getDesafioFull: (b) => rpc('desafio_completo', { p_id: b.desafioId }),
+      createQuiz: (b) => rpc('quiz_criar', { p: b }),
+      createTarefa: (b) => rpc('tarefa_criar', { p: b }),
+      updateDesafio: (b) => rpc('desafio_atualizar', { p: b }),
+      toggleDesafioAtivo: (b) => rpc('desafio_alternar', { p_id: b.id }),
+      deleteDesafio: (b) => rpc('desafio_excluir', { p_id: b.id }),
+      vincularQuizComponente: (b) => rpc('desafio_vincular_componente', { p_quiz_id: b.quizId, p_componente_id: b.componenteId || '' }),
+      avaliarResposta: (b) => rpc('resposta_avaliar', { p_aluno: b.alunoId, p_desafio: b.desafioId, p_moedas: Number(b.moedas) || 0, p_xp: Number(b.xp) || 0 }),
+      createDisciplina: (b) => rpc('disciplina_criar', { p: b }),
+      updateDisciplina: (b) => rpc('disciplina_atualizar', { p: b }),
+      toggleDisciplinaAtivo: (b) => rpc('disciplina_alternar', { p_id: b.id }),
+      deleteDisciplina: (b) => rpc('disciplina_excluir', { p_id: b.id }),
+      createComponente: (b) => rpc('componente_criar', { p: b }),
+      updateComponente: (b) => rpc('componente_atualizar', { p: b }),
+      toggleComponenteAtivo: (b) => rpc('componente_alternar', { p_id: b.id }),
+      deleteComponente: (b) => rpc('componente_excluir', { p_id: b.id }),
+      listComponentesTodosPublic: async () => {
+        const rows = await ler('componentes', (q) => q.eq('ativo', true));
+        return rows.map((c) => ({ id: c.id, nome: c.nome, disciplina: c.disciplina }));
+      },
+      listQuizzesTodosPublic: async () => {
+        const rows = await ler('desafios', (q) => q.eq('tipo', 'Quiz').eq('ativo', true));
+        return rows.map((d) => ({ id: d.id, titulo: d.titulo, turma: Array.isArray(d.turma) ? d.turma.join(',') : '', componenteId: d.componente_id || '' }));
+      },
+      /* arquivos: direto pro Storage com a sessão (instrutor/admin); sem Apps Script */
+      uploadDesafioImage: async (b) => {
+        const url = await enviarArquivo('desafios/' + novoUuid() + '.jpg', await dataUrlParaBlob(b.imageBase64), 'image/jpeg');
+        return { ok: true, url };
+      },
+      uploadImagemConteudo: async (b) => {
+        const blob = await dataUrlParaBlob(b.imageBase64);
+        if (blob.size > 8 * 1024 * 1024) return { error: 'Imagem muito grande (máximo 8 MB).' };
+        const tipo = b.mimeType || blob.type || 'image/jpeg';
+        const ext = tipo.indexOf('png') > -1 ? '.png' : (tipo.indexOf('webp') > -1 ? '.webp' : '.jpg');
+        return { ok: true, url: await enviarArquivo('conteudo/' + novoUuid() + ext, blob, tipo) };
+      },
+      uploadVideoConteudo: async (b) => {
+        const blob = await dataUrlParaBlob(b.videoBase64);
+        if (blob.size > 45 * 1024 * 1024) return { error: 'Vídeo muito grande (máximo aproximado de 45 MB). Prefira enviar um link (ex: YouTube) para vídeos maiores.' };
+        const tipo = b.mimeType || blob.type || 'video/mp4';
+        const ext = tipo.indexOf('webm') > -1 ? '.webm' : (tipo.indexOf('quicktime') > -1 ? '.mov' : '.mp4');
+        return { ok: true, url: await enviarArquivo('videos/' + novoUuid() + ext, blob, tipo) };
+      },
+      uploadIcone: async (b) => {
+        const blob = await dataUrlParaBlob(b.imageBase64);
+        const tipo = b.mimeType || blob.type || 'image/svg+xml';
+        const ext = tipo.indexOf('svg') > -1 ? '.svg' : (tipo.indexOf('png') > -1 ? '.png' : '.jpg');
+        return { ok: true, url: await enviarArquivo('icones/' + novoUuid() + ext, blob, tipo) };
+      },
+      /* IA (Edge Function do Supabase) */
+      gerarSlidesComponenteIA: (b) => chamarIA('gerarSlidesComponenteIA', b),
+      gerarQuizIA: (b) => chamarIA('gerarQuizIA', b),
+      gerarDesafioIA: (b) => chamarIA('gerarDesafioIA', b),
+
       /* ===== CHECK-IN DIÁRIO (bônus configurável pelo admin) ===== */
       getCheckinConfig: async () => {
         const rows = await ler('config_site', (q) => q.in('chave', ['checkin_moedas', 'checkin_xp']));
@@ -246,6 +328,13 @@
      * as regras (moedas, XP, check-in, correção do quiz, resgates) ficam em funções do banco.
      * Fica num "namespace" próprio (lince.aluno) para não se misturar com os outros painéis. */
     const BUCKET = 'uploads';
+    async function chamarIA(action, body) {
+      const { password, instructorId, token, ...resto } = body || {};
+      const { data, error } = await sb.functions.invoke('gerar-conteudo-ia', { body: Object.assign({ action }, resto) });
+      if (error) return { error: msgErroAluno(error) };
+      return data;
+    }
+
     let alunoIdCache = null;
     function msgErroAluno(err) {
       const texto = (err && err.message) || String(err || '');
