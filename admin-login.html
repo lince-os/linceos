@@ -198,7 +198,6 @@ const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
 let isSignup = false;
 
@@ -208,7 +207,7 @@ function toggleMode(){
   document.getElementById('btnSubmit').innerHTML = isSignup ? 'Criar conta <span>→</span>' : 'Entrar <span>→</span>';
   document.getElementById('formTitle').textContent = isSignup ? 'Criar acesso' : 'Acesso restrito';
   document.getElementById('formSub').textContent = isSignup
-    ? 'Cadastre seu e-mail e senha. Depois disso, um administrador precisa liberar seu acesso.'
+    ? 'Cadastre seu e-mail e senha. Depois, o diretor ou gestor da sua instituição precisa te adicionar à equipe com este e-mail.'
     : 'Entra com sua conta Google ou e-mail e senha para gerenciar o Lince Academy.';
   document.getElementById('btnToggle').textContent = isSignup ? '← Já tenho conta, quero entrar' : 'Criar acesso administrativo';
   document.getElementById('forgotLine').style.display = isSignup ? 'none' : '';
@@ -221,38 +220,18 @@ function togglePass(){
   document.getElementById('passToggleBtn').textContent = showing ? '👁' : '🙈';
 }
 
-async function callApi(action, data){
-  data = data || {};
-  data.action = action;
-  try{
-    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
-    return await res.json();
-  }catch(err){
-    return { error: 'Erro de conexão. Tenta de novo em alguns segundos.' };
-  }
-}
-
-// Depois que o Supabase confirma o login (Google ou e-mail/senha), confere no
-// Code.gs se esse usuário tem role='admin' na tabela profiles, e só então libera.
+// Depois que o Supabase confirma o login (Google ou e-mail/senha), pergunta ao banco se essa pessoa
+// faz parte da equipe de alguma instituição (convite por e-mail) e só então libera o painel.
 async function finalizarLogin(session){
-  const result = await callApi('adminVerifySession', { token: session.access_token });
-  if(result.error){
-    // Ainda não é admin: marca o pedido como pendente (só na própria linha,
-    // a política de RLS permite) e manda pra tela de espera.
-    try{
-      await supabaseClient.from('profiles').update({
-        admin_status: 'pendente',
-        admin_solicitado_em: new Date().toISOString()
-      }).eq('id', session.user.id);
-    }catch(e){ /* mesmo se falhar aqui, ainda mandamos pra tela de espera */ }
+  const { data: sessao, error } = await supabaseClient.rpc('admin_sessao');
+  if(error || !sessao || sessao.error){
     window.location.href = 'admin-acesso-pendente.html';
     return;
   }
   sessionStorage.setItem('adminPassword', session.access_token); // mesmo campo usado em todo o admin.html
-  sessionStorage.setItem('adminNome', result.nome || '');
+  sessionStorage.setItem('adminNome', sessao.nome || '');
   window.location.href = 'admin.html';
 }
-
 async function loginComGoogle(){
   await supabaseClient.auth.signInWithOAuth({
     provider: 'google',
@@ -286,7 +265,7 @@ async function doEmailLogin(){
     }
     // Conta criada e já logada: por padrão entra como 'aluno' até um admin liberar.
     errBox.style.color = 'var(--green)';
-    errBox.textContent = 'Conta criada! Pede pra um administrador liberar seu acesso — depois é só entrar normalmente.';
+    errBox.textContent = 'Conta criada! Peça ao diretor ou gestor da sua instituição para te adicionar à equipe com este e-mail — depois é só entrar normalmente.';
     await supabaseClient.auth.signOut();
     toggleMode();
     return;
