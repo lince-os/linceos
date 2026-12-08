@@ -274,7 +274,7 @@ function togglePass(id, btn){
 async function callApi(action, data, tentativa){
   data = data || {};
   // Já migrou pro Supabase direto (ver lince-data.js)? Então nem passa pelo Apps Script.
-  if(lince.handles(action)) return lince.call(action, data);
+  if(lince.handles(action)){ data.tenantId = TENANT_ATUAL ? TENANT_ATUAL.id : undefined; return lince.call(action, data); }
   data.action = action;
   tentativa = tentativa || 1;
   try{
@@ -340,6 +340,7 @@ sb.auth.onAuthStateChange((event, session) => {
 function adminLogout(){
   sessionStorage.removeItem('adminPassword');
   sessionStorage.removeItem('adminNome');
+  sessionStorage.removeItem('adminTenant');
   if(window.supabase && typeof sb?.auth?.signOut === 'function'){
     sb.auth.signOut().finally(()=> window.location.href = 'admin-login.html');
   } else {
@@ -403,31 +404,40 @@ document.addEventListener('click', (e)=>{
   if(!e.target.closest('.mselect')) document.querySelectorAll('.mselect-panel.show').forEach(p=>p.classList.remove('show'));
 });
 
-const MENU = [
+const MOSTRAR_LOJA = false; // Loja e Financeiro pausados (foco educacional). Troque para true para reativar.
+const MENU_BASE = [
   { section:'dashboard',   icon:'dashboard',   label:'Visão Geral' },
-  { section:'alunos',      icon:'alunos',      label:'Alunos' },
-  { section:'cursos',      icon:'cursos',      label:'Cursos' },
-  { section:'instrutores', icon:'instrutores', label:'Instrutores' },
-  { section:'parceiros',   icon:'parceiros',   label:'Parceiros' },
-  { section:'loja',        icon:'gift',        label:'Loja' },
-  { section:'financeiro',  icon:'wallet',      label:'Financeiro' },
-  { section:'leads',       icon:'leads',       label:'Leads (CRM)' },
-  { section:'conquistas',  icon:'conquistas',  label:'Conquistas' },
-  { section:'recompensas', icon:'recompensas', label:'Recompensas' },
-  { section:'acessos',     icon:'site',        label:'Solicitações de Acesso' },
-  { section:'site',        icon:'site',        label:'Conteúdo do Site' },
+  { section:'alunos',      icon:'alunos',      label:'Alunos',               modulo:'alunos' },
+  { section:'cursos',      icon:'cursos',      label:'Cursos',               modulo:'cursos' },
+  { section:'equipe',      icon:'instrutores', label:'Equipe',               modulo:'equipe' },
+  { section:'parceiros',   icon:'parceiros',   label:'Parceiros',            modulo:'parceiros' },
+  { section:'loja',        icon:'gift',        label:'Loja',                 modulo:'financeiro', loja:true },
+  { section:'financeiro',  icon:'wallet',      label:'Financeiro',           modulo:'financeiro', loja:true },
+  { section:'leads',       icon:'leads',       label:'Leads (CRM)',          modulo:'leads' },
+  { section:'conquistas',  icon:'conquistas',  label:'Conquistas',           modulo:'avaliacoes' },
+  { section:'recompensas', icon:'recompensas', label:'Recompensas',          modulo:'avaliacoes' },
+  { section:'acessos',     icon:'site',        label:'Acesso de Parceiros',  modulo:'parceiros' },
+  { section:'site',        icon:'site',        label:'Conteúdo do Site',     modulo:'config' },
 ];
+function menuVisivel(){ return MENU_BASE.filter(m => (!m.loja || MOSTRAR_LOJA) && (!m.modulo || nivelModulo(m.modulo) >= 1)); }
 
 async function loadAllAndBuildApp(){
   document.body.innerHTML = `<div style="display:flex; align-items:center; justify-content:center; height:100vh; color:#8792A2; font-family:Inter,sans-serif;">Carregando painel...</div>`;
-  const data = await callApi('getAdminDashboardData', { password: adminPassword });
-  if(data.error){
-    document.body.innerHTML = `<div style="max-width:420px; margin:100px auto; background:#fff; border-radius:16px; padding:24px; text-align:center; font-family:Inter,sans-serif;">Erro: ${data.error}<br><br><button class="btn-sm" style="border:1px solid #E7ECF3; padding:8px 14px;" onclick="sessionStorage.removeItem('adminPassword'); window.location.reload();">Voltar ao login</button></div>`;
+  const sess = await carregarSessaoAdmin();
+  if(!sess.ok){
+    sessionStorage.removeItem('adminPassword');
+    window.location.href = 'admin-acesso-pendente.html';
     return;
+  }
+  let data = await callApi('getAdminDashboardData', { password: adminPassword });
+  if(data.error){
+    // Alunos, parceiros e resgates ainda vêm do Apps Script (migração em andamento): o painel abre mesmo assim, com aviso.
+    window._avisoLegado = data.error;
+    data = { overview: { totalAlunos:0, alunosAtivos:0, alunosInativos:0, totalParceiros:0, totalVendas:0, totalInstrutores:0 } };
   }
   const overview = data.overview;
   adminStudentsCache = data.alunos || []; adminPartnersCache = data.parceiros || []; adminTurmasCache = data.turmas || [];
-  adminCursosCache = Array.isArray(data.cursos) ? data.cursos : []; adminInstructorsCache = data.instrutores || []; adminConquistasCache = data.conquistas || [];
+  adminCursosCache = Array.isArray(data.cursos) ? data.cursos : []; adminInstructorsCache = []; adminConquistasCache = data.conquistas || [];
   adminCursosDetalhadoCache = Array.isArray(data.cursosDetalhado) ? data.cursosDetalhado : [];
   try{
     await carregarCursosETurmas(); // Cursos/Turmas já migrados: Supabase é a fonte de verdade, sobrescreve o que veio do Sheets
@@ -449,8 +459,14 @@ async function loadAllAndBuildApp(){
     adminComponentesCache = Array.isArray(data.componentes) ? data.componentes : [];
   }
   window._overview = overview;
+  try{ await carregarEquipe(); }catch(e){ console.error('Falha ao carregar a equipe:', e); }
+  try{ await carregarAlunosEResgates(); }catch(e){ console.error('Falha ao carregar alunos/resgates:', e); }
 
   buildShell();
+  if(window._avisoLegado){
+    const main = document.getElementById('mainArea');
+    if(main) main.insertAdjacentHTML('afterbegin', `<div style="margin:12px 20px 0; padding:12px 16px; border-radius:12px; background:#FFF4E5; color:#92400E; font-size:13px;">Parte dos dados (alunos, parceiros e resgates) não carregou: ${eqEsc(window._avisoLegado)}. Recarregue a página; se continuar, avise o suporte.</div>`);
+  }
   switchSection('dashboard');
 }
 
@@ -469,10 +485,11 @@ function buildShell(){
       <div class="tb-right">
         <div class="tb-icon" onclick="switchSection('recompensas')">${icon('bell',18)}<span class="tb-badge" id="tbNotifBadge">0</span></div>
         <div class="tb-user" onclick="document.getElementById('tbUserMenu').classList.toggle('show')">
-          <div class="av">A</div>
-          <div class="tb-welcome"><span class="hi">Bem-vindo(a)</span><span class="name">Admin</span></div>
+          <div class="av">${eqEsc((SESSAO && SESSAO.nome || "A").trim().charAt(0).toUpperCase())}</div>
+          <div class="tb-welcome"><span class="hi">${eqEsc(TENANT_ATUAL ? TENANT_ATUAL.cargo + " · " + TENANT_ATUAL.nome : "Bem-vindo(a)")}</span><span class="name">${eqEsc(SESSAO && SESSAO.nome || "Admin")}</span></div>
           <span class="chev">${icon('chevdown',13)}</span>
           <div class="tb-user-menu" id="tbUserMenu">
+            ${SESSAO && SESSAO.instituicoes.length > 1 ? SESSAO.instituicoes.map(i=>`<button onclick="trocarInstituicao('${i.id}')">${icon('home',15)} ${eqEsc(i.nome)}${TENANT_ATUAL && i.id===TENANT_ATUAL.id ? ' ✓' : ''}</button>`).join('') : ''}
             <a href="projetohorizontecarioca.html">${icon('home',15)} Voltar ao site</a>
             <button onclick="adminLogout()">${icon('logout',15)} Sair</button>
           </div>
@@ -486,7 +503,7 @@ function buildShell(){
   document.getElementById('tbNotifBadge').textContent = notif;
   document.getElementById('sbMenu').innerHTML = `
     <div class="sb-label">Menu</div>
-    ${MENU.map(m=>`<div class="sb-item" id="mi-${m.section}" title="${m.label}" onclick="switchSection('${m.section}')"><span class="ic">${icon(m.icon,18)}</span><span>${m.label}</span>${m.section==='recompensas' && notif ? `<span class="sb-count">${notif}</span>` : ''}</div>`).join('')}
+    ${menuVisivel().map(m=>`<div class="sb-item" id="mi-${m.section}" title="${m.label}" onclick="switchSection('${m.section}')"><span class="ic">${icon(m.icon,18)}</span><span>${m.label}</span>${m.section==='recompensas' && notif ? `<span class="sb-count">${notif}</span>` : ''}</div>`).join('')}
   `;
   if(localStorage.getItem('adminSidebarCollapsed')==='1') document.body.classList.add('sidebar-collapsed');
   document.addEventListener('click', (e)=>{
@@ -496,12 +513,13 @@ function buildShell(){
 }
 
 function switchSection(section){
+  { const mm = MENU_BASE.find(x=>x.section===section); if(mm && ((mm.modulo && nivelModulo(mm.modulo) < 1) || (mm.loja && !MOSTRAR_LOJA))) section = 'dashboard'; }
   currentSection = section;  document.querySelectorAll('.sb-item').forEach(el=>el.classList.toggle('on', el.id==='mi-'+section));
   toggleSidebar(false);
   if(alunosOnlinePollInterval){ clearInterval(alunosOnlinePollInterval); alunosOnlinePollInterval = null; }
   const map = {
     dashboard: renderSectionDashboard, alunos: renderSectionAlunos, cursos: renderSectionCursos,
-    turmas: renderSectionCursos, instrutores: renderSectionInstrutores, parceiros: renderSectionParceiros,
+    turmas: renderSectionCursos, equipe: renderSectionEquipe, parceiros: renderSectionParceiros,
     conquistas: renderSectionConquistas, recompensas: renderSectionRecompensas, site: renderSectionSite,
     leads: renderSectionLeads, acessos: renderSectionAcessos, loja: renderSectionLoja, financeiro: renderSectionFinanceiro
   };
@@ -510,7 +528,7 @@ function switchSection(section){
   window.scrollTo({top:0, behavior:'instant'});
 }
 
-const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', instrutores:'Instrutores', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)', acessos:'Solicitações de Acesso', loja:'Loja', financeiro:'Financeiro' };
+const MENU_TITLES = { dashboard:'Visão Geral', alunos:'Alunos', cursos:'Cursos', equipe:'Equipe', parceiros:'Parceiros', conquistas:'Conquistas & Elementos', recompensas:'Recompensas', site:'Conteúdo do Site', leads:'Leads (CRM)', acessos:'Acesso de Parceiros', loja:'Loja', financeiro:'Financeiro' };
 function pageHead(section){
   return `<div class="page-head"><h1>${MENU_TITLES[section]}</h1><div class="breadcrumb">Painel <b>›</b> ${MENU_TITLES[section]}</div></div>`;
 }
@@ -545,7 +563,7 @@ function renderSectionDashboard(){
       <div class="stat-card"><div class="stat-top"><div class="stat-label">Alunos</div><span class="stat-trend up">total</span></div><div class="stat-value">${ov.totalAlunos}</div></div>
       <div class="stat-card"><div class="stat-top"><div class="stat-label">Cursos</div><span class="stat-trend up">ativos</span></div><div class="stat-value">${adminCursosCache.length}</div></div>
       <div class="stat-card"><div class="stat-top"><div class="stat-label">Turmas</div><span class="stat-trend up">total</span></div><div class="stat-value">${adminTurmasCache.length}</div></div>
-      <div class="stat-card"><div class="stat-top"><div class="stat-label">Instrutores</div><span class="stat-trend up">total</span></div><div class="stat-value">${ov.totalInstrutores}</div></div>
+      <div class="stat-card"><div class="stat-top"><div class="stat-label">Instrutores</div><span class="stat-trend up">total</span></div><div class="stat-value">${adminInstructorsCache.length}</div></div>
       <div class="stat-card"><div class="stat-top"><div class="stat-label">Parceiros</div><span class="stat-trend up">total</span></div><div class="stat-value">${ov.totalParceiros}</div></div>
       <div class="stat-card"><div class="stat-top"><div class="stat-label">Vendas</div><span class="stat-trend up">total</span></div><div class="stat-value">${ov.totalVendas}</div></div>
     </div>
@@ -1030,7 +1048,7 @@ async function uploadDocumentoResponsavelFicha(event, row){
   if(!file) return;
   try{
     const base64 = await lerArquivoBase64(file);
-    const result = await callApi('uploadDocumento', { password: adminPassword, row, base64, mimeType: file.type, fileName: file.name, tipo: 'responsavel' });
+    const result = await callApi('uploadDocumento', { password: adminPassword, alunoId: fichaAtual.aluno.id, row, base64, mimeType: file.type, fileName: file.name, tipo: 'responsavel' });
     if(result.error){ alert('Erro: '+result.error); return; }
     openFichaAluno(fichaAtual.aluno.id);
   }catch(e){ alert('Erro ao enviar arquivo.'); }
@@ -1119,7 +1137,7 @@ async function openStudentForm(prefill){
         <div class="field"><label>NOME COMPLETO</label><input id="new-stu-completo"></div>
         <div class="field"><label>DATA DE NASCIMENTO (opcional)</label><input id="new-stu-nasc" type="date"></div>
         <div class="field"><label>TURMA</label><select id="new-stu-turma">${adminTurmasCache.length?adminTurmasCache.map(t=>`<option value="${t.Turma}">${t.Turma} — ${t.Curso}</option>`).join(''):'<option value="">Nenhuma turma disponível</option>'}</select></div>
-        <div class="field"><label>SENHA DE ACESSO</label><input id="new-stu-pass" value="1234"></div>
+        <div class="m-meta" style="margin-bottom:14px;">O aluno entra com e-mail ou Google. Depois de cadastrar, preencha o e-mail dele na lista de alunos (ou na ficha) para o acesso ser vinculado.</div>
         <button class="btn-primary" style="width:100%;" onclick="createStudent()">Salvar</button>
       </div>
     </div>`;
@@ -1132,7 +1150,7 @@ async function createStudent(){
   let dataNascimento = '';
   if(nascInput){ const [y,m,d] = nascInput.split('-'); dataNascimento = `${d}/${m}/${y}`; }
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const result = await callApi('createStudent', { nomeSocial, nomeCompleto, dataNascimento, turma: document.getElementById('new-stu-turma').value, senha: document.getElementById('new-stu-pass').value || '1234', password: adminPassword });
+  const result = await callApi('createStudent', { nomeSocial, nomeCompleto, dataNascimento, turma: document.getElementById('new-stu-turma').value, password: adminPassword });
   if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
   if(pendingLeadConversionId){
     await marcarLeadConvertido(pendingLeadConversionId);
@@ -1686,91 +1704,259 @@ function renderCursosOuDetalhe(){
   if(cursosViewState.cursoSelecionado) renderCursoDetalhe(cursosViewState.cursoSelecionado); else renderSectionCursos();
 }
 
-/* ================= INSTRUTORES ================= */
-function renderSectionInstrutores(){
+/* ================= EQUIPE (substitui Instrutores e as solicitações de acesso ao painel) ================= */
+const MODULOS_EQUIPE = {
+  alunos:'Alunos', matriculas:'Matrículas', cursos:'Cursos e conteúdo', turmas:'Turmas', chamadas:'Chamadas',
+  avaliacoes:'Avaliações e gamificação', equipe:'Equipe', financeiro:'Financeiro', leads:'Leads (CRM)',
+  parceiros:'Parceiros', config:'Site e configurações', relatorios:'Relatórios'
+};
+const NIVEIS_EQUIPE = ['Nenhum', 'Ver', 'Editar'];
+const CARGOS_SUGERIDOS = ['Diretor(a)', 'Diretor(a) adjunto(a)', 'Coordenador(a)', 'Secretário(a)', 'Professor(a)', 'Instrutor(a)', 'Estagiário(a)',
+  'Diretor(a) financeiro(a)', 'Diretor(a) de marketing', 'Diretor(a) de projetos', 'Diretor(a) de produto'];
+const DICAS_PERFIL = [
+  [/financ/i, 'financeiro'], [/market|comercial|vendas/i, 'comercial'], [/coorden/i, 'coordenacao'], [/secret/i, 'secretaria'],
+  [/professor|instrutor|docente|educador/i, 'docente'], [/estagi|monitor|auxiliar|assistente/i, 'auxiliar'], [/diret|gestor|propriet|admin/i, 'gestao_total']
+];
+
+function eqEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function resumoPerfil(perm){
+  const itens = Object.keys(MODULOS_EQUIPE).filter(k=>Number(perm && perm[k]) > 0)
+    .map(k=>`${MODULOS_EQUIPE[k]} (${Number(perm[k])===2 ? 'editar' : 'ver'})`);
+  return itens.length ? itens.join(' · ') : 'Sem acesso ao painel';
+}
+function perfilCabe(perm){
+  const n = EQUIPE.meusNiveis || {};
+  return Object.keys(perm || {}).every(k=>Number(perm[k]) <= Number(n[k] || 0));
+}
+function opcoesPerfil(selId){
+  return (EQUIPE.perfis || []).filter(p=>perfilCabe(p.permissoes))
+    .map(p=>`<option value="${p.id}" ${p.id===selId?'selected':''}>${eqEsc(p.nome)}</option>`).join('');
+}
+function descPerfilHtml(id){
+  const p = (EQUIPE.perfis || []).find(x=>x.id===id);
+  return p ? `${eqEsc(p.descricao || '')}<br><b>Acesso:</b> ${eqEsc(resumoPerfil(p.permissoes))}` : '';
+}
+function atualizarDescPerfil(selId, descId){
+  const sel = document.getElementById(selId), d = document.getElementById(descId);
+  if(sel && d) d.innerHTML = descPerfilHtml(sel.value);
+}
+function sugerirPerfil(){
+  const sel = document.getElementById('mb-perfil');
+  if(!sel || sel.dataset.manual === '1') return;
+  const cargo = document.getElementById('mb-cargo').value;
+  const hit = DICAS_PERFIL.find(d=>d[0].test(cargo));
+  if(!hit) return;
+  const p = (EQUIPE.perfis || []).find(x=>x.slug === hit[1]);
+  if(p && Array.from(sel.options).some(o=>o.value === p.id)){ sel.value = p.id; atualizarDescPerfil('mb-perfil', 'mb-desc'); }
+}
+function pillSituacao(s){
+  if(s === 'ativo') return '<span class="status-pill active"><span class="dot"></span>ATIVO</span>';
+  if(s === 'convidado') return '<span class="status-pill" style="background:#FFF4E5; color:#B45309;"><span class="dot"></span>CONVIDADO</span>';
+  return '<span class="status-pill inactive"><span class="dot"></span>INATIVO</span>';
+}
+
+function renderSectionEquipe(){
+  const podeEditar = nivelModulo('equipe') >= 2;
+  const membros = EQUIPE.membros || [], perfis = EQUIPE.perfis || [];
+  const ativos = membros.filter(m=>m.status === 'ativo').length;
+  const convidados = membros.filter(m=>m.status === 'convidado').length;
   document.getElementById('pageArea').innerHTML = `
-    ${pageHead('instrutores')}
-    <div class="admin-actions"><button onclick="openInstructorForm()">+ Cadastrar instrutor</button></div>
-    <div class="stats-row"><div class="stat-card"><div class="stat-label">Total de instrutores</div><div class="stat-value">${adminInstructorsCache.length}</div></div></div>
+    ${pageHead('equipe')}
+    ${podeEditar ? `<div class="admin-actions"><button onclick="openMembroForm()">+ Funcionário</button><button onclick="openPerfilForm()">+ Perfil de acesso</button></div>` : ''}
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Na equipe</div><div class="stat-value">${membros.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Com acesso ativo</div><div class="stat-value">${ativos}</div></div>
+      <div class="stat-card"><div class="stat-label">Convites aguardando 1º acesso</div><div class="stat-value">${convidados}</div></div>
+    </div>
     <div class="panel">
-      <div class="panel-head"><h3>Instrutores cadastrados</h3></div>
+      <div class="panel-head"><h3>Equipe da instituição</h3></div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>ID</th><th>Nome</th><th>Usuário</th><th>Turmas</th><th>Ações</th></tr></thead>
-          <tbody>${adminInstructorsCache.map(i=>`
+          <thead><tr><th>Pessoa</th><th>Cargo</th><th>Perfil de acesso</th><th>Turmas</th><th>Situação</th><th>Ações</th></tr></thead>
+          <tbody>${membros.map(m=>`
             <tr>
-              <td>${i.ID}</td><td>${i.Nome}</td><td>${i.Usuario}</td><td>${i.Turmas||'—'}</td>
-              <td>
-                <button class="btn-sm btn-outline-blue" onclick="openInstructorEditForm('${i.ID}')">✏️ Editar</button>
-                <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteInstructorConfirm('${i.ID}', '${String(i.Nome).replace(/'/g,"")}')">🗑️</button>
-              </td>
-            </tr>`).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum instrutor cadastrado.</td></tr>`}</tbody>
+              <td><div style="font-weight:600;">${eqEsc(m.nome || '—')}</div><div style="font-size:11.5px; color:var(--muted);">${eqEsc(m.email)}</div></td>
+              <td>${eqEsc(m.cargo)}</td>
+              <td>${eqEsc(m.perfil)}</td>
+              <td>${m.instrutorId ? ((m.turmas || []).length ? eqEsc(m.turmas.join(', ')) : '<span style="color:var(--muted);">nenhuma turma</span>') : '—'}</td>
+              <td>${pillSituacao(m.status)}</td>
+              <td>${podeEditar ? `<button class="btn-sm btn-outline-blue" onclick="openMembroEdit('${m.id}')">✏️ Editar</button>` : ''}</td>
+            </tr>`).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:16px 0;">Ninguém na equipe ainda.</td></tr>`}</tbody>
         </table>
       </div>
     </div>
-  `;
-}
-function openInstructorForm(){
-  document.getElementById('modalRoot').innerHTML = `
-    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-      <div class="modal">
-        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
-        <h3>Cadastrar instrutor</h3>
-        <div class="field"><label>NOME</label><input id="new-inst-nome"></div>
-        <div class="field"><label>USUÁRIO DE LOGIN</label><input id="new-inst-user"></div>
-        <div class="field"><label>SENHA</label><input id="new-inst-pass" value="1234"></div>
-        <div class="field"><label>TURMAS (marque as turmas dele)</label>
-          <div id="new-inst-turmas" style="font-size:12.5px; max-height:160px; overflow-y:auto;">${adminTurmasCache.length ? adminTurmasCache.map(t=>`<label style="display:flex; align-items:center; gap:6px; padding:4px 0;"><input type="checkbox" value="${t.Turma}" class="inst-turma-check"> ${t.Turma} — ${t.Curso}</label>`).join('') : `<div style="color:var(--muted);">Nenhuma turma cadastrada ainda.</div>`}</div>
-        </div>
-        <button class="btn-primary" style="width:100%;" onclick="createInstructor()">Salvar</button>
+    <div class="panel">
+      <div class="panel-head"><h3>Perfis de acesso</h3></div>
+      <div class="m-meta" style="margin-bottom:12px;">O cargo é só um rótulo livre. O que cada pessoa pode ver e editar vem do perfil de acesso. Os perfis padrão não podem ser alterados, mas você pode criar perfis próprios.</div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Perfil</th><th>Descrição</th><th>Acessos</th><th></th></tr></thead>
+          <tbody>${perfis.map(p=>`
+            <tr>
+              <td><div style="font-weight:600;">${eqEsc(p.nome)}</div>${p.sistema ? '<div style="font-size:11px; color:var(--muted);">padrão</div>' : '<div style="font-size:11px; color:var(--muted);">da instituição</div>'}</td>
+              <td style="font-size:12.5px;">${eqEsc(p.descricao || '')}</td>
+              <td style="font-size:12px; color:var(--muted);">${eqEsc(resumoPerfil(p.permissoes))}</td>
+              <td>${podeEditar && !p.sistema ? `<button class="btn-sm btn-outline-blue" onclick="openPerfilForm('${p.id}')">✏️ Editar</button>` : ''}</td>
+            </tr>`).join('')}</tbody>
+        </table>
       </div>
     </div>`;
 }
-async function createInstructor(){
-  const nome = document.getElementById('new-inst-nome').value.trim();
-  const usuario = document.getElementById('new-inst-user').value.trim();
-  if(!nome || !usuario) return;
-  const turmasSelecionadas = Array.from(document.querySelectorAll('.inst-turma-check:checked')).map(c=>c.value).join(',');
-  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const result = await callApi('createInstructor', { password: adminPassword, nome, usuario, senha: document.getElementById('new-inst-pass').value || '1234', turmas: turmasSelecionadas });
-  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
-  closeModal(); await refreshCache(); renderSectionInstrutores();
-}
-function openInstructorEditForm(id){
-  const inst = adminInstructorsCache.find(x=>x.ID===id);
-  if(!inst) return;
-  const turmasDele = String(inst.Turmas||'').split(',').map(t=>t.trim()).filter(Boolean);
+
+function openMembroForm(){
+  const perfisOk = (EQUIPE.perfis || []).filter(p=>perfilCabe(p.permissoes));
+  const primeiro = perfisOk.find(p=>p.slug === 'docente') || perfisOk[0];
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal">
-        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
-        <h3>Editar instrutor</h3>
-        <div class="field"><label>NOME</label><input id="edit-inst-nome" value="${String(inst.Nome||'').replace(/"/g,'&quot;')}"></div>
-        <div class="field"><label>USUÁRIO DE LOGIN</label><input id="edit-inst-user" value="${String(inst.Usuario||'').replace(/"/g,'&quot;')}"></div>
-        <div class="field"><label>NOVA SENHA (deixe em branco para manter)</label><input id="edit-inst-pass"></div>
-        <div class="field"><label>TURMAS</label>
-          <div id="edit-inst-turmas" style="font-size:12.5px; max-height:160px; overflow-y:auto;">${adminTurmasCache.map(t=>`<label style="display:flex; align-items:center; gap:6px; padding:4px 0;"><input type="checkbox" value="${t.Turma}" class="edit-inst-turma-check" ${turmasDele.includes(t.Turma)?'checked':''}> ${t.Turma} — ${t.Curso}</label>`).join('')}</div>
-        </div>
-        <button class="btn-primary" style="width:100%;" onclick="submitInstructorEdit('${id}')">Salvar alterações</button>
+        <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
+        <h3>Adicionar funcionário</h3>
+        <div class="field"><label>NOME</label><input id="mb-nome"></div>
+        <div class="field"><label>E-MAIL (a pessoa entra com este e-mail)</label><input id="mb-email" type="email"></div>
+        <div class="field"><label>CARGO / FUNÇÃO</label><input id="mb-cargo" list="mb-cargos" oninput="sugerirPerfil()" placeholder="Ex.: Coordenadora pedagógica">
+          <datalist id="mb-cargos">${CARGOS_SUGERIDOS.map(c=>`<option value="${eqEsc(c)}">`).join('')}</datalist></div>
+        <div class="field"><label>PERFIL DE ACESSO</label>
+          <select id="mb-perfil" onchange="this.dataset.manual='1'; atualizarDescPerfil('mb-perfil','mb-desc')">${opcoesPerfil(primeiro && primeiro.id)}</select>
+          <div id="mb-desc" class="m-meta" style="margin-top:6px;">${descPerfilHtml(primeiro && primeiro.id)}</div></div>
+        <button class="btn-primary" style="width:100%;" onclick="submitMembroNovo(this)">Adicionar à equipe</button>
       </div>
     </div>`;
 }
-async function submitInstructorEdit(id){
-  const nome = document.getElementById('edit-inst-nome').value.trim();
-  const usuario = document.getElementById('edit-inst-user').value.trim();
-  if(!nome || !usuario) return;
-  const turmasSelecionadas = Array.from(document.querySelectorAll('.edit-inst-turma-check:checked')).map(c=>c.value).join(',');
-  const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const result = await callApi('updateInstructor', { password: adminPassword, id, nome, usuario, senha: document.getElementById('edit-inst-pass').value, turmas: turmasSelecionadas });
-  if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar alterações'; return; }
-  closeModal(); await refreshCache(); renderSectionInstrutores();
+async function submitMembroNovo(btn){
+  const nome = document.getElementById('mb-nome').value.trim();
+  const email = document.getElementById('mb-email').value.trim();
+  const cargo = document.getElementById('mb-cargo').value.trim();
+  const perfil = document.getElementById('mb-perfil').value;
+  if(!email || !cargo || !perfil){ alert('Preencha o e-mail, o cargo e o perfil de acesso.'); return; }
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  const { data, error } = await sb.rpc('equipe_convidar', { p_tenant: TENANT_ATUAL.id, p_email: email, p_nome: nome, p_cargo: cargo, p_perfil_id: perfil });
+  if(error){ alert('Erro: ' + error.message); btn.disabled = false; btn.textContent = 'Adicionar à equipe'; return; }
+  closeModal();
+  await carregarEquipe(); renderSectionEquipe();
+  let msg = data.status === 'ativo'
+    ? 'Funcionário adicionado e já com acesso.'
+    : 'Funcionário adicionado. O acesso é liberado sozinho quando a pessoa entrar com o e-mail ' + email + ' (Google ou e-mail e senha).';
+  if(data.instrutorId) msg += '\nProfessores e instrutores entram pelo login do instrutor. Depois, edite o cadastro para marcar as turmas.';
+  alert(msg);
 }
-async function deleteInstructorConfirm(id, nome){
-  if(!confirm(`Excluir o instrutor "${nome}"? Essa ação não pode ser desfeita.`)) return;
-  const result = await callApi('deleteInstructor', { password: adminPassword, id });
-  if(result.error){ alert('Erro: ' + result.error); return; }
-  await refreshCache(); renderSectionInstrutores();
+
+function openMembroEdit(id){
+  const m = (EQUIPE.membros || []).find(x=>x.id === id);
+  if(!m) return;
+  const situacoes = m.conectado
+    ? [['ativo', 'Ativo'], ['inativo', 'Inativo (sem acesso)']]
+    : [['convidado', 'Convidado (aguardando 1º acesso)'], ['inativo', 'Inativo (sem acesso)']];
+  const minhasTurmas = m.turmas || [];
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
+        <h3>Editar membro da equipe</h3>
+        <div class="m-meta" style="margin-bottom:10px;">${eqEsc(m.email)}</div>
+        <div class="field"><label>NOME</label><input id="me-nome" value="${eqEsc(m.nome || '')}"></div>
+        <div class="field"><label>CARGO / FUNÇÃO</label><input id="me-cargo" list="mb-cargos" value="${eqEsc(m.cargo)}">
+          <datalist id="mb-cargos">${CARGOS_SUGERIDOS.map(c=>`<option value="${eqEsc(c)}">`).join('')}</datalist></div>
+        <div class="field"><label>PERFIL DE ACESSO</label>
+          <select id="me-perfil" onchange="atualizarDescPerfil('me-perfil','me-desc')">${opcoesPerfil(m.perfilId)}</select>
+          <div id="me-desc" class="m-meta" style="margin-top:6px;">${descPerfilHtml(m.perfilId)}</div></div>
+        <div class="field"><label>SITUAÇÃO</label>
+          <select id="me-status">${situacoes.map(s=>`<option value="${s[0]}" ${s[0]===m.status?'selected':''}>${s[1]}</option>`).join('')}</select></div>
+        ${m.instrutorId ? `<div class="field"><label>TURMAS</label>
+          <div id="me-turmas" style="font-size:12.5px; max-height:160px; overflow-y:auto;">${adminTurmasCache.length
+            ? adminTurmasCache.map(t=>`<label style="display:flex; align-items:center; gap:6px; padding:4px 0;"><input type="checkbox" class="me-turma-check" value="${eqEsc(t.Turma)}" ${minhasTurmas.includes(t.Turma)?'checked':''}> ${eqEsc(t.Turma)} — ${eqEsc(t.Curso)}</label>`).join('')
+            : '<div style="color:var(--muted);">Nenhuma turma cadastrada ainda.</div>'}</div></div>` : ''}
+        <button class="btn-primary" style="width:100%;" onclick="submitMembroEdit('${m.id}', this)">Salvar alterações</button>
+      </div>
+    </div>`;
 }
+async function submitMembroEdit(id, btn){
+  const m = (EQUIPE.membros || []).find(x=>x.id === id);
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  const r1 = await sb.rpc('equipe_atualizar', {
+    p_membro: id, p_nome: document.getElementById('me-nome').value.trim(), p_cargo: document.getElementById('me-cargo').value.trim(),
+    p_perfil_id: document.getElementById('me-perfil').value, p_status: document.getElementById('me-status').value });
+  if(r1.error){ alert('Erro: ' + r1.error.message); btn.disabled = false; btn.textContent = 'Salvar alterações'; return; }
+  if(m && m.instrutorId && document.getElementById('me-turmas')){
+    const turmas = Array.from(document.querySelectorAll('.me-turma-check:checked')).map(c=>c.value);
+    const r2 = await sb.rpc('equipe_definir_turmas', { p_membro: id, p_turmas: turmas });
+    if(r2.error){ alert('Dados salvos, mas as turmas não: ' + r2.error.message); }
+  }
+  closeModal();
+  await carregarEquipe(); renderSectionEquipe();
+}
+
+function openPerfilForm(id){
+  const p = id ? (EQUIPE.perfis || []).find(x=>x.id === id) : null;
+  const n = EQUIPE.meusNiveis || {};
+  const linhas = Object.keys(MODULOS_EQUIPE).map(k=>{
+    const max = Number(n[k] || 0), cur = Number((p && p.permissoes && p.permissoes[k]) || 0);
+    return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:5px 0;">
+      <span style="font-size:13px;">${MODULOS_EQUIPE[k]}</span>
+      <select class="pf-nivel" data-mod="${k}" ${max===0?'disabled':''} style="max-width:130px;">${NIVEIS_EQUIPE.map((l,i)=> i<=max ? `<option value="${i}" ${i===cur?'selected':''}>${l}</option>` : '').join('')}</select>
+    </div>`;
+  }).join('');
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal()">${icon('close',14)}</button>
+        <h3>${p ? 'Editar perfil de acesso' : 'Novo perfil de acesso'}</h3>
+        <div class="field"><label>NOME DO PERFIL</label><input id="pf-nome" value="${eqEsc(p ? p.nome : '')}" placeholder="Ex.: Coordenação de projetos"></div>
+        <div class="field"><label>DESCRIÇÃO (opcional)</label><input id="pf-desc" value="${eqEsc(p ? (p.descricao || '') : '')}"></div>
+        <div class="field"><label>O QUE ESSE PERFIL PODE FAZER</label>${linhas}
+          <div class="m-meta" style="margin-top:6px;">Você só pode conceder um acesso igual ou menor que o seu.</div></div>
+        <button class="btn-primary" style="width:100%;" onclick="submitPerfil('${p ? p.id : ''}', this)">Salvar perfil</button>
+      </div>
+    </div>`;
+}
+async function submitPerfil(id, btn){
+  const nome = document.getElementById('pf-nome').value.trim();
+  if(!nome){ alert('Dê um nome ao perfil.'); return; }
+  const permissoes = {};
+  document.querySelectorAll('.pf-nivel').forEach(s=>{ if(Number(s.value) > 0) permissoes[s.dataset.mod] = Number(s.value); });
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  const { error } = await sb.rpc('perfil_salvar', { p_tenant: TENANT_ATUAL.id, p_id: id || null, p_nome: nome, p_descricao: document.getElementById('pf-desc').value.trim(), p_permissoes: permissoes });
+  if(error){ alert('Erro: ' + error.message); btn.disabled = false; btn.textContent = 'Salvar perfil'; return; }
+  closeModal();
+  await carregarEquipe(); renderSectionEquipe();
+}
+
+/* ================= SESSÃO / INSTITUIÇÃO ATUAL ================= */
+let SESSAO = null, TENANT_ATUAL = null, EQUIPE = { membros: [], perfis: [], meusNiveis: {} };
+async function carregarSessaoAdmin(){
+  const { data, error } = await sb.rpc('admin_sessao');
+  if(error || !data || data.error) return { ok: false };
+  SESSAO = data;
+  const salvo = sessionStorage.getItem('adminTenant');
+  TENANT_ATUAL = data.instituicoes.find(i=>i.id === salvo) || data.instituicoes[0];
+  sessionStorage.setItem('adminTenant', TENANT_ATUAL.id);
+  return { ok: true };
+}
+function nivelModulo(m){ return Number((TENANT_ATUAL && TENANT_ATUAL.permissoes && TENANT_ATUAL.permissoes[m]) || 0); }
+function trocarInstituicao(id){ sessionStorage.setItem('adminTenant', id); window.location.reload(); }
+async function carregarAlunosEResgates(){
+  if(!TENANT_ATUAL) return;
+  if(nivelModulo('alunos') < 1){ adminStudentsCache = []; adminResgatesCache = []; return; }
+  const lista = await callApi('listStudents', {});
+  if(Array.isArray(lista)){
+    adminStudentsCache = lista;
+    const ov = window._overview || (window._overview = {});
+    ov.totalAlunos = lista.length;
+    ov.alunosAtivos = lista.filter(s=>s.status === 'ativo').length;
+    ov.alunosInativos = lista.length - ov.alunosAtivos;
+  } else { console.error('listStudents:', lista && lista.error); }
+  const pend = await callApi('listResgatesPendentes', {});
+  if(Array.isArray(pend)) adminResgatesCache = pend;
+}
+async function carregarEquipe(){
+  if(!TENANT_ATUAL || nivelModulo('equipe') < 1){ EQUIPE = { membros: [], perfis: [], meusNiveis: {} }; adminInstructorsCache = []; return; }
+  const { data, error } = await sb.rpc('equipe_listar', { p_tenant: TENANT_ATUAL.id });
+  if(error) throw new Error(error.message);
+  EQUIPE = data;
+  // mesmo formato antigo, usado pelo painel inicial
+  adminInstructorsCache = EQUIPE.membros.filter(m=>m.instrutorId)
+    .map(m=>({ ID: m.instrutorId, Nome: m.nome || m.email, Usuario: m.email, Turmas: (m.turmas || []).join(',') }));
+}
+
 
 /* ================= PARCEIROS ================= */
 function renderSectionParceiros(){
@@ -1863,70 +2049,15 @@ async function renderSectionAcessos(){
   document.getElementById('pageArea').innerHTML = `
     ${pageHead('acessos')}
     <div class="panel">
-      <div class="panel-head"><h3>Pedidos de acesso ao painel administrativo</h3></div>
-      <div id="acessosListRoot"><div class="kanban-empty">Carregando solicitações...</div></div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Acesso de instrutores</h3></div>
-      <div class="m-meta" style="margin-bottom:12px;">Instrutores já cadastrados (aba Instrutores) entram com o e-mail listado aqui. Remover o acesso não apaga o cadastro — é só um bloqueio, reversível a qualquer hora.</div>
-      <div id="instrutoresAcessoRoot"><div class="kanban-empty">Carregando...</div></div>
-    </div>
-    <div class="panel">
       <div class="panel-head"><h3>Acesso de parceiros</h3></div>
-      <div class="m-meta" style="margin-bottom:12px;">Parceiros já cadastrados (aba Parceiros) entram com o e-mail listado aqui. Remover o acesso não apaga o cadastro — é só um bloqueio, reversível a qualquer hora.</div>
+      <div class="m-meta" style="margin-bottom:12px;">Parceiros já cadastrados (aba Parceiros) entram com o e-mail listado aqui. Remover o acesso não apaga o cadastro — é só um bloqueio, reversível a qualquer hora. O acesso da equipe (diretores, professores etc.) é gerenciado em Equipe.</div>
       <div id="parceirosAcessoRoot"><div class="kanban-empty">Carregando...</div></div>
     </div>
   `;
-  await refreshAcessosUI();
-  await refreshInstrutorAcessoUI();
   await refreshParceiroAcessoUI();
 }
 
-async function refreshAcessosUI(){
-  const root = document.getElementById('acessosListRoot');
-  const result = await callApi('getPendingAccessRequests', { password: adminPassword });
-  if(result.error){
-    root.innerHTML = `<div class="kanban-empty">Erro ao carregar: ${result.error}</div>`;
-    return;
-  }
-  const lista = result.solicitacoes || [];
-  if(!lista.length){
-    root.innerHTML = `<div class="kanban-empty">Nenhuma solicitação pendente no momento.</div>`;
-    return;
-  }
-  root.innerHTML = lista.map(p => {
-    const data = p.admin_solicitado_em ? new Date(p.admin_solicitado_em).toLocaleString('pt-BR') : '';
-    return `
-      <div class="acesso-row" style="display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px 16px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
-        <div>
-          <div style="font-weight:700; font-size:14px;">${p.nome || p.email}</div>
-          <div style="font-size:12.5px; color:var(--muted);">${p.email} · pediu acesso em ${data}</div>
-          <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">${p.nome || p.email} fará parte da sua equipe?</div>
-        </div>
-        <div style="display:flex; gap:8px; flex-shrink:0;">
-          <button class="btn-sm" style="background:var(--green,#10B981); color:#fff; border:none; padding:8px 14px;" onclick="liberarAcesso('${p.id}', this)">Liberar acesso</button>
-          <button class="btn-sm" style="background:transparent; color:#EF4444; border:1px solid #EF4444; padding:8px 14px;" onclick="bloquearAcesso('${p.id}', this)">Bloquear acesso</button>
-        </div>
-      </div>`;
-  }).join('');
-}
-
-async function liberarAcesso(userId, btn){
-  btn.disabled = true; btn.textContent = 'Liberando...';
-  const result = await callApi('approveAccessRequest', { password: adminPassword, userId });
-  if(result.error){ alert(result.error); btn.disabled = false; btn.textContent = 'Liberar acesso'; return; }
-  await refreshAcessosUI();
-}
-
-async function bloquearAcesso(userId, btn){
-  if(!confirm('Tem certeza que quer bloquear esse acesso?')) return;
-  btn.disabled = true; btn.textContent = 'Bloqueando...';
-  const result = await callApi('denyAccessRequest', { password: adminPassword, userId });
-  if(result.error){ alert(result.error); btn.disabled = false; btn.textContent = 'Bloquear acesso'; return; }
-  await refreshAcessosUI();
-}
-
-/* ---------- Acesso de instrutores/parceiros: lista fixa (nunca some), com Liberar/Remover ---------- */
+/* ---------- Acesso de parceiros: lista fixa (nunca some), com Liberar/Remover ---------- */
 function acessoRowHtml(item, tipo){
   const liberado = item.acesso_liberado !== false;
   const vinculado = !!item.auth_user_id;
@@ -1942,21 +2073,6 @@ function acessoRowHtml(item, tipo){
         <button class="btn-sm" style="background:transparent; color:#EF4444; border:1px solid #EF4444; padding:8px 14px; ${!liberado?'opacity:.45; pointer-events:none;':''}" onclick="setAcesso${tipo}('${item.id}', false, this)">Remover acesso</button>
       </div>
     </div>`;
-}
-
-async function refreshInstrutorAcessoUI(){
-  const root = document.getElementById('instrutoresAcessoRoot');
-  const result = await callApi('listInstructorAccess', { password: adminPassword });
-  if(result.error){ root.innerHTML = `<div class="kanban-empty">Erro ao carregar: ${result.error}</div>`; return; }
-  const lista = result.lista || [];
-  root.innerHTML = lista.length ? lista.map(i=>acessoRowHtml(i, 'Instrutor')).join('') : `<div class="kanban-empty">Nenhum instrutor cadastrado ainda. Cadastre em Instrutores primeiro.</div>`;
-}
-async function setAcessoInstrutor(id, liberado, btn){
-  const acao = liberado ? 'Liberando...' : 'Removendo...';
-  btn.disabled = true; btn.textContent = acao;
-  const result = await callApi('setInstructorAccess', { password: adminPassword, id, liberado });
-  if(result.error){ alert('Erro: ' + result.error); }
-  await refreshInstrutorAcessoUI();
 }
 
 async function refreshParceiroAcessoUI(){
@@ -3950,10 +4066,10 @@ async function submitHeroForm(){
 /* ================= REFRESH CACHE (após qualquer alteração) ================= */
 async function refreshCache(){
   const data = await callApi('getAdminDashboardData', { password: adminPassword });
-  if(data.error) return;
+  if(data.error){ try{ await carregarEquipe(); await carregarAlunosEResgates(); }catch(e){} const badge0 = document.getElementById('tbNotifBadge'); if(badge0) badge0.textContent = adminResgatesCache.length; return; }
   const overview = data.overview;
   adminStudentsCache = data.alunos || []; adminPartnersCache = data.parceiros || []; adminTurmasCache = data.turmas || [];
-  adminCursosCache = Array.isArray(data.cursos) ? data.cursos : []; adminInstructorsCache = data.instrutores || []; adminConquistasCache = data.conquistas || [];
+  adminCursosCache = Array.isArray(data.cursos) ? data.cursos : []; adminInstructorsCache = []; adminConquistasCache = data.conquistas || [];
   adminCursosDetalhadoCache = Array.isArray(data.cursosDetalhado) ? data.cursosDetalhado : [];
   try{
     await carregarCursosETurmas(); // Cursos/Turmas já migrados: Supabase é a fonte de verdade, sobrescreve o que veio do Sheets
@@ -3975,6 +4091,8 @@ async function refreshCache(){
     adminComponentesCache = Array.isArray(data.componentes) ? data.componentes : [];
   }
   window._overview = overview;
+  try{ await carregarEquipe(); }catch(e){ console.error('Falha ao carregar a equipe:', e); }
+  try{ await carregarAlunosEResgates(); }catch(e){ console.error('Falha ao carregar alunos/resgates:', e); }
   const badge = document.getElementById('tbNotifBadge');
   if(badge) badge.textContent = adminResgatesCache.length;
 }
