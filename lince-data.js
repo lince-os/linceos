@@ -206,6 +206,28 @@
         const { error } = await sb.from('config_site').upsert(linhas, { onConflict: 'chave' });
         return error ? { error: msgErro(error) } : { ok: true };
       },
+      /* ===== ALUNOS, FICHA E RESGATES (painel admin, por instituição) ===== */
+      listStudents: (b) => rpc('admin_listar_alunos', { p_tenant: b.tenantId }),
+      createStudent: (b) => rpc('admin_criar_aluno', { p_tenant: b.tenantId, p_nome_social: b.nomeSocial, p_nome_completo: b.nomeCompleto || '', p_nascimento: b.dataNascimento || '', p_turma: b.turma || '' }),
+      getFichaAluno: (b) => rpc('admin_ficha_aluno', { p_id: b.id }),
+      atualizarFichaAluno: (b) => rpc('admin_atualizar_ficha', { p_id: b.id, p_dados: {
+        nomeSocial: b.nomeSocial, nomeCompleto: b.nomeCompleto, dataNascimento: b.dataNascimento, telefone: b.telefone, email: b.email,
+        endereco: b.endereco, serieEscolar: b.serieEscolar, tipoEscola: b.tipoEscola, situacaoEscolar: b.situacaoEscolar, observacoes: b.observacoes } }),
+      addResponsavel: (b) => rpc('admin_add_responsavel', { p_aluno: b.alunoId, p_nome: b.nome, p_parentesco: b.parentesco || '', p_telefone: b.telefone || '', p_email: b.email || '' }),
+      deleteResponsavel: (b) => rpc('admin_del_responsavel', { p_row: b.row }),
+      addMatricula: (b) => rpc('admin_add_matricula', { p_aluno: b.alunoId, p_curso: b.curso, p_turma: b.turma || '', p_inicio: b.dataInicio || '', p_termino: b.dataTermino || '', p_status: b.status || 'Ativo' }),
+      deleteMatricula: (b) => rpc('admin_del_matricula', { p_row: b.row }),
+      salvarFichaCamposOrdem: (b) => rpc('admin_ficha_campos_ordem', { p_tenant: b.tenantId, p_ordem: b.ordem }),
+      uploadDocumento: async (b) => {
+        if (!b.base64 || !b.fileName || !b.alunoId) return { error: 'Arquivo inválido' };
+        if (b.base64.length > 14000000) return { error: 'Arquivo muito grande (máx. ~10MB)' };
+        const url = await enviarArquivo('documentos/' + b.alunoId + '/' + novoUuid() + '-' + nomeArquivoSeguro(b.fileName), base64ParaBlob(b.base64, b.mimeType), b.mimeType);
+        return rpc('admin_set_documento', { p_aluno: b.alunoId, p_tipo: b.tipo === 'responsavel' ? 'responsavel' : 'aluno', p_row: b.row || null, p_url: url, p_nome: b.fileName });
+      },
+      listTodosResgatesAdmin: (b) => rpc('admin_listar_resgates', { p_tenant: b.tenantId, p_somente_pendentes: false }),
+      listResgatesPendentes: (b) => rpc('admin_listar_resgates', { p_tenant: b.tenantId, p_somente_pendentes: true }),
+      marcarResgateEntregue: (b) => rpc('admin_resgate_entregar', { p_aluno: b.alunoId, p_recompensa: b.recompensaId }),
+      deleteResgateAdmin: (b) => rpc('admin_resgate_excluir', { p_linha: b.linha }),
       incrementProjeto: (b) => rpc('instr_incrementar_projeto', { p_id: b.id, p_delta: b.delta == null ? 1 : Number(b.delta) }),
       toggleStatus: (b) => rpc('instr_alternar_status', { p_id: b.id }),
       adjustRewards: (b) => rpc('instr_ajustar_recompensas', { p_id: b.id, p_moedas: Number(b.moedas) || 0, p_xp: Number(b.xp) || 0 }),
