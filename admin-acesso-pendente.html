@@ -51,10 +51,10 @@
 <div class="card">
   <a class="brand" href="index.html"><span class="dot"></span>LINCE ACADEMY</a>
   <div class="icon-wrap">🔒</div>
-  <h1>Acesso pendente de liberação</h1>
-  <p>Sua conta foi criada, mas o painel administrativo é restrito. Fale com um administrador do Lince Academy pra liberar seu acesso.</p>
+  <h1>Acesso ainda não liberado</h1>
+  <p>Sua conta foi criada, mas o painel é restrito à equipe da instituição. Peça ao diretor ou gestor para te adicionar em Equipe → + Funcionário usando o e-mail abaixo.</p>
   <div class="email-chip" id="emailChip">carregando...</div>
-  <p style="font-size:13px;">Assim que for liberado, é só voltar aqui e clicar em "Verificar novamente".</p>
+  <p style="font-size:13px;">Assim que você for adicionado(a), é só voltar aqui e clicar em "Verificar novamente".</p>
 
   <div class="actions">
     <button class="btn-primary" onclick="verificarNovamente()" id="btnVerificar">Verificar novamente</button>
@@ -69,18 +69,6 @@ const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
-
-async function callApi(action, data){
-  data = data || {};
-  data.action = action;
-  try{
-    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
-    return await res.json();
-  }catch(err){
-    return { error: 'Erro de conexão. Tenta de novo em alguns segundos.' };
-  }
-}
 
 async function sair(){
   await supabaseClient.auth.signOut();
@@ -99,17 +87,17 @@ async function verificarNovamente(){
     window.location.href = 'admin-login.html';
     return;
   }
-  const result = await callApi('adminVerifySession', { token: data.session.access_token });
+  const { data: result, error } = await supabaseClient.rpc('admin_sessao');
   btn.disabled = false; btn.textContent = 'Verificar novamente';
 
-  if(result.ok){
+  if(!error && result && result.ok){
     sessionStorage.setItem('adminPassword', data.session.access_token);
     sessionStorage.setItem('adminNome', result.nome || '');
     window.location.href = 'admin.html';
     return;
   }
   msg.style.color = 'var(--red)';
-  msg.textContent = 'Ainda sem acesso. Confirma com o administrador.';
+  msg.textContent = 'Ainda sem acesso. Confirme com o diretor ou gestor da sua instituição.';
 }
 
 (async function init(){
