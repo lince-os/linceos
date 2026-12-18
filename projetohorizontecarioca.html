@@ -267,6 +267,7 @@
   .foot-social a{ width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,.15); display:flex; align-items:center; justify-content:center; transition:.2s ease; }
   .foot-social a:hover{ background:#fff; color:var(--ink); }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -716,17 +717,15 @@
 </footer>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
-async function callApi(action, data){
-  data = data || {};
-  data.action = action;
-  try{
-    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
-    return await res.json();
-  }catch(err){
-    return { error: 'Erro de conexão.' };
-  }
+const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
+const INSTITUICAO = 'linceacad'; // identificador da instituição dona deste site (os leads caem no funil dela)
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function enviarLead(p){
+  const { error } = await sb.rpc('public_submit_lead', Object.assign({ p_indicado_por_id: null, p_curso_interesse: null, p_instituicao: INSTITUICAO }, p));
+  return error ? { error: error.message } : { ok: true };
 }
 
 /* ===== Menu mobile ===== */
@@ -774,7 +773,7 @@ const observer = new IntersectionObserver((entries)=>{
 }, { threshold: 0.15 });
 document.querySelectorAll('.reveal, .reveal-stagger').forEach(el=>observer.observe(el));
 
-/* ===== Formulário de matrícula (leva pra planilha "Leads") ===== */
+/* ===== Formulário de matrícula (vai para o CRM de leads) ===== */
 async function submitLeadForm(){
   const resp = document.getElementById('f-resp').value.trim();
   const aluno = document.getElementById('f-aluno').value.trim();
@@ -784,21 +783,22 @@ async function submitLeadForm(){
   if(!resp || !whats){ alert('Preenche pelo menos o nome do responsável e o WhatsApp.'); return; }
   const btn = event.target.closest('.btn-grad');
   btn.style.opacity = '.7'; btn.style.pointerEvents = 'none';
-  const result = await callApi('submitLead', { nomeResponsavel: resp, nomeAluno: aluno, idadeAluno: idade, whatsapp: whats, email: email });
+  const obs = [aluno ? 'Aluno: ' + aluno : '', idade ? 'Idade: ' + idade : ''].filter(Boolean).join(' · ');
+  const result = await enviarLead({ p_nome: resp, p_whatsapp: whats, p_email: email || null, p_canal_origem: 'Site', p_observacoes: obs || null });
   btn.style.opacity = ''; btn.style.pointerEvents = '';
   if(result.error){ alert('Erro ao enviar: ' + result.error); return; }
   document.getElementById('formSuccess').classList.add('show');
   ['f-resp','f-aluno','f-idade','f-whats','f-email'].forEach(id=>document.getElementById(id).value='');
 }
 
-/* ===== Newsletter (mesma planilha "Leads", só com e-mail) ===== */
+/* ===== Newsletter (entra no CRM só com o e-mail) ===== */
 async function submitNewsletter(ev){
   ev.preventDefault();
   const email = document.getElementById('newsletterEmail').value.trim();
   if(!email) return false;
   const btn = ev.target.querySelector('.btn-grad');
   btn.style.opacity = '.7'; btn.style.pointerEvents = 'none';
-  await callApi('submitLead', { nomeResponsavel: '(newsletter)', nomeAluno: '', idadeAluno: '', whatsapp: '', email: email });
+  await enviarLead({ p_nome: '(newsletter)', p_whatsapp: '', p_email: email, p_canal_origem: 'Newsletter', p_observacoes: null });
   btn.style.opacity = ''; btn.style.pointerEvents = '';
   document.getElementById('newsletterOk').classList.add('show');
   document.getElementById('newsletterEmail').value = '';
