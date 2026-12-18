@@ -39,7 +39,6 @@
 
 <script>
 /* ================= DATA MODEL & API ================= */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -72,26 +71,11 @@ function icon(name, size, cls){
   return `<svg class="ic-svg${cls?' '+cls:''}" width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${ICONS[name]||''}</svg>`;
 }
 
-async function callApi(action, data, tentativa){
+async function callApi(action, data){
   data = data || {};
   if(lince.handles(action)) return lince.call(action, data);
-  data.action = action;
-  tentativa = tentativa || 1;
-  try{
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(data)
-    });
-    return await res.json();
-  }catch(err){
-    if(tentativa < 2){
-      await new Promise(r=>setTimeout(r, 700));
-      return callApi(action, data, tentativa + 1);
-    }
-    console.error('Erro na chamada da API:', err);
-    return { error: 'Não foi possível conectar ao servidor (' + err.message + ').' };
-  }
+  console.error('Ação sem handler no Supabase:', action);
+  return { error: 'Ação indisponível: ' + action };
 }
 
 function togglePass(id, btn){
