@@ -45,7 +45,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="lince-data.js"></script>
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
 /* ================= SUPABASE (CRM de Leads) ================= */
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
@@ -271,33 +270,11 @@ function togglePass(id, btn){
   btn.textContent = showing ? '👁' : '🙈';
 }
 
-async function callApi(action, data, tentativa){
+async function callApi(action, data){
   data = data || {};
-  // Já migrou pro Supabase direto (ver lince-data.js)? Então nem passa pelo Apps Script.
   if(lince.handles(action)){ data.tenantId = TENANT_ATUAL ? TENANT_ATUAL.id : undefined; return lince.call(action, data); }
-  data.action = action;
-  tentativa = tentativa || 1;
-  try{
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(data)
-    });
-    const resultado = await res.json();
-    // As seis listas do grupo migrado agora vêm direto do Supabase; se falhar, fica o que o Apps Script mandou.
-    if(action === 'getAdminDashboardData' && resultado && !resultado.error){
-      try{ Object.assign(resultado, await lince.adminListas()); }
-      catch(e){ console.error('Falha ao ler as listas direto do Supabase:', e); }
-    }
-    return resultado;
-  }catch(err){
-    if(tentativa < 2){
-      await new Promise(r=>setTimeout(r, 700));
-      return callApi(action, data, tentativa + 1);
-    }
-    console.error('Erro na chamada da API:', err);
-    return { error: 'Não foi possível conectar ao servidor (' + err.message + ').' };
-  }
+  console.error('Ação sem handler no Supabase:', action);
+  return { error: 'Ação indisponível: ' + action };
 }
 
 function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
@@ -431,7 +408,7 @@ async function loadAllAndBuildApp(){
   }
   let data = await callApi('getAdminDashboardData', { password: adminPassword });
   if(data.error){
-    // Alunos, parceiros e resgates ainda vêm do Apps Script (migração em andamento): o painel abre mesmo assim, com aviso.
+    // Se os dados do painel inicial falharem, o painel abre mesmo assim, com aviso.
     window._avisoLegado = data.error;
     data = { overview: { totalAlunos:0, alunosAtivos:0, alunosInativos:0, totalParceiros:0, totalVendas:0, totalInstrutores:0 } };
   }
@@ -465,7 +442,7 @@ async function loadAllAndBuildApp(){
   buildShell();
   if(window._avisoLegado){
     const main = document.getElementById('mainArea');
-    if(main) main.insertAdjacentHTML('afterbegin', `<div style="margin:12px 20px 0; padding:12px 16px; border-radius:12px; background:#FFF4E5; color:#92400E; font-size:13px;">Parte dos dados (alunos, parceiros e resgates) não carregou: ${eqEsc(window._avisoLegado)}. Recarregue a página; se continuar, avise o suporte.</div>`);
+    if(main) main.insertAdjacentHTML('afterbegin', `<div style="margin:12px 20px 0; padding:12px 16px; border-radius:12px; background:#FFF4E5; color:#92400E; font-size:13px;">Parte dos dados do painel não carregou: ${eqEsc(window._avisoLegado)}. Recarregue a página; se continuar, avise o suporte.</div>`);
   }
   switchSection('dashboard');
 }
@@ -1968,10 +1945,10 @@ function renderSectionParceiros(){
       <div class="panel-head"><h3>Parceiros cadastrados</h3></div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>ID</th><th>Nome</th><th>Endereço</th><th>Desconto</th><th>Usuário</th><th>Ações</th></tr></thead>
+          <thead><tr><th>ID</th><th>Nome</th><th>Endereço</th><th>Desconto</th><th>E-mail de acesso</th><th>Ações</th></tr></thead>
           <tbody>${adminPartnersCache.map(p=>`
             <tr>
-              <td>${p.ID}</td><td>${p.Nome}</td><td>${p.Endereco}</td><td>${p.Desconto}%</td><td>${p.Usuario}</td>
+              <td>${eqEsc(p.ID)}</td><td>${eqEsc(p.Nome)}</td><td>${eqEsc(p.Endereco)}</td><td>${p.Desconto}%</td><td>${eqEsc(p.Email) || '<span style="color:var(--muted);">sem e-mail</span>'}</td>
               <td>
                 <button class="btn-sm btn-outline-blue" onclick="openPartnerEditForm('${p.ID}')">✏️ Editar</button>
                 <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deletePartnerConfirm('${p.ID}', '${String(p.Nome).replace(/'/g,"")}')">🗑️</button>
@@ -1991,18 +1968,17 @@ function openPartnerForm(){
         <div class="field"><label>NOME DO COMÉRCIO</label><input id="new-pt-name"></div>
         <div class="field"><label>ENDEREÇO</label><input id="new-pt-addr"></div>
         <div class="field"><label>DESCONTO (%)</label><input id="new-pt-disc" type="number" value="10"></div>
-        <div class="field"><label>USUÁRIO DE LOGIN</label><input id="new-pt-user"></div>
-        <div class="field"><label>SENHA</label><input id="new-pt-pass" value="1234"></div>
+        <div class="field"><label>E-MAIL DE ACESSO</label><input id="new-pt-email" type="email" placeholder="o parceiro entra com este e-mail (Google ou e-mail e senha)"></div>
+        <div class="m-meta" style="margin-bottom:14px;">Depois de cadastrar, libere o acesso em "Acesso de Parceiros".</div>
         <button class="btn-primary" style="width:100%;" onclick="createPartner()">Salvar</button>
       </div>
     </div>`;
 }
 async function createPartner(){
   const name = document.getElementById('new-pt-name').value.trim();
-  const user = document.getElementById('new-pt-user').value.trim();
-  if(!name || !user) return;
+  if(!name) return;
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const result = await callApi('createPartner', { password: adminPassword, nome: name, endereco: document.getElementById('new-pt-addr').value, desconto: document.getElementById('new-pt-disc').value, usuario: user, senha: document.getElementById('new-pt-pass').value || '1234' });
+  const result = await callApi('createPartner', { password: adminPassword, nome: name, endereco: document.getElementById('new-pt-addr').value, desconto: document.getElementById('new-pt-disc').value, email: document.getElementById('new-pt-email').value.trim() });
   if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
   closeModal(); await refreshCache(); renderSectionParceiros();
 }
@@ -2017,23 +1993,22 @@ function openPartnerEditForm(id){
         <div class="field"><label>NOME DO COMÉRCIO</label><input id="edit-pt-name" value="${String(p.Nome||'').replace(/"/g,'&quot;')}"></div>
         <div class="field"><label>ENDEREÇO</label><input id="edit-pt-addr" value="${String(p.Endereco||'').replace(/"/g,'&quot;')}"></div>
         <div class="field"><label>DESCONTO (%)</label><input id="edit-pt-disc" type="number" value="${p.Desconto||0}"></div>
-        <div class="field"><label>USUÁRIO DE LOGIN</label><input id="edit-pt-user" value="${String(p.Usuario||'').replace(/"/g,'&quot;')}"></div>
-        <div class="field"><label>NOVA SENHA (deixe em branco para manter)</label><input id="edit-pt-pass"></div>
+        <div class="field"><label>E-MAIL DE ACESSO</label><input id="edit-pt-email" type="email" value="${String(p.Email||'').replace(/"/g,'&quot;')}"></div>
+        <div class="m-meta" style="margin-bottom:14px;">Se trocar o e-mail, o parceiro precisa entrar de novo com o novo.</div>
         <button class="btn-primary" style="width:100%;" onclick="submitPartnerEdit('${id}')">Salvar alterações</button>
       </div>
     </div>`;
 }
 async function submitPartnerEdit(id){
   const nome = document.getElementById('edit-pt-name').value.trim();
-  const usuario = document.getElementById('edit-pt-user').value.trim();
-  if(!nome || !usuario) return;
+  if(!nome) return;
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
-  const result = await callApi('updatePartner', { password: adminPassword, id, nome, endereco: document.getElementById('edit-pt-addr').value, desconto: document.getElementById('edit-pt-disc').value, usuario, senha: document.getElementById('edit-pt-pass').value });
+  const result = await callApi('updatePartner', { password: adminPassword, id, nome, endereco: document.getElementById('edit-pt-addr').value, desconto: document.getElementById('edit-pt-disc').value, email: document.getElementById('edit-pt-email').value.trim() });
   if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar alterações'; return; }
   closeModal(); await refreshCache(); renderSectionParceiros();
 }
 async function deletePartnerConfirm(id, nome){
-  if(!confirm(`Excluir o parceiro "${nome}"? Essa ação não pode ser desfeita.`)) return;
+  if(!confirm(`Excluir o parceiro "${nome}" e as oportunidades dele? Essa ação não pode ser desfeita.`)) return;
   const result = await callApi('deletePartner', { password: adminPassword, id });
   if(result.error){ alert('Erro: ' + result.error); return; }
   await refreshCache(); renderSectionParceiros();
