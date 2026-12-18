@@ -188,7 +188,6 @@
 </div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -205,17 +204,6 @@ function togglePass(){
   const showing = input.type === 'text';
   input.type = showing ? 'password' : 'text';
   document.getElementById('passToggleBtn').textContent = showing ? '👁' : '🙈';
-}
-
-async function callApi(action, data){
-  data = data || {};
-  data.action = action;
-  try{
-    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
-    return await res.json();
-  }catch(err){
-    return { error: 'Erro de conexão. Tenta de novo em alguns segundos.' };
-  }
 }
 
 function traduzErro(msg){
