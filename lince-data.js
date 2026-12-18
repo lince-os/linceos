@@ -218,6 +218,26 @@
       addMatricula: (b) => rpc('admin_add_matricula', { p_aluno: b.alunoId, p_curso: b.curso, p_turma: b.turma || '', p_inicio: b.dataInicio || '', p_termino: b.dataTermino || '', p_status: b.status || 'Ativo' }),
       deleteMatricula: (b) => rpc('admin_del_matricula', { p_row: b.row }),
       salvarFichaCamposOrdem: (b) => rpc('admin_ficha_campos_ordem', { p_tenant: b.tenantId, p_ordem: b.ordem }),
+      /* ===== PARCEIROS E PAINEL INICIAL (painel admin, por instituição) ===== */
+      createPartner: (b) => rpc('admin_salvar_parceiro', { p_tenant: b.tenantId, p_id: null, p_nome: b.nome, p_endereco: b.endereco || '', p_desconto: Number(b.desconto) || 0, p_email: b.email || '' }),
+      updatePartner: (b) => rpc('admin_salvar_parceiro', { p_tenant: b.tenantId, p_id: b.id, p_nome: b.nome, p_endereco: b.endereco || '', p_desconto: Number(b.desconto) || 0, p_email: b.email || '' }),
+      deletePartner: (b) => rpc('admin_excluir_parceiro', { p_id: b.id }),
+      listPartnerAccess: async (b) => { const l = await rpc('admin_parceiros_acesso', { p_tenant: b.tenantId }); return Array.isArray(l) ? { lista: l } : l; },
+      setPartnerAccess: (b) => rpc('admin_parceiro_set_acesso', { p_id: b.id, p_liberado: !!b.liberado }),
+      getAdminDashboardData: async (b) => {
+        const [extra, parceiros, conquistas, projetos, novidades, formularios, recompensas, materiais] = await Promise.all([
+          rpc('admin_painel_extra', { p_tenant: b.tenantId }), rpc('admin_listar_parceiros', { p_tenant: b.tenantId }),
+          listarConquistasAdmin(), listarProjetos(), listarNovidades(), listarFormularios(), listarRecompensas(), listarMateriais(),
+        ]);
+        if (extra && extra.error) return { error: extra.error };
+        const listaParceiros = Array.isArray(parceiros) ? parceiros : [];
+        // alunos, resgates, cursos, turmas e equipe são carregados à parte pelo próprio painel
+        return {
+          overview: { totalAlunos: 0, alunosAtivos: 0, alunosInativos: 0, totalParceiros: listaParceiros.length, totalVendas: (extra && extra.totalVendas) || 0, totalInstrutores: 0 },
+          parceiros: listaParceiros, aniversariantes: (extra && extra.aniversariantes) || [],
+          conquistas, projetos, novidades, formularios, recompensas, materiais,
+        };
+      },
       uploadDocumento: async (b) => {
         if (!b.base64 || !b.fileName || !b.alunoId) return { error: 'Arquivo inválido' };
         if (b.base64.length > 14000000) return { error: 'Arquivo muito grande (máx. ~10MB)' };
