@@ -127,7 +127,6 @@
 const SUPABASE_URL = 'https://gymygglhwfqfefazaxde.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ckKXcqhfPsjNyNnZuaRm1w_3U8LkbrN';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const API_URL = 'https://script.google.com/macros/s/AKfycbxYYFO48NlPP0hYqsqvYvUPh1i9XMt5czlFSF1aUrBTvq99pgeEwV8qHgz7xjG0-Z1WPg/exec';
 
 /* ================= ÍCONES (mesmo conjunto do painel admin) ================= */
 const ICONS = {
@@ -158,13 +157,6 @@ function toggleSidebar(force){
   const open = force !== undefined ? force : !s.classList.contains('open');
   s.classList.toggle('open', open);
   ov.classList.toggle('show', open);
-}
-async function callApi(action, data){
-  data = data || {}; data.action = action;
-  try{
-    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data) });
-    return await res.json();
-  }catch(e){ return { error: 'Erro de conexão.' }; }
 }
 function formatarPreco(centavos){
   centavos = Number(centavos)||0;
@@ -428,7 +420,8 @@ async function comprarGratis(cursoRef, btn){
 
 async function renderSectionNovidades(){
   document.getElementById('pageArea').innerHTML = `${pageHead('Novidades')}<div class="panel" id="novidadesPanel"><div class="empty-hint">Carregando...</div></div>`;
-  const r = await callApi('listNovidadesPublic');
+  const { data: nov, error: errNov } = await sb.from('novidades').select('*').eq('ativo', true).order('data', { ascending: false, nullsFirst: false });
+  const r = errNov ? [] : (nov || []).map(n => ({ Icone: n.icone, Titulo: n.titulo, Texto: n.texto }));
   const panel = document.getElementById('novidadesPanel');
   if(!Array.isArray(r) || !r.length){ panel.innerHTML = `<div class="empty-hint">Nenhuma novidade por enquanto.</div>`; return; }
   panel.innerHTML = r.map(n => `<div class="acc-list-row"><div><div style="font-weight:700; font-size:13.5px;">${n.Icone||'📢'} ${n.Titulo}</div><div style="font-size:11.5px; color:var(--muted);">${n.Texto||''}</div></div></div>`).join('');
