@@ -134,8 +134,8 @@ const VEIO_DE_RECUPERACAO = /type=recovery/.test(window.location.hash);
 
         <form id="authForm" onsubmit="return false;">
           <div class="field">
-            <label>E-mail</label>
-            <input type="email" id="stu-email" placeholder="voce@email.com" autocomplete="username" onkeydown="if(event.key==='Enter') doEmailLogin()">
+            <label>E-mail ou ID de aluno</label>
+            <input type="text" id="stu-email" placeholder="voce@email.com ou seu ID" autocomplete="username" onkeydown="if(event.key==='Enter') doEmailLogin()">
           </div>
           <div class="field">
             <label>Senha</label>
@@ -278,11 +278,26 @@ async function loginComGoogle(){
   await supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: URL_RETORNO } });
 }
 
+async function entrarPorId(cliente, id, senha){
+  try{
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/login-id`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+      body: JSON.stringify({ id, senha })
+    });
+    const r = await res.json();
+    if(!res.ok || r.error) return r.error || 'Não foi possível entrar agora.';
+    const { error } = await cliente.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+    return error ? 'Não foi possível entrar agora.' : null;
+  }catch(e){ return 'Erro de conexão. Tenta de novo.'; }
+}
+
 async function doEmailLogin(){
   const email = document.getElementById('stu-email').value.trim();
   const pass = document.getElementById('stu-pass').value;
   mostrarErro('');
   if(!email || !pass){ mostrarErro('Preenche o e-mail e a senha.'); return; }
+  if(isSignup && !email.includes('@')){ mostrarErro('Para criar senha, use seu e-mail. Quem entra por ID recebe a senha da coordenação.'); return; }
   if(isSignup && pass.length < 6){ mostrarErro('A senha precisa ter pelo menos 6 caracteres.'); return; }
 
   const btn = document.getElementById('btnSubmit');
@@ -301,6 +316,14 @@ async function doEmailLogin(){
     return;
   }
 
+  if(!email.includes('@')){
+    const erroId = await entrarPorId(supabaseClient, email, pass);
+    btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
+    if(erroId){ mostrarErro(erroId); return; }
+    await finalizarLogin();
+    return;
+  }
+
   const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
   btn.disabled = false; btn.innerHTML = 'Entrar <span>→</span>';
   if(error){ mostrarErro(traduzErro(error.message)); return; }
@@ -310,6 +333,7 @@ async function doEmailLogin(){
 async function recuperarSenha(){
   const email = document.getElementById('stu-email').value.trim();
   if(!email){ mostrarErro('Digita seu e-mail no campo acima primeiro.'); return; }
+  if(!email.includes('@')){ mostrarErro('Quem entra por ID deve pedir uma nova senha à coordenação.'); return; }
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: URL_RETORNO });
   mostrarErro(error ? traduzErro(error.message) : 'Se esse e-mail tiver conta, enviamos um link de recuperação. Se nunca criou senha, use "Primeiro acesso" ou o Google.', !error);
 }
