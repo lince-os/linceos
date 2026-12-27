@@ -696,7 +696,7 @@ function renderAdminAlunosTable(){
         <button class="btn-sm btn-outline-orange" style="margin-left:4px;" onclick="openRewardForm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}')">🎁</button></td>
       <td><span class="status-pill clickable ${s.status==='ativo'?'active':'inactive'}" onclick="toggleStudentStatus('${s.id}')"><span class="dot"></span>${s.status.toUpperCase()}</span></td>
       <td>
-        <button class="btn-sm" style="border:1px solid var(--border); color:var(--muted);" onclick="resetPasswordConfirm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}', false)">🔑 Resetar</button>
+        <button class="btn-sm" style="border:1px solid var(--border); color:var(--muted);" onclick="resetPasswordConfirm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}', false)">🔑 Gerar acesso</button>
       </td>
     </tr>`).join('') : `<tr><td colspan="12" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum aluno encontrado com esses filtros.</td></tr>`;
 }
@@ -1075,11 +1075,15 @@ async function excluirMatricula(row){
 async function incrementProjeto(id){ const r = await callApi('incrementProjeto', { id, password: adminPassword, delta: 1 }); if(r.error){ alert('Erro: '+r.error); return;} await refreshCache(); renderSectionAlunos(); }
 async function toggleStudentStatus(id){ const r = await callApi('toggleStatus', { id, password: adminPassword }); if(r.error){ alert('Erro: '+r.error); return;} await refreshCache(); renderSectionAlunos(); }
 async function resetPasswordConfirm(id, nome){
-  const novaSenha = prompt(`Digite a nova senha para ${nome} (deixe em branco para usar "1234"):`);
-  if(novaSenha === null) return;
-  const result = await callApi('resetarSenhaAluno', { id, novaSenha: novaSenha || '1234', password: adminPassword });
-  if(result.error){ alert('Erro: ' + result.error); return; }
-  alert(`Senha de ${nome} redefinida para: ${result.novaSenha}`);
+  if(!confirm(`Gerar uma nova senha de acesso para ${nome}? A senha anterior deixa de funcionar.`)) return;
+  const { data, error } = await sb.functions.invoke('aluno-acesso', { body: { aluno_id: id } });
+  if(error){
+    let msg = 'Não foi possível gerar o acesso.';
+    try{ msg = (await error.context.json()).error || msg; }catch(e){}
+    alert(msg); return;
+  }
+  prompt(`Acesso de ${nome}. Anote agora, a senha não será exibida de novo:`, `ID: ${data.id}  Senha: ${data.senha}`);
+  carregarEmailsAlunos();
 }
 function openRewardForm(id, nome){
   document.getElementById('modalRoot').innerHTML = `
