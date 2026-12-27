@@ -76,7 +76,7 @@
       <p class="form-sub" id="authSub">Entra com seu e-mail e senha pra ver seus cursos, compras e novidades.</p>
 
       <form onsubmit="return false;">
-        <div class="field"><label>E-mail</label><input type="email" id="auth-email" autocomplete="username" onkeydown="if(event.key==='Enter') submeterAuth()"></div>
+        <div class="field"><label>E-mail ou ID de aluno</label><input type="text" id="auth-email" autocomplete="username" onkeydown="if(event.key==='Enter') submeterAuth()"></div>
         <div class="field"><label>Senha</label>
           <div class="pass-field">
             <input type="password" id="auth-senha" autocomplete="current-password" onkeydown="if(event.key==='Enter') submeterAuth()">
@@ -176,17 +176,37 @@ function mudarAba(aba){
     : 'Cria sua conta pra acompanhar cursos, compras e novidades da Lince.';
   document.getElementById('authMsg').textContent = '';
 }
+async function entrarPorId(cliente, id, senha){
+  try{
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/login-id`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+      body: JSON.stringify({ id, senha })
+    });
+    const r = await res.json();
+    if(!res.ok || r.error) return r.error || 'Não foi possível entrar agora.';
+    const { error } = await cliente.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+    return error ? 'Não foi possível entrar agora.' : null;
+  }catch(e){ return 'Erro de conexão. Tenta de novo.'; }
+}
 async function submeterAuth(){
   const email = document.getElementById('auth-email').value.trim();
-  const senha = document.getElementById('auth-senha').value.trim();
+  const senha = document.getElementById('auth-senha').value;
   const msg = document.getElementById('authMsg');
   msg.className = 'auth-msg'; msg.textContent = '';
-  if(!email || !senha){ msg.className='auth-msg error'; msg.textContent='Preenche e-mail e senha.'; return; }
+  if(!email || !senha){ msg.className='auth-msg error'; msg.textContent='Preenche e-mail (ou ID) e senha.'; return; }
 
   const btn = document.getElementById('btnAuthSubmit');
   btn.disabled = true;
 
-  if(abaAtual === 'entrar'){
+  if(abaAtual === 'criar' && !email.includes('@')){ btn.disabled = false; msg.className='auth-msg error'; msg.textContent='Para criar conta, use um e-mail.'; return; }
+
+  if(abaAtual === 'entrar' && !email.includes('@')){
+    const erroId = await entrarPorId(sb, email, senha);
+    btn.disabled = false;
+    if(erroId){ msg.className='auth-msg error'; msg.textContent = erroId; return; }
+    await iniciarContaLogada();
+  } else if(abaAtual === 'entrar'){
     const { error } = await sb.auth.signInWithPassword({ email, password: senha });
     btn.disabled = false;
     if(error){ msg.className='auth-msg error'; msg.textContent = 'E-mail ou senha incorretos.'; return; }
@@ -206,6 +226,7 @@ async function recuperarSenha(){
   const email = document.getElementById('auth-email').value.trim();
   const msg = document.getElementById('authMsg');
   if(!email){ msg.className='auth-msg error'; msg.textContent='Digita seu e-mail ali em cima primeiro.'; return; }
+  if(!email.includes('@')){ msg.className='auth-msg error'; msg.textContent='Quem entra por ID deve pedir uma nova senha à coordenação.'; return; }
   const redirectTo = window.location.origin + window.location.pathname.replace(/minha-conta\.html$/, '') + 'redefinir-senha.html?next=minha-conta.html';
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
   msg.className = error ? 'auth-msg error' : 'auth-msg ok';
