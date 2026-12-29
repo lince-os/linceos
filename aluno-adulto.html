@@ -426,13 +426,16 @@ async function enviarTarefa(btn, i){
   telaAtividade('Resposta enviada', '<p>Seu instrutor vai avaliar.</p>');
 }
 
-async function cadastrarEmailAcesso(){
-  const email = (prompt('Informe o e-mail que você quer usar para entrar. Vamos enviar um link de confirmação.') || '').trim().toLowerCase();
-  if(!email) return;
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('@linceacad.interno')){ alert('E-mail inválido.'); return; }
+async function cadastrarEmailAcesso(btn){
+  const email = document.getElementById('acesso-email').value.trim().toLowerCase();
+  const msg = document.getElementById('acesso-msg');
+  const avisar = t => msg.textContent = t;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('@linceacad.interno')) return avisar('Digite um e-mail válido.');
+  btn.disabled = true; avisar('Enviando...');
   const { error } = await supabaseClient.auth.updateUser({ email }, { emailRedirectTo: location.origin + '/aluno.html' });
-  if(error){ alert(/already|registered/i.test(error.message) ? 'Esse e-mail já está em uso em outra conta.' : 'Não foi possível enviar: ' + error.message); return; }
-  alert('Enviamos um link para ' + email + '. Abra o e-mail e confirme. Até lá, continue entrando com o seu ID.');
+  btn.disabled = false;
+  if(error) return avisar(/already|registered/i.test(error.message) ? 'Esse e-mail já está em uso em outra conta.' : 'Não foi possível enviar: ' + error.message);
+  avisar('Enviamos um link para ' + email + '. Abra o e-mail e confirme. Até lá, continue entrando com o seu ID.');
 }
 async function renderOportunidades(){
   document.getElementById('pageArea').innerHTML = `
@@ -557,7 +560,9 @@ function renderFichaSelfTabConteudo(){
       <div class="field"><label>NOVA SENHA (mínimo 6 caracteres)</label><div class="pass-field"><input id="sec-pass-nova" type="password"><button type="button" class="pass-toggle" onclick="togglePass('sec-pass-nova', this)">👁</button></div></div>
       <div class="field"><label>CONFIRME A NOVA SENHA</label><div class="pass-field"><input id="sec-pass-confirma" type="password"><button type="button" class="pass-toggle" onclick="togglePass('sec-pass-confirma', this)">👁</button></div></div>
       <button class="btn-primary" style="width:100%;" onclick="submitChangePassword()">Salvar nova senha</button>
-      <button class="btn-primary" style="width:100%; margin-top:10px;" onclick="cadastrarEmailAcesso()">Cadastrar meu e-mail de acesso</button>
+      <div class="field" style="margin:14px 0 10px;"><label>E-MAIL DE ACESSO</label><input id="acesso-email" type="email" placeholder="voce@email.com" style="width:100%; box-sizing:border-box;"></div>
+      <button class="btn-primary" style="width:100%;" onclick="cadastrarEmailAcesso(this)">Enviar link de confirmação</button>
+      <p id="acesso-msg" role="status" style="font-size:12.5px; margin:8px 0 0;"></p>
       <div id="changePassError" style="color:var(--red); font-size:12px; margin-top:8px; display:none;"></div>
     `;
   }
