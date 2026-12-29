@@ -758,6 +758,7 @@ async function renderStudentArea(){
       <div class="sh-actions">
         <button onclick="openEditProfileForm()">✏️ Perfil</button>
         <button onclick="openChangePasswordForm()">🔒 Senha</button>
+        <button onclick="cadastrarEmailAcesso()">✉️ E-mail de acesso</button>
       </div>
     </div>
     <div id="photoUploadStatus" style="font-size:11.5px; color:rgba(233,229,218,0.5); margin:-10px 0 14px; text-align:center;"></div>
@@ -1855,6 +1856,14 @@ function converterParaInputDate(dataBR){
   return `${y}-${m}-${d}`;
 }
 
+async function cadastrarEmailAcesso(){
+  const email = (prompt('Informe o e-mail que você quer usar para entrar. Vamos enviar um link de confirmação.') || '').trim().toLowerCase();
+  if(!email) return;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('@linceacad.interno')){ alert('E-mail inválido.'); return; }
+  const { error } = await supabaseClient.auth.updateUser({ email }, { emailRedirectTo: location.origin + '/aluno.html' });
+  if(error){ alert(/already|registered/i.test(error.message) ? 'Esse e-mail já está em uso em outra conta.' : 'Não foi possível enviar: ' + error.message); return; }
+  alert('Enviamos um link para ' + email + '. Abra o e-mail e confirme. Até lá, continue entrando com o seu ID.');
+}
 function openChangePasswordForm(){
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
