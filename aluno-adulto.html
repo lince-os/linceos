@@ -426,16 +426,26 @@ async function enviarTarefa(btn, i){
   telaAtividade('Resposta enviada', '<p>Seu instrutor vai avaliar.</p>');
 }
 
-async function cadastrarEmailAcesso(btn){
-  const email = document.getElementById('acesso-email').value.trim().toLowerCase();
-  const msg = document.getElementById('acesso-msg');
-  const avisar = t => msg.textContent = t;
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('@linceacad.interno')) return avisar('Digite um e-mail válido.');
-  btn.disabled = true; avisar('Enviando...');
+// O e-mail do perfil também é o de acesso: se for novo, pede a confirmação por link.
+async function atualizarEmailAcesso(email, anterior){
+  email = email.toLowerCase();
+  if(!email) return;
+  const { data } = await supabaseClient.auth.getUser();
+  const u = data && data.user;
+  if(!u || email === (u.email||'').toLowerCase() || email === (u.new_email||'').toLowerCase()) return;
+  if(email === String(anterior||'').trim().toLowerCase() && !u.email.endsWith('@linceacad.interno')) return;
   const { error } = await supabaseClient.auth.updateUser({ email }, { emailRedirectTo: location.origin + '/aluno.html' });
-  btn.disabled = false;
-  if(error) return avisar(/already|registered/i.test(error.message) ? 'Esse e-mail já está em uso em outra conta.' : 'Não foi possível enviar: ' + error.message);
-  avisar('Enviamos um link para ' + email + '. Abra o e-mail e confirme. Até lá, continue entrando com o seu ID.');
+  mostrarAviso(!error ? 'Enviamos um link para o e-mail informado. Confirme para passar a entrar com ele. O ID continua funcionando.'
+    : /already|registered/i.test(error.message) ? 'Dados salvos, mas esse e-mail já é usado por outra conta e não pode ser usado para entrar.'
+    : 'Dados salvos, mas não foi possível enviar a confirmação do e-mail. Tente salvar de novo mais tarde.');
+}
+function mostrarAviso(texto){
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:20px;';
+  d.innerHTML = '<div role="alertdialog" style="background:#fff; color:#16233D; border-radius:14px; padding:22px; max-width:360px; text-align:center;"><p style="margin:0 0 16px;"></p><button style="border:0; border-radius:20px; padding:9px 26px; background:#3F58B5; color:#fff; font-weight:700; cursor:pointer;">OK</button></div>';
+  d.querySelector('p').textContent = texto;
+  d.querySelector('button').onclick = () => d.remove();
+  document.body.appendChild(d);
 }
 async function renderOportunidades(){
   document.getElementById('pageArea').innerHTML = `
@@ -500,7 +510,7 @@ function fichaSelfCampoHtml(key, a){
         <div class="field"><label>IDADE</label><input id="fas-idade" value="${idade!==null?idade+' anos':''}" disabled></div>
       </div>`,
     telefone: `<div class="field"><label>TELEFONE/WHATSAPP</label><input id="fas-tel" value="${a.telefone||''}"></div>`,
-    email: `<div class="field"><label>E-MAIL</label><input id="fas-email" value="${a.email||''}"></div>`,
+    email: `<div class="field"><label>E-MAIL (contato e acesso)</label><input id="fas-email" type="email" value="${a.email||''}"></div>`,
     endereco: `<div class="field"><label>ENDEREÇO</label><input id="fas-endereco" value="${a.endereco||''}"></div>`,
     serie: `<div class="field"><label>SÉRIE ESCOLAR</label><input id="fas-serie" value="${a.serieEscolar||''}"></div>`,
     tipoEscola: `<div class="field"><label>ESCOLA</label><select id="fas-tipoEscola"><option value="" ${!a.tipoEscola?'selected':''}>—</option><option ${a.tipoEscola==='Pública'?'selected':''}>Pública</option><option ${a.tipoEscola==='Particular'?'selected':''}>Particular</option></select></div>`,
@@ -560,9 +570,6 @@ function renderFichaSelfTabConteudo(){
       <div class="field"><label>NOVA SENHA (mínimo 6 caracteres)</label><div class="pass-field"><input id="sec-pass-nova" type="password"><button type="button" class="pass-toggle" onclick="togglePass('sec-pass-nova', this)">👁</button></div></div>
       <div class="field"><label>CONFIRME A NOVA SENHA</label><div class="pass-field"><input id="sec-pass-confirma" type="password"><button type="button" class="pass-toggle" onclick="togglePass('sec-pass-confirma', this)">👁</button></div></div>
       <button class="btn-primary" style="width:100%;" onclick="submitChangePassword()">Salvar nova senha</button>
-      <div class="field" style="margin:14px 0 10px;"><label>E-MAIL DE ACESSO</label><input id="acesso-email" type="email" placeholder="voce@email.com" style="width:100%; box-sizing:border-box;"></div>
-      <button class="btn-primary" style="width:100%;" onclick="cadastrarEmailAcesso(this)">Enviar link de confirmação</button>
-      <p id="acesso-msg" role="status" style="font-size:12.5px; margin:8px 0 0;"></p>
       <div id="changePassError" style="color:var(--red); font-size:12px; margin-top:8px; display:none;"></div>
     `;
   }
@@ -607,11 +614,13 @@ async function salvarFichaDadosSelf(){
     situacaoEscolar: document.getElementById('fas-situacao').value,
     observacoes: document.getElementById('fas-obs').value.trim()
   };
+  const anterior = document.getElementById('fas-email').defaultValue;
   const result = await callApi('atualizarFichaAlunoSelf', payload);
   if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar dados'; return; }
   await refreshStudentData();
   buildShell();
   switchSection('perfil');
+  await atualizarEmailAcesso(payload.email, anterior);
 }
 async function adicionarResponsavelSelf(){
   const nome = document.getElementById('fas-resp-nome').value.trim();
