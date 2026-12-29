@@ -1117,8 +1117,9 @@ async function openStudentForm(prefill){
         <div class="field"><label>NOME SOCIAL</label><input id="new-stu-social" value="${String(prefill.nome||'').replace(/"/g,'&quot;')}"></div>
         <div class="field"><label>NOME COMPLETO</label><input id="new-stu-completo"></div>
         <div class="field"><label>DATA DE NASCIMENTO (opcional)</label><input id="new-stu-nasc" type="date"></div>
+        <div class="field"><label>E-MAIL DE ACESSO (opcional)</label><input id="new-stu-email" type="email" placeholder="aluno@email.com"></div>
         <div class="field"><label>TURMA</label><select id="new-stu-turma">${adminTurmasCache.length?adminTurmasCache.map(t=>`<option value="${t.Turma}">${t.Turma} — ${t.Curso}</option>`).join(''):'<option value="">Nenhuma turma disponível</option>'}</select></div>
-        <div class="m-meta" style="margin-bottom:14px;">O aluno entra com e-mail ou Google. Depois de cadastrar, preencha o e-mail dele na lista de alunos (ou na ficha) para o acesso ser vinculado.</div>
+        <div class="m-meta" style="margin-bottom:14px;">Com e-mail, o aluno entra com Google ou cria a senha em "Primeiro acesso". Sem e-mail, use "Gerar acesso" para ele entrar com o ID.</div>
         <button class="btn-primary" style="width:100%;" onclick="createStudent()">Salvar</button>
       </div>
     </div>`;
@@ -1127,12 +1128,19 @@ async function createStudent(){
   const nomeSocial = document.getElementById('new-stu-social').value.trim();
   const nomeCompleto = document.getElementById('new-stu-completo').value.trim();
   if(!nomeSocial) return;
+  const email = document.getElementById('new-stu-email').value.trim().toLowerCase();
+  if(email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ alert('E-mail inválido.'); return; }
+  if(email && Object.values(adminAlunosEmails).some(v => String(v.email||'').toLowerCase() === email)){ alert('Esse e-mail já está cadastrado em outro aluno.'); return; }
   const nascInput = document.getElementById('new-stu-nasc').value;
   let dataNascimento = '';
   if(nascInput){ const [y,m,d] = nascInput.split('-'); dataNascimento = `${d}/${m}/${y}`; }
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
   const result = await callApi('createStudent', { nomeSocial, nomeCompleto, dataNascimento, turma: document.getElementById('new-stu-turma').value, password: adminPassword });
   if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
+  if(email){
+    const { error } = await sb.from('alunos').update({ email }).eq('id', result.id);
+    if(error) alert('Aluno cadastrado, mas o e-mail não foi salvo. Preencha na lista de alunos.');
+  }
   if(pendingLeadConversionId){
     await marcarLeadConvertido(pendingLeadConversionId);
     pendingLeadConversionId = null;
