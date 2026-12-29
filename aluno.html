@@ -619,6 +619,7 @@ async function renderStudentGate(){
     window.location.href = 'minha-conta.html';
     return;
   }
+  if(resultado.publico === 'Adulto'){ window.location.replace('aluno-adulto.html'); return; }
   loggedStudent = resultado;
   renderStudentArea();
 }
