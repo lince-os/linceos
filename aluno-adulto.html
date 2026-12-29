@@ -225,6 +225,7 @@ async function refreshStudentData(){
 const MENU = [
   { section:'home', icon:'home', label:'Home' },
   { section:'cursos', icon:'cursos', label:'Cursos' },
+  { section:'atividades', icon:'edit', label:'Quizzes e tarefas' },
   { section:'oportunidades', icon:'briefcase', label:'Oportunidades' },
   { section:'perfil', icon:'user', label:'Meu Perfil' },
 ];
@@ -272,6 +273,7 @@ function switchSection(section){
   toggleSidebar(false);
   if(section==='home') renderHome();
   else if(section==='cursos') renderCursos();
+  else if(section==='atividades') renderAtividades();
   else if(section==='oportunidades') renderOportunidades();
   else if(section==='perfil') renderPerfil();
 }
@@ -345,6 +347,85 @@ function renderCursoDetalhe(){
 }
 
 /* ================= OPORTUNIDADES ================= */
+/* ================= QUIZZES E TAREFAS ================= */
+let atividades = [], perguntas = [], respostaImagem = '';
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const situacao = d => d.completo ? 'Concluída' : d.statusResposta === 'pendente' ? 'Aguardando avaliação' : d.desbloqueado ? 'Disponível' : 'Bloqueada';
+function telaAtividade(titulo, corpo){
+  document.getElementById('pageArea').innerHTML = `
+    <button class="btn-primary" style="margin-bottom:14px;" onclick="renderAtividades()">‹ Voltar</button>
+    <div class="panel" style="padding:20px; max-width:720px;"><h3 style="margin:0 0 14px;">${titulo}</h3>${corpo}</div>`;
+}
+async function renderAtividades(){
+  const area = document.getElementById('pageArea');
+  area.innerHTML = '<div style="color:var(--muted); padding:20px 0;">Carregando...</div>';
+  const list = await callApi('listDesafios');
+  if(currentSection !== 'atividades') return;
+  atividades = Array.isArray(list) ? list : [];
+  area.innerHTML = `<h1 style="font-size:22px; margin:0 0 16px;">Quizzes e tarefas</h1>` + (list.error ? `<p>${esc(list.error)}</p>` :
+    !atividades.length ? '<p style="color:var(--muted);">Nenhuma atividade disponível no momento.</p>' :
+    atividades.map((d,i)=>`
+      <div class="panel" style="padding:16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div><strong>${esc(d.titulo)}</strong>
+          <div style="font-size:12px; color:var(--muted);">${d.tipo === 'Tarefa' ? 'Tarefa' : 'Quiz'} · ${situacao(d)}</div></div>
+        ${d.desbloqueado || d.completo ? `<button class="btn-primary" onclick="abrirAtividade(${i})">${d.completo ? 'Rever' : 'Abrir'}</button>` : ''}
+      </div>`).join(''));
+}
+async function abrirAtividade(i){
+  const d = atividades[i];
+  respostaImagem = '';
+  if(d.tipo === 'Tarefa'){
+    telaAtividade(esc(d.titulo), `
+      ${d.imagemUrl ? `<img src="${esc(d.imagemUrl)}" alt="" style="max-width:100%; border-radius:10px;">` : ''}
+      <p style="white-space:pre-wrap;">${esc(d.descricao || 'Sem instruções detalhadas.')}</p>
+      ${d.completo ? '<p><strong>Tarefa avaliada e concluída.</strong></p>' : `
+        ${d.statusResposta === 'pendente' ? '<p style="color:var(--muted);">Resposta enviada. Você pode reenviar enquanto não for avaliada.</p>' : ''}
+        <div class="field"><label>SUA RESPOSTA</label><textarea id="tarefaTexto" rows="6" style="width:100%;"></textarea></div>
+        <div class="field"><label>IMAGEM (opcional)</label><input type="file" accept="image/*" onchange="anexarImagem(event)"><div id="anexoStatus" style="font-size:12px;"></div></div>
+        <button class="btn-primary" onclick="enviarTarefa(this, ${i})">Enviar resposta</button>`}`);
+    return;
+  }
+  telaAtividade(esc(d.titulo), 'Carregando...');
+  const r = await callApi('getDesafioQuestions', { desafioId: d.id });
+  if(!Array.isArray(r) || !r.length){ telaAtividade(esc(d.titulo), esc(r.error || 'Este quiz ainda não tem perguntas.')); return; }
+  perguntas = r;
+  telaAtividade(esc(d.titulo), perguntas.map((q,n)=>`
+    <fieldset style="border:0; padding:0; margin:0 0 16px;"><legend style="font-weight:600; margin-bottom:6px;">${n+1}. ${esc(q.pergunta)}</legend>
+      ${['A','B','C','D'].filter(l=>q.opcoes[l]).map(l=>`<label style="display:block; padding:5px 0;"><input type="radio" name="q${n}" value="${l}"> ${esc(q.opcoes[l])}</label>`).join('')}
+    </fieldset>`).join('') + `<button class="btn-primary" onclick="enviarQuiz(this, ${i})">Enviar respostas</button>`);
+}
+async function enviarQuiz(btn, i){
+  const respostas = perguntas.map((q,n)=>document.querySelector(`input[name="q${n}"]:checked`)?.value || '');
+  if(respostas.includes('')){ alert('Responda todas as perguntas antes de enviar.'); return; }
+  btn.disabled = true;
+  const r = await callApi('submitDesafioAnswers', { desafioId: atividades[i].id, respostas });
+  if(r.error){ alert(r.error); btn.disabled = false; return; }
+  telaAtividade(r.passou ? 'Quiz concluído' : 'Ainda não foi desta vez', `<p>Você acertou ${r.acertos} de ${r.total} (${r.pontuacao}%).</p>`);
+}
+function anexarImagem(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  const st = document.getElementById('anexoStatus'); st.textContent = 'Enviando...';
+  const img = new Image();
+  img.onload = async () => {
+    const escala = Math.min(1, 700 / img.width), c = document.createElement('canvas');
+    c.width = img.width * escala; c.height = img.height * escala;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    const r = await callApi('uploadRespostaImage', { imageBase64: c.toDataURL('image/jpeg', 0.85) });
+    if(r.error){ st.textContent = r.error; return; }
+    respostaImagem = r.url; st.textContent = 'Imagem anexada.';
+  };
+  img.src = URL.createObjectURL(file);
+}
+async function enviarTarefa(btn, i){
+  const texto = document.getElementById('tarefaTexto').value.trim();
+  if(!texto && !respostaImagem){ alert('Escreva a resposta ou anexe uma imagem.'); return; }
+  btn.disabled = true;
+  const r = await callApi('submitTarefaResposta', { desafioId: atividades[i].id, texto, imagemUrl: respostaImagem });
+  if(r.error){ alert(r.error); btn.disabled = false; return; }
+  telaAtividade('Resposta enviada', '<p>Seu instrutor vai avaliar.</p>');
+}
+
 async function renderOportunidades(){
   document.getElementById('pageArea').innerHTML = `
     <h1 style="font-family:'Space Grotesk',sans-serif; font-size:22px; margin:0 0 16px;">Oportunidades</h1>
