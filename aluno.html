@@ -758,7 +758,6 @@ async function renderStudentArea(){
       <div class="sh-actions">
         <button onclick="openEditProfileForm()">✏️ Perfil</button>
         <button onclick="openChangePasswordForm()">🔒 Senha</button>
-        <button onclick="cadastrarEmailAcesso()">✉️ E-mail de acesso</button>
       </div>
     </div>
     <div id="photoUploadStatus" style="font-size:11.5px; color:rgba(233,229,218,0.5); margin:-10px 0 14px; text-align:center;"></div>
@@ -1682,7 +1681,7 @@ async function openEditProfileForm(){
 function renderFichaSelfModal(){
   if(!fichaSelfAtual) return;
   const a = fichaSelfAtual.aluno;
-  const tabs = [['dados','Dados'],['responsaveis','Responsáveis']];
+  const tabs = [['dados','Dados'],['responsaveis','Responsáveis'],['acesso','Acesso']];
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" style="padding:0;" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:100%; width:100%; height:100%; max-height:100%; border-radius:0; margin:0; box-sizing:border-box; overflow-x:hidden; overflow-y:auto;">
@@ -1729,6 +1728,12 @@ function renderFichaSelfTabConteudo(){
         <div id="fas-doc-status" style="font-size:11px; color:rgba(22,35,61,0.5); margin-top:4px;"></div>
       </div>` +
       `<button class="btn-primary" style="width:100%; margin-top:4px;" onclick="salvarFichaDadosSelf()">Salvar dados</button>`;
+  }
+  if(fichaSelfTabAtiva==='acesso'){
+    return `<p style="font-size:13px; color:var(--ink);">Cadastre um e-mail para entrar e recuperar a senha. O ID continua funcionando.</p>
+      <div class="field" style="margin:14px 0 10px;"><label>E-MAIL DE ACESSO</label><input id="acesso-email" type="email" placeholder="voce@email.com" style="width:100%; box-sizing:border-box;"></div>
+      <button class="btn-primary" style="width:100%;" onclick="cadastrarEmailAcesso(this)">Enviar link de confirmação</button>
+      <p id="acesso-msg" role="status" style="font-size:12.5px; margin:8px 0 0;"></p>`;
   }
   if(fichaSelfTabAtiva==='responsaveis'){
     return `
@@ -1856,13 +1861,16 @@ function converterParaInputDate(dataBR){
   return `${y}-${m}-${d}`;
 }
 
-async function cadastrarEmailAcesso(){
-  const email = (prompt('Informe o e-mail que você quer usar para entrar. Vamos enviar um link de confirmação.') || '').trim().toLowerCase();
-  if(!email) return;
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('@linceacad.interno')){ alert('E-mail inválido.'); return; }
+async function cadastrarEmailAcesso(btn){
+  const email = document.getElementById('acesso-email').value.trim().toLowerCase();
+  const msg = document.getElementById('acesso-msg');
+  const avisar = t => msg.textContent = t;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('@linceacad.interno')) return avisar('Digite um e-mail válido.');
+  btn.disabled = true; avisar('Enviando...');
   const { error } = await supabaseClient.auth.updateUser({ email }, { emailRedirectTo: location.origin + '/aluno.html' });
-  if(error){ alert(/already|registered/i.test(error.message) ? 'Esse e-mail já está em uso em outra conta.' : 'Não foi possível enviar: ' + error.message); return; }
-  alert('Enviamos um link para ' + email + '. Abra o e-mail e confirme. Até lá, continue entrando com o seu ID.');
+  btn.disabled = false;
+  if(error) return avisar(/already|registered/i.test(error.message) ? 'Esse e-mail já está em uso em outra conta.' : 'Não foi possível enviar: ' + error.message);
+  avisar('Enviamos um link para ' + email + '. Abra o e-mail e confirme. Até lá, continue entrando com o seu ID.');
 }
 function openChangePasswordForm(){
   document.getElementById('modalRoot').innerHTML = `
