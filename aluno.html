@@ -1681,7 +1681,7 @@ async function openEditProfileForm(){
 function renderFichaSelfModal(){
   if(!fichaSelfAtual) return;
   const a = fichaSelfAtual.aluno;
-  const tabs = [['dados','Dados'],['responsaveis','Responsáveis'],['acesso','Acesso']];
+  const tabs = [['dados','Dados'],['responsaveis','Responsáveis']];
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" style="padding:0;" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:100%; width:100%; height:100%; max-height:100%; border-radius:0; margin:0; box-sizing:border-box; overflow-x:hidden; overflow-y:auto;">
@@ -1706,7 +1706,7 @@ function fichaSelfCampoHtml(key, a){
         <div class="field" style="flex:1; margin-bottom:10px; min-width:0;"><label>IDADE</label><input id="fas-idade" value="${idade!==null?idade+' anos':''}" disabled style="width:100%; box-sizing:border-box;"></div>
       </div>`,
     telefone: `<div class="field" style="margin-bottom:10px;"><label>TELEFONE/WHATSAPP</label><input id="fas-tel" value="${a.telefone||''}"></div>`,
-    email: `<div class="field" style="margin-bottom:10px;"><label>E-MAIL</label><input id="fas-email" value="${a.email||''}"></div>`,
+    email: `<div class="field" style="margin-bottom:10px;"><label>E-MAIL (contato e acesso)</label><input id="fas-email" type="email" value="${a.email||''}"></div>`,
     endereco: `<div class="field" style="margin-bottom:10px;"><label>ENDEREÇO</label><input id="fas-endereco" value="${a.endereco||''}"></div>`,
     serie: `<div class="field" style="margin-bottom:10px;"><label>SÉRIE ESCOLAR</label><input id="fas-serie" value="${a.serieEscolar||''}"></div>`,
     tipoEscola: `<div class="field" style="margin-bottom:10px;"><label>ESCOLA</label><select id="fas-tipoEscola"><option value="" ${!a.tipoEscola?'selected':''}>—</option><option ${a.tipoEscola==='Pública'?'selected':''}>Pública</option><option ${a.tipoEscola==='Particular'?'selected':''}>Particular</option></select></div>`,
@@ -1728,12 +1728,6 @@ function renderFichaSelfTabConteudo(){
         <div id="fas-doc-status" style="font-size:11px; color:rgba(22,35,61,0.5); margin-top:4px;"></div>
       </div>` +
       `<button class="btn-primary" style="width:100%; margin-top:4px;" onclick="salvarFichaDadosSelf()">Salvar dados</button>`;
-  }
-  if(fichaSelfTabAtiva==='acesso'){
-    return `<p style="font-size:13px; color:var(--ink);">Cadastre um e-mail para entrar e recuperar a senha. O ID continua funcionando.</p>
-      <div class="field" style="margin:14px 0 10px;"><label>E-MAIL DE ACESSO</label><input id="acesso-email" type="email" placeholder="voce@email.com" style="width:100%; box-sizing:border-box;"></div>
-      <button class="btn-primary" style="width:100%;" onclick="cadastrarEmailAcesso(this)">Enviar link de confirmação</button>
-      <p id="acesso-msg" role="status" style="font-size:12.5px; margin:8px 0 0;"></p>`;
   }
   if(fichaSelfTabAtiva==='responsaveis'){
     return `
@@ -1798,10 +1792,12 @@ async function salvarFichaDadosSelf(){
     situacaoEscolar: document.getElementById('fas-situacao').value,
     observacoes: document.getElementById('fas-obs').value.trim()
   };
+  const anterior = document.getElementById('fas-email').defaultValue;
   const result = await callApi('atualizarFichaAlunoSelf', payload);
   if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar dados'; return; }
   closeModal();
   renderStudentArea();
+  await atualizarEmailAcesso(payload.email, anterior);
 }
 async function adicionarResponsavelSelf(){
   const nome = document.getElementById('fas-resp-nome').value.trim();
@@ -1861,16 +1857,26 @@ function converterParaInputDate(dataBR){
   return `${y}-${m}-${d}`;
 }
 
-async function cadastrarEmailAcesso(btn){
-  const email = document.getElementById('acesso-email').value.trim().toLowerCase();
-  const msg = document.getElementById('acesso-msg');
-  const avisar = t => msg.textContent = t;
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('@linceacad.interno')) return avisar('Digite um e-mail válido.');
-  btn.disabled = true; avisar('Enviando...');
+// O e-mail do perfil também é o de acesso: se for novo, pede a confirmação por link.
+async function atualizarEmailAcesso(email, anterior){
+  email = email.toLowerCase();
+  if(!email) return;
+  const { data } = await supabaseClient.auth.getUser();
+  const u = data && data.user;
+  if(!u || email === (u.email||'').toLowerCase() || email === (u.new_email||'').toLowerCase()) return;
+  if(email === String(anterior||'').trim().toLowerCase() && !u.email.endsWith('@linceacad.interno')) return;
   const { error } = await supabaseClient.auth.updateUser({ email }, { emailRedirectTo: location.origin + '/aluno.html' });
-  btn.disabled = false;
-  if(error) return avisar(/already|registered/i.test(error.message) ? 'Esse e-mail já está em uso em outra conta.' : 'Não foi possível enviar: ' + error.message);
-  avisar('Enviamos um link para ' + email + '. Abra o e-mail e confirme. Até lá, continue entrando com o seu ID.');
+  mostrarAviso(!error ? 'Enviamos um link para o e-mail informado. Confirme para passar a entrar com ele. O ID continua funcionando.'
+    : /already|registered/i.test(error.message) ? 'Dados salvos, mas esse e-mail já é usado por outra conta e não pode ser usado para entrar.'
+    : 'Dados salvos, mas não foi possível enviar a confirmação do e-mail. Tente salvar de novo mais tarde.');
+}
+function mostrarAviso(texto){
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:20px;';
+  d.innerHTML = '<div role="alertdialog" style="background:#fff; color:#16233D; border-radius:14px; padding:22px; max-width:360px; text-align:center;"><p style="margin:0 0 16px;"></p><button style="border:0; border-radius:20px; padding:9px 26px; background:#3F58B5; color:#fff; font-weight:700; cursor:pointer;">OK</button></div>';
+  d.querySelector('p').textContent = texto;
+  d.querySelector('button').onclick = () => d.remove();
+  document.body.appendChild(d);
 }
 function openChangePasswordForm(){
   document.getElementById('modalRoot').innerHTML = `
