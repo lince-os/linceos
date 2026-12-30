@@ -439,7 +439,7 @@
         return (data || []).map(toDisciplina);
       },
       listComponentesPublic: async (b) => {
-        const { data, error } = await sb.from('componentes').select('*').eq('ativo', true).eq('disciplina', b.disciplina).order('created_at');
+        const { data, error } = await sb.from('componentes').select('*').eq('ativo', true).eq('disciplina', b.disciplina).order('ordem', { nullsFirst: false }).order('created_at');
         if (error) throw error;
         return (data || []).map(toComponente);
       },
