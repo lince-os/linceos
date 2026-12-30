@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel Administrativo</title>
  <link rel="stylesheet" href="styleadmin.css">
+<style>@media (max-width:700px){.tabela-alunos thead{display:none}.tabela-alunos,.tabela-alunos tbody{display:block;width:100%}.tabela-alunos tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--border)}.tabela-alunos td{border:0;padding:0}}</style>
 </head>
 <body>
 
@@ -634,7 +635,7 @@ function renderSectionAlunos(){
       </div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th></th><th>ID</th><th>Nome</th><th>Acesso</th><th>E-mail</th><th>Curso</th><th>Aulas</th><th>Projetos</th><th>Progresso</th><th>🪙/⚡</th><th>Status</th><th>Ações</th></tr></thead>
+          <thead><tr><th></th><th>ID</th><th>Nome</th><th>Acesso</th><th>Curso</th><th>Presença</th><th>Status</th><th></th></tr></thead>
           <tbody id="adminAlunosBody"></tbody>
         </table>
       </div>
@@ -682,23 +683,25 @@ function renderAdminAlunosTable(){
     if(localF && s.localNome !== localF) return false;
     return true;
   });
-  tbody.innerHTML = filtrados.length ? filtrados.map(s=>`
+  tbody.closest('table').classList.add('tabela-alunos');
+  tbody.innerHTML = filtrados.length ? filtrados.map(s=>{
+    const nome = s.nomeCompleto.replace(/'/g,'');
+    const vinculado = (adminAlunosEmails[s.id] || {}).vinculado;
+    return `
     <tr>
       <td><button class="btn-sm btn-primary" title="Ver ficha de matrícula" onclick="openFichaAluno('${s.id}')">📋</button></td>
-      <td>${s.id}</td><td>${s.nomeCompleto}</td>
-      <td><span class="status-pill ${s.online?'active':'inactive'}"><span class="dot"></span>${s.online?'ONLINE':'OFFLINE'}</span></td>
-      <td>${emailAlunoCelula(s)}</td>
-      <td>${s.curso}</td>
-      <td>${s.aulas} presenças <span style="color:var(--muted); font-size:10.5px;">(aula ${s.aulaAtualTurma}/${s.totalAulas})</span></td>
-      <td>${s.projetos} <button class="btn-sm btn-outline-blue" style="margin-left:6px;" onclick="incrementProjeto('${s.id}')">+1</button></td>
-      <td>${s.progresso}%</td>
-      <td><span style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--muted);">${s.moedas}🪙 ${s.xp}⚡</span>
-        <button class="btn-sm btn-outline-orange" style="margin-left:4px;" onclick="openRewardForm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}')">🎁</button></td>
+      <td>${s.id}</td>
+      <td>${s.nomeCompleto}${vinculado ? ' <span title="Acesso criado" style="color:var(--green);">✓</span>' : ''}</td>
+      <td><span class="status-pill ${s.online?'active':'inactive'}"><span class="dot"></span>${s.online?'ON':'OFF'}</span></td>
+      <td title="${s.curso}">${abreviarCurso(s.curso)}</td>
+      <td style="white-space:nowrap;">${s.aulas}/${s.totalAulas} · ${s.progresso}%</td>
       <td><span class="status-pill clickable ${s.status==='ativo'?'active':'inactive'}" onclick="toggleStudentStatus('${s.id}')"><span class="dot"></span>${s.status.toUpperCase()}</span></td>
-      <td>
-        <button class="btn-sm" style="border:1px solid var(--border); color:var(--muted);" onclick="resetPasswordConfirm('${s.id}', '${s.nomeCompleto.replace(/'/g,"")}', false)">🔑 Gerar acesso</button>
-      </td>
-    </tr>`).join('') : `<tr><td colspan="12" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum aluno encontrado com esses filtros.</td></tr>`;
+      <td><button class="btn-sm" title="Gerar acesso" style="border:1px solid var(--border); color:var(--muted); white-space:nowrap;" onclick="resetPasswordConfirm('${s.id}', '${nome}', false)">🔑 Acesso</button></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhum aluno encontrado com esses filtros.</td></tr>`;
+}
+function abreviarCurso(c){
+  return String(c||'').split(/\s+/).filter(p=>!/^(à|a|o|de|da|do|para|e|em)$/i.test(p)).map(p=>p.length>6 ? p.slice(0,4)+'.' : p).join(' ');
 }
 async function atualizarStatusOnlineAlunos(){
   if(currentSection !== 'alunos') return;
@@ -897,7 +900,7 @@ function dropCampo(e){
 function renderFichaModal(){
   if(!fichaAtual) return;
   const a = fichaAtual.aluno;
-  const tabs = [['dados','Dados'],['responsaveis','Responsáveis'],['cursos','Cursos'],['log','Log de acesso']];
+  const tabs = [['dados','Dados'],['responsaveis','Responsáveis'],['cursos','Cursos'],['desempenho','Desempenho'],['log','Log de acesso']];
   document.getElementById('modalRoot').innerHTML = `
     <div class="modal-bg" onclick="if(event.target===this) closeModal()">
       <div class="modal" style="max-width:720px; max-height:88vh; overflow-y:auto;">
@@ -917,6 +920,10 @@ function renderFichaModal(){
 }
 function renderFichaTabConteudo(){
   const a = fichaAtual.aluno;
+  if(fichaTabAtiva==='desempenho'){
+    carregarDesempenho(fichaAtual.aluno.id || fichaAtual.aluno.ID);
+    return '<div id="desempenhoArea" style="color:var(--muted); font-size:12.5px;">Carregando...</div>';
+  }
   if(fichaTabAtiva==='dados'){
     const ordem = getFichaCamposOrdem();
     return ordem.map(k=>renderCampoDraggable(k, fichaCampoHtml(k, a))).join('') +
@@ -977,6 +984,26 @@ function renderFichaTabConteudo(){
     `;
   }
   return '';
+}
+async function carregarDesempenho(id){
+  const { data: d, error } = await sb.rpc('admin_desempenho_aluno', { p_id: String(id) });
+  const area = document.getElementById('desempenhoArea');
+  if(!area) return;
+  if(error){ area.textContent = 'Não foi possível carregar: ' + error.message; return; }
+  const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const infantil = d.publico !== 'Adulto';
+  const numeros = [['Presenças', `${d.aulas}/${d.totalAulas}`], ['Progresso', d.progresso+'%'], ['Projetos', d.projetos]]
+    .concat(infantil ? [['Moedas', d.moedas], ['XP', d.xp], ['Ranking na turma', `${d.ranking}º de ${d.colegas}`]] : []);
+  area.style.color = 'inherit';
+  area.innerHTML = `
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px;">
+      ${numeros.map(([l,v])=>`<div style="border:1px solid var(--border); border-radius:10px; padding:10px;"><div style="font-size:10px; color:var(--muted);">${l.toUpperCase()}</div><strong>${esc(v)}</strong></div>`).join('')}
+    </div>
+    ${infantil ? `<button class="btn-sm btn-outline-orange" onclick="openRewardForm('${esc(d.id)}', '${esc(String(d.nome).replace(/'/g,''))}')">🎁 Dar moedas e XP</button>
+    <h4 style="margin:16px 0 6px;">Conquistas</h4>
+    <p>${d.conquistas.map(c=>`${esc(c.icone)} ${esc(c.titulo)}`).join(' · ') || 'Nenhuma ainda.'}</p>` : ''}
+    <h4 style="margin:16px 0 6px;">Tarefas e quizzes</h4>
+    ${d.atividades.map(a=>`<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--border); font-size:12.5px;"><span>${esc(a.titulo)} <span style="color:var(--muted);">(${esc(a.tipo)})</span></span><span>${a.completo ? 'Concluída' : a.pendente ? 'Aguardando avaliação' : 'Não concluída'}${a.tipo!=='Tarefa' && a.nota!=null ? ' · '+esc(a.nota)+'%' : ''}</span></div>`).join('') || '<p>Nenhuma atividade feita.</p>'}`;
 }
 async function salvarFichaDados(id){
   const btn = event.target; btn.disabled = true; btn.textContent = 'Salvando...';
