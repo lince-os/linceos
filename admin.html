@@ -44,7 +44,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="lince-data.js?v=20261218"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script src="lince-data.js?v=20261230"></script>
 <script>
 
 /* ================= SUPABASE (CRM de Leads) ================= */
@@ -119,11 +120,33 @@ function componenteRowToLegacy(c){
 }
 function gerarIdDisciplina(){ return 'D' + Math.floor(1000 + Math.random()*9000); }
 function gerarIdComponente(){ return 'CP' + Math.floor(1000 + Math.random()*9000); }
+// A tela de cursos é redesenhada por innerHTML; observa e liga o arrasta e solta quando a lista aparece.
+new MutationObserver(()=>{
+  const lista = document.getElementById('listaAulas');
+  if(!lista || lista.dataset.pronta || !window.Sortable) return;
+  lista.dataset.pronta = '1';
+  Sortable.create(lista, {
+    handle: '.alca', animation: 150,
+    onMove: e => e.dragged.dataset.disc === e.related.dataset.disc,
+    onEnd: e => { if(e.oldIndex !== e.newIndex) salvarOrdemAulas(lista, e.item.dataset.disc); }
+  });
+}).observe(document.documentElement, { childList:true, subtree:true });
+
+async function salvarOrdemAulas(lista, disciplina){
+  const ids = [...lista.querySelectorAll('tr[data-id]')].filter(tr=>tr.dataset.disc === disciplina).map(tr=>tr.dataset.id);
+  const respostas = await Promise.all(ids.map((id,i)=> sb.from('componentes').update({ ordem: i+1 }).eq('id', id).select('id')));
+  if(respostas.some(r=>r.error || !r.data.length)) alert('Não foi possível salvar a ordem. Recarregue a página e tente de novo.');
+  const pos = new Map(ids.map((id,i)=>[String(id), i]));
+  const daDisciplina = adminComponentesCache.filter(c=>pos.has(String(c.ID))).sort((a,b)=>pos.get(String(a.ID))-pos.get(String(b.ID)));
+  let n = 0;
+  adminComponentesCache = adminComponentesCache.map(c=>pos.has(String(c.ID)) ? daDisciplina[n++] : c);
+}
+
 async function carregarDisciplinasEComponentes(){
   try{
     const [{ data: discRows, error: errD }, { data: compRows, error: errCp }] = await Promise.all([
       sb.from('disciplinas').select('*').order('nome'),
-      sb.from('componentes').select('*').order('nome')
+      sb.from('componentes').select('*').order('disciplina').order('ordem', { nullsFirst: false }).order('created_at')
     ]);
     if(errD){ console.error('Erro ao carregar disciplinas do Supabase:', errD.message); }
     else{ adminDisciplinasCache = discRows.map(disciplinaRowToLegacy); }
@@ -1329,12 +1352,13 @@ function cursoConteudoHtml(nome){
       </div>
     </div>
     <div class="panel">
-      <div class="panel-head"><h3>Aulas</h3></div>
+      <div class="panel-head"><h3>Aulas</h3><span style="font-size:11.5px; color:var(--muted);">Arraste ☰ para definir a ordem em cada disciplina</span></div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Imagem</th><th>Nome</th><th>Disciplina</th><th>Status</th><th>Ações</th></tr></thead>
-          <tbody>${componentesDoCurso.map(c=>`
-            <tr>
+          <thead><tr><th></th><th>Imagem</th><th>Nome</th><th>Disciplina</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody id="listaAulas">${componentesDoCurso.map(c=>`
+            <tr data-id="${c.ID}" data-disc="${String(c.Disciplina).replace(/"/g,'&quot;')}">
+              <td class="alca" title="Arrastar" style="cursor:grab; touch-action:none; font-size:18px; color:var(--muted);">☰</td>
               <td>${c.Imagem_URL ? `<img src="${c.Imagem_URL}" style="width:32px; height:32px; object-fit:cover; border-radius:6px;">` : '—'}</td>
               <td>${c.Nome}</td><td>${c.Disciplina}</td>
               <td><span class="status-pill clickable ${String(c.Ativo).toLowerCase()==='sim'?'active':'inactive'}" onclick="toggleComponente('${c.ID}')"><span class="dot"></span>${String(c.Ativo).toLowerCase()==='sim'?'ATIVO':'INATIVO'}</span></td>
@@ -1342,7 +1366,7 @@ function cursoConteudoHtml(nome){
                 <button class="btn-sm btn-outline-blue" onclick="openComponenteEditForm('${c.ID}')">${icon('edit',13)}</button>
                 <button class="btn-sm btn-outline-red" style="margin-left:6px;" onclick="deleteComponenteConfirm('${c.ID}', '${String(c.Nome).replace(/'/g,"")}')">${icon('trash',13)}</button>
               </td>
-            </tr>`).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma aula cadastrada para esse curso ainda.</td></tr>`}</tbody>
+            </tr>`).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:16px 0;">Nenhuma aula cadastrada para esse curso ainda.</td></tr>`}</tbody>
         </table>
       </div>
     </div>
