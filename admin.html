@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel Administrativo</title>
  <link rel="stylesheet" href="styleadmin.css">
-<style>@media (max-width:700px){.tabela-alunos thead{display:none}.tabela-alunos,.tabela-alunos tbody{display:block;width:100%}.tabela-alunos tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--border)}.tabela-alunos td{border:0;padding:0}}</style>
+<style>@media (max-width:700px){.tabela-alunos{min-width:0;width:100%}.tabela-alunos thead{display:none}.tabela-alunos,.tabela-alunos tbody{display:block}.tabela-alunos tr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}.tabela-alunos td{border:0;padding:0}.tabela-alunos td:nth-child(n+2):not(:nth-child(3)):not([colspan]){display:none}.tabela-alunos td:nth-child(3){flex:1;min-width:0;white-space:normal}}</style>
 </head>
 <body>
 
@@ -1001,7 +1001,7 @@ async function carregarDesempenho(id){
     </div>
     ${infantil ? `<button class="btn-sm btn-outline-orange" onclick="openRewardForm('${esc(d.id)}', '${esc(String(d.nome).replace(/'/g,''))}')">🎁 Dar moedas e XP</button>
     <h4 style="margin:16px 0 6px;">Conquistas</h4>
-    <p>${d.conquistas.map(c=>`${esc(c.icone)} ${esc(c.titulo)}`).join(' · ') || 'Nenhuma ainda.'}</p>` : ''}
+    <p>${d.conquistas.map(c=>`<span style="display:inline-flex; flex-direction:column; align-items:center; gap:4px; width:92px; margin:0 8px 8px 0; vertical-align:top; text-align:center; font-size:11px;">${/^https:/.test(c.icone||'') ? `<img src="${esc(c.icone)}" alt="" referrerpolicy="no-referrer" style="width:56px; height:56px; object-fit:contain;">` : `<span style="font-size:36px;">${esc(c.icone||'🏆')}</span>`}${esc(c.titulo)}</span>`).join('') || 'Nenhuma ainda.'}</p>` : ''}
     <h4 style="margin:16px 0 6px;">Tarefas e quizzes</h4>
     ${d.atividades.map(a=>`<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--border); font-size:12.5px;"><span>${esc(a.titulo)} <span style="color:var(--muted);">(${esc(a.tipo)})</span></span><span>${a.completo ? 'Concluída' : a.pendente ? 'Aguardando avaliação' : 'Não concluída'}${a.tipo!=='Tarefa' && a.nota!=null ? ' · '+esc(a.nota)+'%' : ''}</span></div>`).join('') || '<p>Nenhuma atividade feita.</p>'}`;
 }
