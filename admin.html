@@ -6,6 +6,7 @@
 <title>Painel Administrativo</title>
  <link rel="stylesheet" href="styleadmin.css">
 <style>@media (max-width:700px){.tabela-alunos{min-width:0;width:100%}.tabela-alunos thead{display:none}.tabela-alunos,.tabela-alunos tbody{display:block}.tabela-alunos tr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}.tabela-alunos td{border:0;padding:0}.tabela-alunos td:nth-child(n+2):not(:nth-child(3)):not([colspan]){display:none}.tabela-alunos td:nth-child(3){flex:1;min-width:0;white-space:normal}}</style>
+<style>@media (min-width:961px){.topbar .tb-burger{display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;background:transparent;border:0;border-radius:8px;color:#fff;cursor:pointer}.topbar .tb-burger:hover{background:rgba(255,255,255,.1)}.topbar .tb-left{display:flex;align-items:center;gap:12px}.sidebar .sb-logo{overflow:hidden}}</style>
 </head>
 <body>
 
@@ -202,6 +203,10 @@ function whenChartReady(callback){
   if(typeof Chart !== 'undefined'){ callback(); return; }
   console.warn('Chart.js ainda está carregando, tentando novamente em instantes...');
   setTimeout(()=>whenChartReady(callback), 400);
+}
+// Um só botão na barra do topo: no computador recolhe o menu, no celular abre a gaveta.
+function alternarMenu(){
+  if(window.matchMedia('(min-width:961px)').matches) toggleSidebarCollapse(); else toggleSidebar();
 }
 function toggleSidebarCollapse(){
   const collapsed = document.body.classList.toggle('sidebar-collapsed');
@@ -475,12 +480,12 @@ function buildShell(){
   document.body.innerHTML = `
     <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar(false)"></div>
     <div class="sidebar" id="sidebar">
-      <div class="sb-logo"><span class="sb-logo-ic">${icon('home',17)}</span><span class="sb-logo-text">DASHBOARD</span><button class="sb-collapse-btn" onclick="toggleSidebarCollapse()" title="Recolher/expandir menu">«</button></div>
+      <div class="sb-logo"><span class="sb-logo-ic">${icon('home',17)}</span><span class="sb-logo-text">DASHBOARD</span></div>
       <div class="sb-menu" id="sbMenu"></div>
     </div>
     <div class="topbar" id="topbar">
       <div class="tb-left">
-        <button class="tb-burger" onclick="toggleSidebar()">${icon('burger',18)}</button>
+        <button class="tb-burger" onclick="alternarMenu()" title="Recolher ou expandir o menu" aria-label="Recolher ou expandir o menu">${icon('burger',18)}</button>
         <img class="tb-brand" src="https://i.ibb.co/LD3Xs86z/linceacad.png" alt="Lince Academy">
       </div>
       <div class="tb-right">
