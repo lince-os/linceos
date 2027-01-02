@@ -515,6 +515,7 @@ function buildShell(){
 
 function switchSection(section){
   { const mm = MENU_BASE.find(x=>x.section===section); if(mm && ((mm.modulo && nivelModulo(mm.modulo) < 1) || (mm.loja && !MOSTRAR_LOJA))) section = 'dashboard'; }
+  if(fichaAberta){ fichaAberta = null; history.replaceState(null, '', location.pathname + location.search); }
   currentSection = section;  document.querySelectorAll('.sb-item').forEach(el=>el.classList.toggle('on', el.id==='mi-'+section));
   toggleSidebar(false);
   if(alunosOnlinePollInterval){ clearInterval(alunosOnlinePollInterval); alunosOnlinePollInterval = null; }
@@ -712,7 +713,7 @@ function renderAdminAlunosTable(){
     const vinculado = (adminAlunosEmails[s.id] || {}).vinculado;
     return `
     <tr>
-      <td><button class="btn-sm btn-primary" title="Ver ficha de matrícula" onclick="openFichaAluno('${s.id}')">📋</button></td>
+      <td><button class="btn-sm btn-primary" title="Editar matrícula" aria-label="Editar matrícula" onclick="openFichaAluno('${s.id}')">${icon('edit',14)}</button></td>
       <td>${s.id}</td>
       <td>${s.nomeCompleto}${vinculado ? ' <span title="Acesso criado" style="color:var(--green);">✓</span>' : ''}</td>
       <td><span class="status-pill ${s.online?'active':'inactive'}"><span class="dot"></span>${s.online?'ON':'OFF'}</span></td>
@@ -837,14 +838,30 @@ async function salvarChamadaConfigForm(){
   if(result.error){ alert('Erro: '+result.error); btn.disabled=false; btn.textContent='Salvar'; return; }
   closeModal();
 }
+// A matrícula é uma página própria do painel (endereço #aluno-ID); o botão Voltar do navegador retorna à lista.
+let fichaAberta = null;
 async function openFichaAluno(id){
-  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:720px; text-align:center;"><p style="padding:30px 0; color:var(--muted);">Carregando ficha...</p></div></div>`;
+  id = String(id);
+  const mesma = fichaAberta === id;
+  fichaAberta = id;
+  closeModal();
+  if(!mesma){
+    if(location.hash !== '#aluno-'+id) history.pushState(null, '', '#aluno-'+id);
+    fichaTabAtiva = 'dados';
+    document.getElementById('pageArea').innerHTML = '<p style="padding:30px 0; color:var(--muted);">Carregando matrícula...</p>';
+    window.scrollTo(0,0);
+  }
   const result = await callApi('getFichaAluno', { id, password: adminPassword });
-  if(result.error){ alert('Erro: '+result.error); closeModal(); return; }
+  if(fichaAberta !== id) return;
+  if(result.error){ alert('Erro: '+result.error); switchSection('alunos'); return; }
   fichaAtual = result;
-  fichaTabAtiva = 'dados';
   renderFichaModal();
 }
+window.addEventListener('popstate', ()=>{
+  const m = location.hash.match(/^#aluno-(.+)$/);
+  if(m){ fichaAberta = null; openFichaAluno(m[1]); }
+  else if(fichaAberta) switchSection('alunos');
+});
 /* ---- Aba Dados: campos reordenáveis por arrastar (persistido no servidor, compartilhado com o painel do aluno) ---- */
 const FICHA_CAMPOS_PADRAO = ['nomeSocial','nomeCompleto','nascimento','telefone','email','endereco','serie','tipoEscola','situacao','observacoes'];
 function getFichaCamposOrdem(){
@@ -924,10 +941,10 @@ function renderFichaModal(){
   if(!fichaAtual) return;
   const a = fichaAtual.aluno;
   const tabs = [['dados','Dados'],['responsaveis','Responsáveis'],['cursos','Cursos'],['desempenho','Desempenho'],['log','Log de acesso']];
-  document.getElementById('modalRoot').innerHTML = `
-    <div class="modal-bg" onclick="if(event.target===this) closeModal()">
-      <div class="modal" style="max-width:720px; max-height:88vh; overflow-y:auto;">
-        <button class="modal-close" onclick="closeModal()">${icon("close",14)}</button>
+  if(!fichaAberta) return;
+  document.getElementById('pageArea').innerHTML = `
+    <button class="btn-sm" style="border:1px solid var(--border); background:none; color:var(--muted); margin-bottom:14px;" onclick="switchSection('alunos')">‹ Voltar para Alunos</button>
+    <div class="panel" style="max-width:900px; padding:24px;">
         <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; letter-spacing:1px; color:var(--muted); margin-bottom:4px;">MATRÍCULA</div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
           <h3 style="margin:0;">${a.nomeCompleto}</h3>
@@ -938,7 +955,6 @@ function renderFichaModal(){
           ${tabs.map(([k,l])=>`<button class="btn-sm ${fichaTabAtiva===k?'btn-primary':''}" style="${fichaTabAtiva===k?'':'border:1px solid var(--border); background:none; color:var(--muted);'}" onclick="fichaTabAtiva='${k}'; renderFichaModal();">${l}</button>`).join('')}
         </div>
         <div id="fichaTabContent">${renderFichaTabConteudo()}</div>
-      </div>
     </div>`;
 }
 function renderFichaTabConteudo(){
@@ -1154,7 +1170,8 @@ async function submitReward(id){
   const btn = event.target; btn.disabled = true; btn.textContent = 'Aplicando...';
   const result = await callApi('adjustRewards', { id, moedas, xp, password: adminPassword });
   if(result.error){ alert('Erro: ' + result.error); btn.disabled=false; btn.textContent='Aplicar'; return; }
-  closeModal(); await refreshCache(); renderSectionAlunos();
+  closeModal(); await refreshCache();
+  if(fichaAberta) openFichaAluno(fichaAberta); else renderSectionAlunos();
 }
 async function openStudentForm(prefill){
   prefill = prefill || {};
