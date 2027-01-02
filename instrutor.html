@@ -49,6 +49,7 @@
 
   .notif-dot{ width:8px; height:8px; border-radius:50%; background:var(--red); box-shadow:0 0 0 3px rgba(193,62,62,0.2); display:inline-block; }
 </style>
+<style>.tb-troca{display:inline-flex;align-items:center;border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:7px 12px;color:#fff;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}.tb-troca:hover{background:rgba(255,255,255,.1)}.tb-troca .curto{display:none}@media (max-width:700px){.tb-troca{padding:6px 8px}.tb-troca .longo{display:none}.tb-troca .curto{display:inline}}</style>
 </head>
 <body>
 
@@ -180,19 +181,12 @@ function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
 async function renderInstructorGate() {
   const { data: sess } = await supabaseClient.auth.getSession();
   if (!sess || !sess.session) { sessionStorage.removeItem('loggedInstructor'); window.location.href = 'instrutor-login.html'; return; }
-  const saved = sessionStorage.getItem('loggedInstructor');
-  if (saved) {
-    try {
-      loggedInstructor = JSON.parse(saved);
-      if (loggedInstructor && loggedInstructor.id) {
-        boot();
-        return;
-      }
-    } catch(e) {
-      console.error('Erro ao processar dados da sessão:', e);
-    }
-  }
-  window.location.href = 'instrutor-login.html';
+  // Confirma o instrutor pela sessão: vale também para quem vem do painel administrativo.
+  const { data, error } = await supabaseClient.rpc('link_or_verify_instrutor');
+  if (error || !data || data.error) { sessionStorage.removeItem('loggedInstructor'); window.location.href = 'instrutor-login.html'; return; }
+  loggedInstructor = { id: data.id, nome: data.nome, turmas: data.turmas || [], email: sess.session.user.email };
+  sessionStorage.setItem('loggedInstructor', JSON.stringify(loggedInstructor));
+  boot();
 }
 
 async function instructorLogout() {
@@ -246,7 +240,18 @@ const MENU = [
   { section:'cursos', icon:'book', label:'Cursos' },
   { section:'avaliacoes', icon:'award', label:'Avaliações' },
 ];
+// Quem tem mais de uma função alterna entre os painéis sem entrar de novo.
+async function mostrarTrocaDePainel(){
+  const { data } = await supabaseClient.rpc('meus_papeis');
+  const barra = document.querySelector('#topbar .tb-right, .topbar .tb-right');
+  if(!barra || !(data||[]).includes('admin') || barra.querySelector('.tb-troca')) return;
+  const a = document.createElement('a');
+  a.className = 'tb-troca'; a.href = 'admin.html'; a.title = 'Acessar painel administrativo';
+  a.innerHTML = '<span class="longo">Acessar painel administrativo</span><span class="curto">Admin</span>';
+  barra.prepend(a);
+}
 function buildShell(){
+  setTimeout(mostrarTrocaDePainel, 0);
   document.body.innerHTML = `
     <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar(false)"></div>
     <div class="sidebar" id="sidebar">
